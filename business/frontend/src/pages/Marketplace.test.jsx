@@ -92,9 +92,9 @@ describe("keyboard and phone layout (FRONTEND-KIT.md)", () => {
 
 describe("the shell (go back: only for apps mode)", () => {
   const app = src("./BusinessApp.jsx");
-  it("menu item only for apps, billing page by mode, all three routes need workspace.billing.manage", () => {
+  it("menu item only for apps, billing page is always the app subscriptions, all three routes need workspace.billing.manage", () => {
     expect(app).toContain('...(onApps ? [{ to: "/business/marketplace"');
-    expect(app).toContain("{onApps ? <Subscriptions key={tenant.id} tenant={tenant} /> : <BusinessBilling tenant={tenant} canManage />}");
+    expect(app).toContain("<SettingsShell role={role}><Subscriptions key={tenant.id} tenant={tenant} /></SettingsShell>");
     expect(app).toMatch(/path: "\/business\/marketplace", render: \(\) => guard\(can\(role, "workspace\.billing\.manage"\)/);
     expect(app).toMatch(/path: "\/business\/marketplace\/cart", render: \(\) => guard\(can\(role, "workspace\.billing\.manage"\)/);
   });

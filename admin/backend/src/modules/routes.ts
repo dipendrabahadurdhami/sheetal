@@ -86,7 +86,7 @@ export async function adminRoutes(app: FastifyInstance) {
     const existing = await db.user.findUnique({ where: { email: b.email } });
     const { tenant, user, isNew } = await db.$transaction(async (tx) => {
       const user = existing ?? await tx.user.create({ data: { email: b.email, userName: b.owner, phone: b.phone } });
-      const tenant = await createWorkspace(tx, { ownerId: user.id, name: b.name, type: b.type, city: b.city, email: b.email, phone: b.phone });
+      const tenant = await createWorkspace(tx, { ownerId: user.id, name: b.name, type: b.type, city: b.city, email: b.email, phone: b.phone, startOnApps: true });
       if (b.pan) await tx.tenant.update({ where: { id: tenant.id }, data: { pan: b.pan } });
       return { tenant, user, isNew: !existing };
     });

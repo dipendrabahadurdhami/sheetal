@@ -13,11 +13,9 @@ import { can, canAny, filterNav, roleName } from "@sheetal/shared/core/rbac";
 import { Select } from "@sheetal/shared/core/ui";
 import { MenuButton, MenuLink, MenuSep, NoAccess, Pending, Shell } from "@sheetal/shared/layout/Shell";
 import { AdminDashboard, AdminTenants } from "./AdminDashboard";
-import { AdminPlans, TenantDetail } from "./AdminTenants";
+import { TenantDetail } from "./AdminTenants";
 import { AdminSettings, AdminStaff } from "./AdminSystem";
 import { AdminCatalog } from "./AdminListingSetup";
-import { AdminAddons } from "@sheetal/shared/components/Addons";
-import { LiveAdminAddons } from "./LiveAddons";
 import { Pricing } from "./Pricing";
 import { Coupons } from "./Coupons";
 import { PlatformApprovals } from "./PlatformApprovals";
@@ -28,7 +26,7 @@ import { LiveAdminPromote } from "./LivePromote";
 import { LiveLeads } from "./LiveLeads";
 import { LiveEarnings } from "./LiveEarnings";
 import { LiveDashboard } from "./LiveDashboard";
-import { AdminCareers, AdminDemand, AdminEarnings, AdminLeads, AdminMessages, AdminRequests, Hub } from "./AdminGrowth";
+import { AdminCareers, AdminDemand, AdminEarnings, AdminLeads, AdminMessages, Hub } from "./AdminGrowth";
 import { AdminAI, AdminAnalytics, AdminOrders } from "./AdminExtras";
 import { MyProfile, NotificationsPage, adminLive, useNotifs, useServerNotifs } from "@sheetal/shared/components/Me";
 import { AdminAudit, AdminBilling, AdminContent, AdminInbox, AdminModeration } from "./AdminOps";
@@ -89,8 +87,6 @@ export default function AdminApp() {
       { to: "/admin/settings", icon: "settings", key: "nav.settings", perm: "platform.settings.read+platform.settings.update" },
     ] },
     { group: "group.more", fold: true, items: [
-      { to: "/admin/plans", icon: "layers", key: "nav.oldPlans", perm: "platform.plan.read+platform.plan.create+platform.plan.update+platform.plan.delete" },
-      { to: "/admin/addons", icon: "puzzle", key: "nav.addons", perm: "platform.plan.read+platform.plan.create+platform.plan.update+platform.plan.delete" },
       ...(isStaffLive() ? [
         { to: "/admin/sales", icon: "receipt", key: "nav.appSales", perm: "platform.revenue.read" },
         { to: "/admin/revenue", icon: "chart-column", key: "nav.appRevenue", perm: "platform.revenue.read" },
@@ -109,7 +105,6 @@ export default function AdminApp() {
     { id: "inbox", label: t("hub.support"), icon: "messages-square", el: <AdminInbox /> },
     { id: "leads", label: t("gl.master"), icon: "users", el: isStaffLive() ? <LiveLeads /> : <AdminLeads /> },
     { id: "demand", label: t("nav.demand"), icon: "clipboard-list", el: <AdminDemand /> },
-    { id: "requests", label: t("nav.requests"), icon: "calendar-check", el: <AdminRequests /> },
   ]} />;
   const contentHub = (start) => <Hub key={"content-" + (start || "")} start={start} title={t("nav.content")} sub={t("hub.contentSub")} tabs={[
     { id: "site", label: t("hub.pages"), icon: "newspaper", el: <AdminContent /> },
@@ -139,7 +134,7 @@ export default function AdminApp() {
   const notifs = isStaffLive() ? serverNotifs : sampleNotifs;
   return (
     <Shell sub={t("brand.admin")} nav={nav} preview={isStaffLive() ? PREVIEW : []} notifications={notifs.list.slice(0, 6).map((n) => ({ ...n, onOpen: () => notifs.read(n.id) }))} notifTo="/admin/notifications" onReadAll={notifs.readAll}
-      quickCreate={[{ icon: "building-2", label: t("tenants.add"), to: "/admin/tenants" }, { icon: "layers", label: t("plans.new"), to: "/admin/plans" }, { icon: "user-plus", label: t("team.invite"), to: "/admin/staff" }, { icon: "newspaper", label: t("content.newPost"), to: "/admin/content" }]}
+      quickCreate={[{ icon: "building-2", label: t("tenants.add"), to: "/admin/tenants" }, { icon: "layers", label: t("nav.pricingPacks"), to: "/admin/pricing" }, { icon: "user-plus", label: t("team.invite"), to: "/admin/staff" }, { icon: "newspaper", label: t("content.newPost"), to: "/admin/content" }]}
       records={db.tenants.map((x) => ({ icon: "building-2", label: x.name, sub: `${x.city} · ${x.owner}`, to: `/admin/tenants/${x.id}` }))}
       topLeft={<div className="pf-top-title"><b>{t("brand.adminTitle")}</b><span className="small muted">{db.platformSettings.mainDomain}{db.platformSettings.adminPath}</span></div>}
       sideFooter={config.demo && <div className="pf-side-foot"><span className="small muted">{t("preview.signedInAs")}</span>
@@ -167,20 +162,17 @@ export default function AdminApp() {
         { path: "/admin/legal", render: () => guard("platform.settings.read", <LegalInfo />) },
         { path: "/admin/coupons", render: () => guard("platform.billing.read", <Coupons />) },
         { path: "/admin/approvals", render: () => guard(["platform.pricing.manage", "platform.billing.refund"], <PlatformApprovals />) },
-        { path: "/admin/plans", render: () => guard("platform.plan.read+platform.plan.create+platform.plan.update+platform.plan.delete", <AdminPlans />) },
         { path: "/admin/catalog", render: () => guard("platform.content.update", <AdminCatalog />) },
         { path: "/admin/ai", render: () => guard("platform.settings.read+platform.settings.update", aiHub()) },
         { path: "/admin/voice", render: () => guard("platform.settings.read+platform.settings.update", aiHub("voice")) },
         { path: "/admin/messages", render: () => guard("platform.settings.read+platform.settings.update", aiHub("templates")) },
         { path: "/admin/leads", render: () => guard("platform.business.read", inboxHub("leads")) },
         { path: "/admin/demand", render: () => guard("platform.business.read", inboxHub("demand")) },
-        { path: "/admin/requests", render: () => guard("platform.business.read", inboxHub("requests")) },
         { path: "/admin/social", render: () => guard("platform.content.update", contentHub("social")) },
         { path: "/admin/careers", render: () => guard("platform.content.update", contentHub("careers")) },
         { path: "/admin/earnings", render: () => guard("platform.billing.read", billingHub("earnings")) },
         { path: "/admin/channels", render: () => guard("platform.business.read", isStaffLive() ? <LiveChannels canWork={can(role, "platform.business.read+platform.business.create+platform.business.update")} canSettings={can(role, "platform.settings.read+platform.settings.update")} /> : <AdminChannels />) },
         { path: "/admin/analytics", render: () => guard("platform.dashboard.read", analyticsHub()) },
-        { path: "/admin/addons", render: () => guard("platform.plan.read+platform.plan.create+platform.plan.update+platform.plan.delete", isStaffLive() ? <LiveAdminAddons /> : <AdminAddons />) },
         { path: "/admin/promote", render: () => guard("platform.billing.read", isStaffLive() ? <LiveAdminPromote /> : <div className="pf-pad muted">Sign in as Sheetal staff to manage boosts and banners.</div>) },
         { path: "/admin/moderation", render: () => guard(["platform.listing.moderate", "platform.verification.review"], <AdminModeration role={role} queue={queue} />) },
         { path: "/admin/content", render: () => guard("platform.content.update", contentHub()) },

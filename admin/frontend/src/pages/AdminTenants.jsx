@@ -32,10 +32,7 @@ export function TenantDetail({ id, role }) {
   const [detail, reloadDetail] = useLiveTenant(live ? id : null);
   const x = db.tenants.find((r) => r.id === id);
   if (!x) return live ? <p className="muted pf-pad">Loading the business…</p> : <Empty title={t("tenants.notFound")} action={<Link to="/admin/tenants" className="btn btn-outline">{t("common.back")}</Link>} />;
-  const plan = planOf(db, x.planId);
-  if (!plan) return <p className="muted pf-pad">Loading the business…</p>;
   const team = live ? (detail?.members || []).map((m) => ({ id: m.id, name: m.name, email: m.email, status: m.status === "paused" ? "suspended" : m.status })) : db.members[x.id] || [];
-  const plans = db.plans.filter((p) => p.type === x.type);
   const change = (patch, done) => live.updateTenant(id, patch).then(() => { reloadDetail(); done?.(); }).catch(() => {});
   const setStatus = (status) => live ? change({ status: status === "rejected" ? "cancelled" : status }) : update((d) => { d.tenants.find((r) => r.id === id).status = status; d.platformActivity.unshift({ id: Math.random().toString(36), who: d.session.userName, what: `set ${x.name} to ${status}`, at: new Date().toISOString() }); });
   const open = () => {
@@ -69,7 +66,7 @@ export function TenantDetail({ id, role }) {
           {/* Signed in to the admin API: a real, read-only support session (OpenAsSupport.jsx). */}
           {can(role, "platform.business.impersonate") && live && <Button variant="outline" icon="external-link" onClick={() => setSupport(true)}>Open as support</Button>}
           {live && <OpenAsSupport business={x} open={support} onClose={() => setSupport(false)} />}
-          {can(role, "platform.business.suspend") && (x.status === "suspended"
+          {can(role, "platform.business.suspend") && !detail?.closed && (x.status === "suspended" || x.status === "cancelled"
             ? <Button icon="rotate-ccw" onClick={() => setConfirm("active")}>{t("tenant.reactivate")}</Button>
             : <Button variant="outline" className="pf-danger" icon="ban" onClick={() => setConfirm("suspended")}>{t("tenant.suspend")}</Button>)}
         </>} />
@@ -97,11 +94,6 @@ export function TenantDetail({ id, role }) {
                 <dt>Enquiries</dt><dd className="tnum">{detail.leads}</dd></>}
             </dl>
           </Panel>
-          <Panel title={t("tenant.usage")} sub={t("tenant.usageSub", { plan: plan.name })} pad>
-            <div className="pf-meters">
-              {limitKeysFor(x.type, plan).map((k) => <Meter key={k} label={t(`limit.${k}`)} used={x.usage[k] || 0} limit={plan.limits[k]} />)}
-            </div>
-          </Panel>
           <Panel title={t("tenant.team")} sub={t("roles.people", { n: team.length })}>
             <ul className="pf-list">
               {team.map((m) => (
@@ -111,26 +103,12 @@ export function TenantDetail({ id, role }) {
           </Panel>
         </div>
         <div className="side pf-stack">
-          <Panel title={t("tenant.subscription")} pad>
+          {/* Apps and billing: every business is on the app system (packs and single apps); its subscriptions, gifts and invoices are on
+              the App subscriptions page. The old per-type plans are gone. */}
+          <Panel title="Apps and billing" pad>
             <div className="pf-stack">
-              <div className="pf-price-line"><b className="tnum">{rs(plan.price)}</b><span>{t("plans.perMonth")}</span></div>
-              <dl className="pf-kv">
-                <dt>{t("tenants.plan")}</dt><dd>{plan.name}</dd>
-                <dt>{t("tenants.renews")}</dt><dd className="tnum">{fdate(x.renews)}</dd>
-                <dt>Billing period</dt><dd className="tnum">{(x.period || 1) === 12 ? "1 year" : `${x.period || 1} month${(x.period || 1) > 1 ? "s" : ""}`}</dd>
-                <dt>{t("tenant.method")}</dt><dd>Fonepay</dd>
-              </dl>
-              {plan.price > 0 && (
-                <ToggleRow title="Auto-renew" sub={role.perms.includes("*") ? "Renew this plan automatically at the end of each period. Off by default." : "Only the super admin can change this."}
-                  checked={!!x.autoRenew} disabled={!role.perms.includes("*")}
-                  onChange={(v) => { if (!role.perms.includes("*")) return; if (live) { change({ autoRenew: v }); return; } update((d) => { d.tenants.find((r) => r.id === id).autoRenew = v; }); toast(v ? "Auto-renew is on" : "Auto-renew is off"); }} />
-              )}
-              {can(role, "platform.business.read+platform.business.create+platform.business.update") && (
-                <Field label={t("tenant.changePlan")}>
-                  <Select value={x.planId} onChange={(v) => { if (live) { change({ planId: v }); return; } update((d) => { d.tenants.find((r) => r.id === id).planId = v; }); toast(t("tenant.toastPlan")); }}
-                    options={plans.map((p) => ({ id: p.id, label: `${p.name} · ${rs(p.price)}` }))} />
-                </Field>
-              )}
+              <p className="small muted" style={{ margin: 0 }}>This business uses Sheetal's apps and packs. See what it has, gifts and invoices on its app subscriptions page.</p>
+              {live && <Link to={`/admin/tenants/${id}/subscriptions`} className="btn btn-outline btn-block"><Icon name="layers" size={16} />App subscriptions</Link>}
             </div>
           </Panel>
           <Panel title={t("tenant.invoices")}>

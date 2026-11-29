@@ -27,7 +27,6 @@ export function SettingsPage({ tenant, tab: tabProp, Branding, CodePrefix, onCha
   const [s, setS] = useState(() => structuredClone(saved));
   const tab = ["profile", "branding", "payments", "notifications", "listings", "documents", "voice"].includes(tabProp) ? tabProp : "profile";
   const [adv, setAdv] = useState(false);
-  const plan = db.plans.find((p) => p.id === tenant.planId);
   const allowOwn = db.platformSettings.ownGatewayTypes?.includes?.(tenant.type) ?? true;
   const set = (path, v) => setS((x) => { const n = structuredClone(x); const ks = path.split("."); let o = n; ks.slice(0, -1).forEach((k) => (o = o[k] = o[k] ?? {})); o[ks.at(-1)] = v; return n; });
   const get = (path) => path.split(".").reduce((o, k) => o?.[k], s);
@@ -103,12 +102,12 @@ export function SettingsPage({ tenant, tab: tabProp, Branding, CodePrefix, onCha
             </>}
 
             {tab === "branding" && <>
-              {Branding && <Branding tenant={tenant} canEdit paid={!!plan?.price} />}
+              {Branding && <Branding tenant={tenant} canEdit paid />}
               <h4 className="pf-subhead">Receipts</h4>
               <Advanced open={adv} onToggle={() => setAdv(!adv)}>
                 <Field label={t("brand.receiptHeader")}><Input value={get("branding.receiptHeader")} onChange={(e) => set("branding.receiptHeader", e.target.value)} /></Field>
                 <Field label={t("brand.receiptFooter")}><Input value={get("branding.receiptFooter")} onChange={(e) => set("branding.receiptFooter", e.target.value)} /></Field>
-                <ToggleRow title={t("brand.poweredBy")} sub={plan.features.api ? t("brand.poweredBySub") : t("brand.poweredByLocked")} checked={get("branding.showPoweredBy")} disabled={!plan.features.api} onChange={(v) => set("branding.showPoweredBy", v)} />
+                <ToggleRow title={t("brand.poweredBy")} sub={t("brand.poweredBySub")} checked={get("branding.showPoweredBy")} onChange={(v) => set("branding.showPoweredBy", v)} />
               </Advanced>
             </>}
 

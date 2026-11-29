@@ -39,7 +39,7 @@ export function AddBusiness({ open, onClose, onAdded }) {
     <Modal open={open} onClose={onClose} title="Add a business" wide
       footer={<><Button variant="outline" onClick={onClose}>{t("common.cancel")}</Button><Button icon="plus" disabled={busy} onClick={submit}>{busy ? "Adding…" : "Add business"}</Button></>}>
       <div className="pf-stack">
-        <p className="muted" style={{ margin: 0 }}>You'll be its owner. It gets its own menu, team, branches and plan, and starts on the free Starter plan. Switch between your businesses from the name at the top of the sidebar.</p>
+        <p className="muted" style={{ margin: 0 }}>You'll be its owner. It gets its own menu, team and branches, and its free website and listings. Add apps or a pack whenever you need them. Switch between your businesses from the name at the top of the sidebar.</p>
         <Field label="Business name" error={err}><Input value={name} autoFocus onChange={(e) => { setName(e.target.value); setErr(""); }} placeholder="e.g. Lakeside Homestay" /></Field>
         <Field label="What kind of business?">
           <div className="pf-role-pick">

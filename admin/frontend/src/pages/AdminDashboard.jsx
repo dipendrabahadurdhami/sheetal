@@ -139,11 +139,9 @@ export function AdminTenants() {
         <Table rows={rows} onRowClick={(r) => navigate(`/admin/tenants/${r.id}`)} empty={<Empty title={t("tenants.none")}>{t("tenants.noneText")}</Empty>} minWidth={900} columns={[
           { key: "name", label: t("tenants.business"), render: (r) => <TenantName r={r} /> },
           { key: "owner", label: t("tenants.owner"), render: (r) => <span className="pf-two"><b>{r.owner}</b><small>{r.email}</small></span> },
-          { key: "plan", label: t("tenants.plan"), render: (r) => planOf(db, r.planId)?.name },
+          { key: "type", label: t("tenants.type"), render: (r) => t(`type.${r.type}`) },
+          { key: "city", label: "City", render: (r) => r.city || "—" },
           { key: "status", label: t("common.status"), render: (r) => <StatusBadge status={r.status} /> },
-          { key: "seats", label: t("tenants.seats"), num: true, render: (r) => `${r.usage.seats} / ${planOf(db, r.planId)?.limits.seats === -1 ? "∞" : planOf(db, r.planId)?.limits.seats}` },
-          { key: "mrr", label: t("tenants.mrr"), num: true, align: "right", render: (r) => (r.status === "active" || r.status === "past_due" ? rs(planOf(db, r.planId)?.price) : "—") },
-          { key: "renews", label: t("tenants.renews"), num: true, render: (r) => <span className={daysFromToday(r.renews) < 0 ? "pf-tone-action" : undefined}>{fdate(r.renews)}</span> },
         ]} />
       </section>
     </>

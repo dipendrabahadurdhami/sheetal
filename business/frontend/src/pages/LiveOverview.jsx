@@ -11,13 +11,12 @@ import { useStore } from "@sheetal/shared/core/store";
 import { Link, useRouter } from "@sheetal/shared/core/router";
 import { fdate, rs } from "@sheetal/shared/core/format";
 import { can } from "@sheetal/shared/core/rbac";
-import { Button, Empty, Meter, PageHead, Panel, Stat } from "@sheetal/shared/core/ui";
+import { Button, Empty, PageHead, Panel, Stat } from "@sheetal/shared/core/ui";
 import { Icon } from "@sheetal/shared/core/icons";
 import { bizApi } from "../api";
 import { SetupPanel } from "./Setup";
 import { useBillingMode } from "../billingMode";
 
-const LIMIT_LABEL = { seats: "Team seats", listings: "Listings", featured: "Featured listings", outlets: "POS outlets" };
 
 export function LiveOverview({ tenant, role }) {
   const t = useT();
@@ -66,7 +65,7 @@ export function LiveOverview({ tenant, role }) {
     d.rent && ["home", "Rent", `${rs(d.rent.due)} due this month (${d.rent.dueCount} bills) · ${rs(d.rent.late)} late`, "/business/rentals"],
   ].filter(Boolean);
 
-  const p = d.plan, pr = d.promote;
+  const pr = d.promote;
   return (
     <>
       {head}
@@ -81,14 +80,6 @@ export function LiveOverview({ tenant, role }) {
             <li key={x.id}><span className="pf-li-ico"><Icon name={x.icon} size={17} /></span><div><span>{x.text}</span></div><Button variant="outline" size="sm" onClick={() => navigate(x.to)}>{x.cta}</Button></li>
           ))}</ul> : <p className="pf-pad small muted">{t("bdash.allClear")}</p>}
         </Panel>
-        {p && <Panel title={t("bdash.planUsage")} className="side" pad actions={can(role, "workspace.billing.manage") ? <Link to="/business/billing" className="link small">{t("bdash.managePlan")}</Link> : undefined}>
-          <div className="pf-stack">
-            {p.usage.map((u) => u.used == null
-              ? <div key={u.key} className="pf-meter"><div className="pf-meter-top"><span>{LIMIT_LABEL[u.key] || u.key}</span><b className="tnum">{u.limit === -1 ? "Unlimited" : `Up to ${u.limit}`}</b></div></div>
-              : <Meter key={u.key} label={LIMIT_LABEL[u.key] || u.key} used={u.used} limit={u.limit} />)}
-            {p.renewsAt ? <span className="small muted tnum">{t("bdash.renews", { d: fdate(p.renewsAt) })}</span> : <span className="small muted">{p.price ? "No renewal date yet." : "Starter is free and doesn't renew."}</span>}
-          </div>
-        </Panel>}
       </div>
       <div className="pf-split">
         {rows.length > 0 && <Panel title="Money this month" className="grow">

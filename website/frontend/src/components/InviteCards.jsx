@@ -1,5 +1,5 @@
 // Cards shaped like real listings that invite owners to post one, shown before anything of that kind is posted.
-// How it works: each opens the plans for that business type, where Starter is free with one listing.
+// How it works: each opens Sheetal's pricing (apps and packs); posting on the website is free.
 
 import { Link, useNavigate } from "react-router-dom";
 import { Hotel, TreePalm, House, Home, Building, Trees, Store, MapPin, ArrowRight } from "lucide-react";
@@ -31,8 +31,8 @@ export function InviteCards({ kind, compact = false }) {
   return (
     <div className="stack" style={{ gap: 16 }}>
       {!compact && <p className="muted" style={{ margin: 0 }}>Nothing is listed here yet. {note}</p>}
-      <div className="grid-cards">{cards.map(([I, title, sub, type]) => {
-        const to = `/plans?type=${type}`;
+      <div className="grid-cards">{cards.map(([I, title, sub]) => {
+        const to = "/pricing";
         return (
           <article key={title} className="pcard pcard-invite" onClick={() => nav(to)}>
             <div className="pcard-media"><I size={46} strokeWidth={1.4} aria-hidden="true" /><div className="pcard-top"><span className="tag tag-red">Free to start</span></div></div>

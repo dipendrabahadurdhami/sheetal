@@ -27,7 +27,7 @@ import { ListingsPage } from "./ListingsManager";
 import { BusinessSettings, defaultTenantSettings } from "./BusinessSettings";
 import { SettingsShell, settingsSections } from "./SettingsHub";
 import { config } from "@sheetal/shared/core/config";
-import { BusinessBilling, BusinessData } from "./BusinessBilling";
+import { BusinessData } from "./BusinessBilling";
 import { BillingReturn } from "./LiveBilling";
 import { Marketplace } from "./Marketplace";
 import { CartPage } from "./Cart";
@@ -250,7 +250,7 @@ function Workspace() {
   // until then Sheetal's logo stays and the business sits just under it. Clicking the name switches business.
   // The business always takes the top of the sidebar (no Sheetal logo there): its own logo on Business and Pro,
   // otherwise its initials. Sheetal's sample logos (/brand/…) never count as the business's.
-  const logoOf = (x) => (db.plans.find((p) => p.id === x.planId)?.price && x.logoUrl && !x.logoUrl.startsWith("/brand/") ? x.logoUrl : null);
+  const logoOf = (x) => (x.logoUrl && !x.logoUrl.startsWith("/brand/") ? x.logoUrl : null);
   // Each business with its type and the person's role there (the menu and access follow both).
   const roleIn = (id) => { const rs = db.tenantRoles[id] || []; return rs.find((r) => r.id === s.liveRoles?.[id]) || rs.find((r) => r.perms.includes("*")) || rs[0]; };
   const wsList = ids.map((id) => db.tenants.find((y) => y.id === id)).filter(Boolean).map((x) => ({
@@ -303,7 +303,7 @@ function Workspace() {
       topExtra={<BranchPicker branch={branch} allowed={allowed} canAll={canAll} allLabel={t("br.all")} label={t("br.filter")}
         footer={can(role, "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete") ? <MenuLink to="/business/branches" icon={openBranches.length > 1 ? "settings" : "plus"}>{openBranches.length > 1 ? "Manage branches" : "Add a branch"}</MenuLink> : null}
         onPick={(v) => update((d) => { d.session.branchOf = { ...(d.session.branchOf || {}), [tenant.id]: v }; })} />}
-      sideFooter={<><SetupChip tenant={tenant} /><Link to="/business/billing" className="pf-plan-chip"><Icon name="layers" size={15} /><span>{onApps ? t("mkt.chip") : `${(db.plans.find((p) => p.id === tenant.planId) || {}).name} plan`}</span><Icon name="chevron-right" size={14} /></Link>{canPreview && <div className="pf-side-foot"><span className="small muted">{t("preview.viewAs")}</span>
+      sideFooter={<><SetupChip tenant={tenant} /><Link to="/business/billing" className="pf-plan-chip"><Icon name="layers" size={15} /><span>{t("mkt.chip")}</span><Icon name="chevron-right" size={14} /></Link>{canPreview && <div className="pf-side-foot"><span className="small muted">{t("preview.viewAs")}</span>
         <Select value={role.id} onChange={(v) => update((d) => { d.session.previewRoleId = v; })} options={roles.map((r) => ({ id: r.id, label: roleName(r, t) }))} aria-label={t("preview.role")} />
         <span className="tiny muted">{t("preview.viewAsHint")}</span></div>}</>}
       userMenu={<>
@@ -342,7 +342,7 @@ function Workspace() {
         { path: "/business/settings/roles", render: () => guard(can(role, "workspace.role.read+workspace.role.create+workspace.role.update+workspace.role.delete"), <SettingsShell role={role}><BusinessRoles key={tenant.id} tenant={tenant} role={role} /></SettingsShell>) },
         { path: "/business/settings/:tab", render: ({ tab }) => guard(can(role, "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete"), <SettingsShell role={role}><BusinessSettings key={tenant.id} tenant={tenant} tab={tab} /></SettingsShell>) },
         { path: "/business/billing/return/:provider/:id", render: ({ provider, id }) => <BillingReturn provider={provider} id={id} /> },
-        { path: "/business/billing", render: () => guard(can(role, "workspace.billing.manage"), <SettingsShell role={role}>{onApps ? <Subscriptions key={tenant.id} tenant={tenant} /> : <BusinessBilling tenant={tenant} canManage />}</SettingsShell>) },
+        { path: "/business/billing", render: () => guard(can(role, "workspace.billing.manage"), <SettingsShell role={role}><Subscriptions key={tenant.id} tenant={tenant} /></SettingsShell>) },
         { path: "/business/marketplace", render: () => guard(can(role, "workspace.billing.manage"), <Marketplace key={tenant.id} tenant={tenant} openApp={new URLSearchParams(window.location.search).get("app")} />) },
         { path: "/business/marketplace/cart", render: () => guard(can(role, "workspace.billing.manage"), <CartPage key={tenant.id} tenant={tenant} />) },
         { path: "/business/data", render: () => guard(can(role, "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete"), <SettingsShell role={role}><BusinessData tenant={tenant} /></SettingsShell>) },

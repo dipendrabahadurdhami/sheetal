@@ -231,10 +231,8 @@ export class TeamService extends BaseService<BusinessEntity, never, never> {
   // ───── Branding (Business and Pro): the business's logo and its colours (read from the logo, or picked) ─────
   async saveBranding(ctx: BusinessContext, raw: unknown) {
     this.refuseReadOnly(ctx);
-    if (!ctx.permissions.can(SETTINGS_PERM)) throw forbidden("Your role can't change the branding.");
-    // Own logo and colours come with the Business and Pro plans; Starter keeps Sheetal's look.
     const t = await this.team.tenant(ctx);
-    if (!t.plan.price) throw new AppError(402, "plan_feature", "Your own logo and colours come with the Business and Pro plans.");
+    if (!ctx.permissions.can(SETTINGS_PERM)) throw forbidden("Your role can't change the branding.");
     const b = z.object({
       logo: z.string().max(3 * 1024 * 1024).nullable().optional(),
       colors: z.array(z.string().regex(/^#[0-9a-fA-F]{6}$/, "Use colours like #9D1D21.")).max(3, "Up to 3 colours: brand, dark and light."),

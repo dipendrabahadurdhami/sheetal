@@ -1,11 +1,11 @@
-// My profile: account details, my properties, saved items, plan, notifications and settings.
+// My profile: account details, my properties, saved items, notifications and settings.
 
 import { Fragment, useEffect, useState } from "react";
 import { useSEO } from "../utils/seo";
 import { Link, useSearchParams } from "react-router-dom";
 import { MessagesSquare } from "lucide-react";
 import { Messages } from "./Account";
-import { ChevronRight, ArrowLeft, LayoutGrid, Home, Heart, Bell, Crown, Settings, LogIn, Plus, Trash2, CheckCircle2, Eye, CalendarCheck, PieChart, Building2, Receipt, KeyRound } from "lucide-react";
+import { ChevronRight, ArrowLeft, LayoutGrid, Home, Heart, Bell, Settings, LogIn, Plus, Trash2, CheckCircle2, Eye, CalendarCheck, PieChart, Building2, Receipt, KeyRound } from "lucide-react";
 import { MyRentals } from "./MyRentals";
 import PlatformProfileTab from "../market/ProfileTabs";
 import { useApp } from "../context/AppContext";
@@ -16,12 +16,11 @@ import { PropertyGrid } from "../components/PropertyCard";
 import { Avatar, Confirm, Empty, usePaged, Paged } from "../components/ui";
 import { POST_TYPES, STATUS, FREE_PER_TYPE, hasPlan, myPosts, saveSitePosts, sitePosts } from "../utils/sitePosts";
 import { agentName, fmtPrice, images, isSold, linkOf, titleOf, timeAgo } from "../utils/format";
-import { PeriodPicker, PlanCards } from "../components/PlanCards";
 
-const TABS = [["overview", "Overview", LayoutGrid], ["orders", "My bookings", CalendarCheck], ["investments", "My investments", PieChart], ["enquiries", "Project enquiries", Building2], ["payments", "My payments", Receipt], ["rentals", "My rentals", KeyRound], ["listings", "My properties", Home], ["saved", "Saved", Heart], ["messages", "Messages", MessagesSquare], ["alerts", "Notifications", Bell], ["plan", "Plan", Crown], ["settings", "Settings", Settings]];
+const TABS = [["overview", "Overview", LayoutGrid], ["orders", "My bookings", CalendarCheck], ["investments", "My investments", PieChart], ["enquiries", "Project enquiries", Building2], ["payments", "My payments", Receipt], ["rentals", "My rentals", KeyRound], ["listings", "My properties", Home], ["saved", "Saved", Heart], ["messages", "Messages", MessagesSquare], ["alerts", "Notifications", Bell], ["settings", "Settings", Settings]];
 
 // Side menu groups (keys from TABS)
-const NAV_GROUPS = [["Activity", ["overview", "orders", "investments", "enquiries", "payments", "rentals"]], ["Selling", ["listings", "plan"]], ["Inbox", ["messages", "alerts", "saved"]], ["Account", ["settings"]]];
+const NAV_GROUPS = [["Activity", ["overview", "orders", "investments", "enquiries", "payments", "rentals"]], ["Selling", ["listings"]], ["Inbox", ["messages", "alerts", "saved"]], ["Account", ["settings"]]];
 const SETTINGS = [["profile", "Profile"], ["security", "Sign-in and security"], ["notifications", "Notifications"], ["language", "Language and display"], ["kyc", "ID check"], ["data", "Your data"]];
 
 function MyListings({ toast }) {
@@ -148,21 +147,6 @@ function Alerts({ compact }) {
   );
 }
 
-function Plan({ user, toast }) {
-  const { data, loading } = useAsync(() => api.plans("agency").then(toList), []);
-  const [months, setMonths] = useState(12);
-  const [busy, setBusy] = useState(null);
-  if (loading) return <div className="sk" style={{ height: 240 }} />;
-  const cur = String(user.plan || user.role_name || "Starter").replace(/^Agent:\s*/i, "").toLowerCase();
-  const choose = async (pl, m) => { setBusy(pl.id); const r = await api.requestUpgrade(pl.id, m).catch(() => null); setBusy(null); toast(r?.message || "Request sent"); };
-  return (
-    <div className="pf-stack">
-      <PeriodPicker value={months} onChange={setMonths} />
-      <PlanCards plans={data?.items || []} months={months} current={cur} busy={busy} onChoose={choose} chooseLabel="Request upgrade" />
-    </div>
-  );
-}
-
 function SettingsTab({ user, loadUser, toast, only }) {
   const [f, setF] = useState({ first_name: user.first_name || "", last_name: user.last_name || "", user_name: user.user_name || "", phone: user.phone || "", address: user.address || "", facebook_url: user.facebook_url || "", instagram_url: user.instagram_url || "" });
   const [pw, setPw] = useState({ current_password: "", new_password: "", new_password_confirmation: "" });
@@ -248,7 +232,7 @@ export default function Profile() {
         {tab === "overview" && (
           <div className="stack" style={{ gap: 32 }}>
             <div className="grid-3">
-              {[["Saved homes", favs.size, "saved"], ["Plan", user.plan || "Starter", "plan"], ["Account", user.user_type || user.role || "Member", "settings"]].map(([l, v, t]) => (
+              {[["Saved homes", favs.size, "saved"], ["Account", user.user_type || user.role || "Member", "settings"]].map(([l, v, t]) => (
                 <button key={l} className="card card-pad card-hover stack" style={{ textAlign: "left", gap: 6, color: "var(--text)" }} onClick={() => setParams({ tab: t })}>
                   <span className="tiny muted" style={{ textTransform: "uppercase", letterSpacing: ".12em" }}>{l}</span>
                   <span className="price-big tnum" style={{ fontSize: 34, textTransform: "capitalize" }}>{v}</span>
@@ -268,7 +252,6 @@ export default function Profile() {
         {tab === "alerts" && <Alerts />}
         {tab === "rentals" && <MyRentals />}
         {tab === "messages" && <Messages />}
-        {tab === "plan" && <Plan user={user} toast={toast} />}
         {tab === "settings" && <AccountSettings user={user} loadUser={loadUser} toast={toast} sec={params.get("s") || "profile"} setSec={(s) => setParams({ tab: "settings", s })} />}
       </section>
     </div>
