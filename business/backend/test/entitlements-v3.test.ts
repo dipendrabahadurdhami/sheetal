@@ -54,7 +54,7 @@ describe("GET /entitlements", () => {
     expect(appOf(r, "hotel")).toMatchObject({ access: "full", edition: "free", limits: { rooms: 5 } });
     expect(appOf(r, "crm").access).toBe("none");
     expect(appOf(r, "workspace").access).toBe("full");
-    expect(r.json().data.seats.limit).toBe(2);
+    expect(r.json().data.seats.limit).toBe(null); // no team limit for anyone
   });
 });
 

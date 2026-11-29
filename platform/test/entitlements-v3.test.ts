@@ -74,14 +74,14 @@ describe("limits, features and seats", () => {
   it("features come from editions in use, business paid features from any paid app, or a grant", () => {
     expect(build({ subscriptions: [free("hotel")] }).feature("hotel.channel_sync")).toBe(false);
     expect(build({ subscriptions: [sub("hotel")] }).feature("hotel.channel_sync")).toBe(true);
-    expect(build({ subscriptions: [free("hotel")] }).feature("custom_roles")).toBe(false);
+    expect(build({ subscriptions: [free("hotel")] }).feature("custom_roles")).toBe(true);  // own roles are free for everyone now
     expect(build({ subscriptions: [sub("crm", { priceGrossPaisa: 30_000 })] }).feature("custom_roles")).toBe(true);
     expect(build({ grants: [{ kind: "feature", appId: null, key: "api.access", value: null, startsAt: NPT("2026-11-01"), endsAt: null, revokedAt: null }] }).feature("api.access")).toBe(true);
   });
-  it("seats: the free seats, a bigger seat grant, plus seat add-ons", () => {
-    expect(build({}).seats()).toEqual({ used: 1, limit: 2 });
+  it("seats: no limit for any business (owner rule 30 Nov 2026)", () => {
+    expect(build({}).seats()).toEqual({ used: 1, limit: null });
     const grant = { kind: "seats", appId: null, key: null, value: 10, startsAt: NPT("2026-11-01"), endsAt: null, revokedAt: null };
-    expect(build({ grants: [grant], addons: [{ appId: "", addonKey: "seats", qty: 3, currentPeriodEnd: NPT("2026-12-01") }] }).seats().limit).toBe(13);
+    expect(build({ grants: [grant], addons: [{ appId: "", addonKey: "seats", qty: 3, currentPeriodEnd: NPT("2026-12-01") }] }).seats().limit).toBe(null);
     expect(build({ grants: [{ ...grant, value: null }] }).seats().limit).toBe(null);
   });
   it("the billing mode word is read safely (anything unknown is today's plans)", () => {

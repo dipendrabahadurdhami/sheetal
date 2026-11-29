@@ -46,12 +46,12 @@ describe("how long a sign-in lasts", () => {
     expect((b.created[0]!.data.expiresAt as Date).getTime() - Date.now()).toBeLessThan(8 * DAY);
   });
 
-  it("falls back to 30 days when the setting is zero, negative or cannot be read", async () => {
+  it("falls back to 7 days (signed out after a week unused) when the setting is zero, negative or cannot be read", async () => {
     for (const reader of [async () => 0, async () => -3, async () => { throw new Error("no table"); }]) {
       setSessionDaysReader(reader);
       const a = fakeApp();
       await createSession(a.app, "u1", request);
-      expect((a.created[0]!.data.expiresAt as Date).getTime() - Date.now()).toBeGreaterThan(29 * DAY);
+      expect((a.created[0]!.data.expiresAt as Date).getTime() - Date.now()).toBeGreaterThan(6 * DAY);
     }
     forgetSessionDays();
   });

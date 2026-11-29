@@ -17,6 +17,9 @@ import { checkLimit, largerLimit } from "./limits.js";
 import type { AccessMode, BillingSettings, Catalog, SubscriptionState } from "./types.js";
 import { SOFTWARE } from "./packs.js";
 
+/** Owner rule (30 Nov 2026): several branches and the business's own roles are free for every business (no old plan gates). */
+const FREE_FOR_ALL = new Set(["multi_property", "custom_roles"]);
+
 /** Apps of the free software (packs.ts SOFTWARE): always on. */
 const FREE_APPS = SOFTWARE.filter((x) => x.free).flatMap((x) => x.apps);
 
@@ -87,6 +90,7 @@ export function buildEntitlementsV3(o: EntitlementsV3Input): EntitlementsV3 {
   };
 
   const feature = (key: string): boolean => {
+    if (FREE_FOR_ALL.has(key)) return true;
     for (const appId of status.keys()) {
       const a = access(appId);
       if ((a === "full" || a === "limited") && editionOf(appId)?.features.includes(key)) return true;
@@ -95,15 +99,8 @@ export function buildEntitlementsV3(o: EntitlementsV3Input): EntitlementsV3 {
     return grants.some((g) => g.kind === "feature" && g.key === key);
   };
 
-  const seats = () => {
-    let lim: number | null = o.catalog.business.freeSeats;
-    // largerLimit gives null for unlimited and undefined only when neither side has a value (never here: lim starts as a number).
-    const raise = (v: number | null | undefined) => { const r = largerLimit(lim, v); if (r !== undefined) lim = r; };
-    for (const appId of status.keys()) if (isPaidFull(appId)) raise(editionOf(appId)!.limits.seats?.value);
-    for (const g of grants) if (g.kind === "seats") raise(g.value);
-    if (lim !== null) for (const a of addons) if (a.addonKey === "seats" && !a.appId) lim += a.qty;
-    return { used: o.seatsUsed, limit: lim };
-  };
+  // Owner rule (30 Nov 2026): team members have no limit for any business; nobody pays per seat.
+  const seats = () => ({ used: o.seatsUsed, limit: null as number | null });
 
   const appName = (appId: string) => o.catalog.apps[appId]?.name?.en ?? appId;
 
