@@ -1782,3 +1782,10 @@ button.pf-card-row { cursor: pointer; }
   .pb-home-row.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (min-width: 601px) and (max-width: 900px) { .pb-home-row.n3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pb-home-row.n1 > .pb-card { grid-template-columns: minmax(0, 1fr); } }
+/* Settings -> Profile: delete this business (owners only). */
+.pf-danger { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; padding: 16px; border: 1px solid color-mix(in srgb, var(--c-crimson) 35%, var(--line)); border-radius: var(--r); background: color-mix(in srgb, var(--c-crimson) 4%, var(--card)); }
+.pf-danger-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pf-danger-head span { display: inline-flex; align-items: center; gap: 8px; color: var(--c-crimson); }
+.pf-danger-btn { color: var(--c-crimson) !important; border-color: color-mix(in srgb, var(--c-crimson) 45%, transparent) !important; }
+.pf-danger-btn.solid { background: var(--c-crimson) !important; color: #fff !important; border-color: var(--c-crimson) !important; }
+.pf-danger-btn.solid:disabled { opacity: .45; }

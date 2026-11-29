@@ -1,5 +1,5 @@
 // The HTTP side of the team, exactly as the business switcher, Team, Roles, Settings → Profile and Branding and the invitation page call it:
-// GET /workspaces, POST /workspaces (201); POST /workspace/cover; PATCH /workspace/profile; PUT /workspace/branding (4 MB); GET /team;
+// GET /workspaces, POST /workspaces (201); POST /workspace/close (owner, type the name); POST /workspace/cover; PATCH /workspace/profile; PUT /workspace/branding (4 MB); GET /team;
 // POST /team/invites (20 an hour), POST /team/invites/:id/resend (10 an hour), POST /team/invites/:id/revoke; GET /invites/preview (public),
 // POST /invites/accept (10 a minute); PATCH /team/members/:userId, DELETE /team/members/:userId; POST /team/roles, PATCH /team/roles/:id, DELETE /team/roles/:id.
 // Rules: no business logic and no Prisma here. The four routes with no business yet take the signed-in person (or nobody, for the preview).
@@ -23,6 +23,7 @@ export class TeamController extends BaseController<never, never, never> {
     const userOrNull = (req: FastifyRequest) => ((req as { support?: unknown }).support ? null : this.userOf(req));
     app.get("/workspaces", async (req) => ({ data: s.myBusinesses(this.userOf(req)) }));
     app.post("/workspaces", async (req) => s.addBusiness(info(req), this.userOf(req), req.body));
+    app.post("/workspace/close", { config: { rateLimit: { max: 5, timeWindow: "1 hour" } } }, async (req) => s.closeBusiness(await ctx(req), req.body));
     app.post("/workspace/cover", async (req) => { const c = await ctx(req); return s.cover(c, userOrNull(req), req.body); });
     app.patch("/workspace/profile", async (req) => s.saveProfile(await ctx(req), req.body));
     app.put("/workspace/branding", { bodyLimit: 4 * 1024 * 1024 }, async (req) => s.saveBranding(await ctx(req), req.body));

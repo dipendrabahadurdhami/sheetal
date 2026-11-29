@@ -121,8 +121,29 @@ export async function adminRoutes(app: FastifyInstance) {
         listings: Object.fromEntries(listings.map((l) => [l.status, l._count])), leads,
         activity: activity.map((a) => ({ id: a.id, action: a.action, target: a.target, at: a.createdAt })),
         upgrades,
+        // Deleted by its owner (Business -> Settings -> Profile -> Delete this business): when and how much, for the Restore button.
+        closed: (() => { const c = ((t.settings ?? {}) as { closed?: { at: string; members: string[]; listings: unknown[] } }).closed; return c ? { at: c.at, members: c.members.length, listings: c.listings.length } : null; })(),
       },
     };
+  });
+
+  // Put back a business its owner deleted: its members get access again, its listings go back to how they were, the status returns.
+  app.post<{ Params: { id: string } }>("/admin/tenants/:id/restore", async (request) => {
+    const s = staffOf(request, "platform.business.read+platform.business.create+platform.business.update");
+    const db = dbOf(app);
+    const t = await db.tenant.findUnique({ where: { id: request.params.id }, select: { id: true, name: true, settings: true } });
+    if (!t) throw notFound("Business not found.");
+    const settings = (t.settings ?? {}) as { closed?: { status: string; members: string[]; listings: [number, string][] } } & Record<string, unknown>;
+    const c = settings.closed;
+    if (!c) throw badRequest("This business was not deleted by its owner.");
+    const { closed: _gone, ...rest } = settings;
+    await db.$transaction(async (tx) => {
+      await tx.membership.updateMany({ where: { id: { in: c.members }, status: "closed" }, data: { status: "active" } });
+      for (const [id, status] of c.listings) await tx.listing.updateMany({ where: { id, tenantId: t.id, status: "archived" }, data: { status: status as never } });
+      await tx.tenant.update({ where: { id: t.id }, data: { status: (c.status === "cancelled" ? "active" : c.status) as TenantStatus, settings: rest as never } });
+    });
+    await audit(s, request, "admin.tenant_restored", t.name, t.id, { members: c.members.length, listings: c.listings.length });
+    return { status: 200, message: `${t.name} is restored: ${c.members.length} member${c.members.length === 1 ? "" : "s"} and ${c.listings.length} listing${c.listings.length === 1 ? "" : "s"} are back.` };
   });
 
   app.patch<{ Params: { id: string } }>("/admin/tenants/:id", async (request) => {

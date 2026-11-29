@@ -18,6 +18,18 @@ export class TeamRepository {
   // ───── The business row ─────
   tenant(ctx: BusinessContext) { return db(ctx).tenant.findUniqueOrThrow({ where: { id: ctx.business.id }, include: { plan: true } }); }
   saveTenant(ctx: BusinessContext, data: Prisma.TenantUncheckedUpdateInput) { return db(ctx).tenant.update({ where: { id: ctx.business.id }, data }); }
+  /** Delete (close) this business, keeping its data: every member loses access, its listings leave the website, and what was changed is
+   *  remembered in settings.closed so Sheetal's super admin can put it back exactly (POST /admin/tenants/:id/restore). */
+  async closeBusiness(ctx: BusinessContext, by: string) {
+    const t = await db(ctx).tenant.findUniqueOrThrow({ where: { id: ctx.business.id }, select: { status: true, settings: true } });
+    const members = await db(ctx).membership.findMany({ where: { tenantId: ctx.business.id, status: "active" }, select: { id: true } });
+    const live = await db(ctx).listing.findMany({ where: { tenantId: ctx.business.id, deletedAt: null, status: { in: ["published", "pending", "draft", "paused", "sold", "rented"] } }, select: { id: true, status: true } });
+    const closed = { at: new Date().toISOString(), by, status: t.status, members: members.map((m) => m.id), listings: live.map((l) => [l.id, l.status]) };
+    await db(ctx).membership.updateMany({ where: { id: { in: closed.members } }, data: { status: "closed" } });
+    await db(ctx).listing.updateMany({ where: { id: { in: live.map((l) => l.id) } }, data: { status: "archived" } });
+    await db(ctx).tenant.update({ where: { id: ctx.business.id }, data: { status: "cancelled", settings: { ...((t.settings ?? {}) as object), closed } as Prisma.InputJsonValue } });
+    return { members: closed.members.length, listings: live.length };
+  }
   coveredByThis(ctx: BusinessContext) { return db(ctx).tenant.count({ where: { coveredById: ctx.business.id } }); }
   voidOpenInvoices(ctx: BusinessContext) { return db(ctx).invoice.updateMany({ where: { tenantId: ctx.business.id, status: "open" }, data: { status: "void" } }); }
 

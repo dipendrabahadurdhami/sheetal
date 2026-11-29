@@ -173,6 +173,17 @@ export class TeamService extends BaseService<BusinessEntity, never, never> {
     return { status: 201, message: pro ? `${b.name} is ready, on Pro with ${pro.name}'s plan.` : `${b.name} is ready.`, data: { id: tenant.id } };
   }
 
+  // ───── Delete this business (owners only; the name is typed to confirm). Its data is kept so Sheetal can restore it. ─────
+  async closeBusiness(ctx: BusinessContext, raw: unknown) {
+    if (!ctx.member.isOwner) throw forbidden("Only an owner can delete a business.");
+    const b = z.object({ confirm: z.string().trim().max(120) }).parse(raw);
+    const t = await this.team.tenant(ctx);
+    if (b.confirm.toLowerCase() !== t.name.trim().toLowerCase()) throw badRequest(`Type the business name exactly: ${t.name}`, { confirm: ["The name doesn't match."] });
+    const done = await this.write(ctx, (tx) => this.team.closeBusiness(tx, ctx.member.userId),
+      (r) => ({ audit: { action: "business.closed", target: t.name, meta: { members: r.members, listings: r.listings } }, event: { name: "workspace.business.closed", payload: { id: ctx.business.id } } }));
+    return { status: 200, message: `${t.name} is deleted. Its ${done.listings} listing${done.listings === 1 ? " is" : "s are"} off the website. Sheetal support can restore it if this was a mistake.`, data: done };
+  }
+
   // ───── Cover this business with the owner's Pro plan (or stop) ─────
   async cover(ctx: BusinessContext, user: TeamUser | null, raw: unknown) {
     this.refuseReadOnly(ctx);

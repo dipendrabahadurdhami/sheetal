@@ -4,7 +4,8 @@
 // Rules: auto-renew is for the super admin only (the API checks too).
 
 import React, { useState } from "react";
-import { isStaffLive, liveAdmin, useLiveTenant } from "../live";
+import { isStaffLive, liveAdmin, useLiveTenant, adminRefresh } from "../live";
+import { adminApi } from "../api";
 import { useT } from "@sheetal/shared/core/i18n";
 import { useStore } from "@sheetal/shared/core/store";
 import { Link, useRouter } from "@sheetal/shared/core/router";
@@ -48,8 +49,18 @@ export function TenantDetail({ id, role }) {
     navigate("/business");
   };
 
+  const restore = () => window.confirm(`Restore ${x.name}? Its members get access again and its listings go back on the website.`)
+    && adminApi("POST", `/admin/tenants/${id}/restore`).then((r) => { toast(r.message); reloadDetail(); adminRefresh(); }).catch((e) => toast(e.message));
+
   return (
     <>
+      {detail?.closed && (
+        <div className="pf-alert" role="status" style={{ marginBottom: 12 }}>
+          <Icon name="trash-2" size={18} />
+          <div><b>Deleted by its owner on {fdate(detail.closed.at)}</b><span>{detail.closed.listings} listing{detail.closed.listings === 1 ? "" : "s"} taken off the website and {detail.closed.members} member{detail.closed.members === 1 ? "" : "s"} removed. Everything is kept and can be put back.</span></div>
+          <Button size="sm" icon="rotate-ccw" onClick={restore}>Restore</Button>
+        </div>
+      )}
       <PageHead back={<Link to="/admin/tenants" className="pf-back"><Icon name="arrow-left" size={15} />{t("tenants.title")}</Link>}
         title={x.name} sub={`${t(`type.${x.type}`)} · ${x.city} · ${t("tenants.since")} ${fdate(x.since)}`}
         actions={<>

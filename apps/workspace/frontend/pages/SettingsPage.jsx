@@ -99,6 +99,7 @@ export function SettingsPage({ tenant, tab: tabProp, Branding, CodePrefix, onCha
               </div>
               <Field label={t("bsettings.address")} error={errs.address}><Input value={get("profile.address")} onChange={(e) => set("profile.address", e.target.value)} /></Field>
               <ToggleRow title={t("bsettings.vat")} sub={t("bsettings.vatSub")} checked={get("profile.vatRegistered")} onChange={(v) => set("profile.vatRegistered", v)} />
+              <DeleteBusiness tenant={tenant} />
             </>}
 
             {tab === "branding" && <>
@@ -198,6 +199,45 @@ function Advanced({ open, onToggle, children }) {
     <div className={`pf-advanced ${open ? "open" : ""}`}>
       <button type="button" onClick={onToggle} aria-expanded={open}><Icon name="sliders-horizontal" size={15} />{t("common.advanced")}<Icon name="chevron-down" size={15} /></button>
       {open && <div className="pf-stack">{children}</div>}
+    </div>
+  );
+}
+
+
+// Delete this business (owners only): type its name to confirm. Its members lose access and its listings leave the website, but nothing is
+// wiped: Sheetal support can restore it (Admin -> Businesses -> the business -> Restore).
+function DeleteBusiness({ tenant }) {
+  const { db } = useStore();
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const roles = db.tenantRoles?.[tenant.id] || [];
+  const mine = roles.find((r) => r.id === db.session.liveRoles?.[tenant.id]);
+  if (!mine?.perms?.includes("*")) return null;
+  const ok = name.trim().toLowerCase() === String(tenant.name).trim().toLowerCase();
+  const go = async () => {
+    setBusy(true);
+    try {
+      const r = await bizApi("POST", "/workspace/close", { confirm: name.trim() });
+      toast(r.message);
+      setTimeout(() => window.location.assign("/business/"), 900);
+    } catch (e) { toast(e.message); setBusy(false); }
+  };
+  return (
+    <div className="pf-danger">
+      <div className="pf-danger-head">
+        <span><Icon name="trash-2" size={17} /><b>Delete this business</b></span>
+        {!open && <button type="button" className="btn btn-outline btn-sm pf-danger-btn" onClick={() => setOpen(true)}>Delete…</button>}
+      </div>
+      <p className="small muted" style={{ margin: 0 }}>Removes {tenant.name} from your business list and takes its listings off the website. Your other businesses are not touched. If you change your mind, Sheetal support can restore it.</p>
+      {open && <div className="pf-stack" style={{ gap: 10 }}>
+        <Field label={`Type the business name to confirm: ${tenant.name}`}><Input value={name} onChange={(e) => setName(e.target.value)} placeholder={tenant.name} autoFocus /></Field>
+        <div className="pf-row-actions">
+          <button type="button" className="btn btn-outline" onClick={() => { setOpen(false); setName(""); }} disabled={busy}>Cancel</button>
+          <button type="button" className="btn pf-danger-btn solid" disabled={!ok || busy} onClick={go}><Icon name="trash-2" size={15} /> {busy ? "Deleting…" : "Delete business"}</button>
+        </div>
+      </div>}
     </div>
   );
 }
