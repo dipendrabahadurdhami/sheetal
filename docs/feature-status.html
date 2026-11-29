@@ -1,0 +1,159 @@
+<title>Sheetal Feature Status</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+/* Layout: one column of areas; each area is a list of feature rows with a status chip. Summary and plan first, detail after. */
+:root {
+  --bg: #FFFFFF; --surface: #F6F5F5; --line: #E5E2E2; --fg: #1F1D1D; --muted: #625C5C;
+  --red: #9D1D21; --red-soft: #F6E9E9;
+  --ok: #1E6B3A; --ok-soft: #E5F2E9; --part: #8A5A00; --part-soft: #FBF0DA; --sample: #5A4A8A; --sample-soft: #ECE8F6;
+  --no: #9D1D21; --no-soft: #F6E9E9; --wait: #33536E; --wait-soft: #E5EDF4;
+  --display: "Space Grotesk", Inter, system-ui, sans-serif; --text: Inter, system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #161515; --surface: #201E1E; --line: #353131; --fg: #F1EEEE; --muted: #ADA6A6; --red: #E07A7D; --red-soft: #3A2323;
+  --ok: #7FCB98; --ok-soft: #1C3124; --part: #E6B65C; --part-soft: #3A2E16; --sample: #B9A9EA; --sample-soft: #2A2540; --no: #E9898C; --no-soft: #3A2323; --wait: #96BCDD; --wait-soft: #1D2A36; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #161515; --surface: #201E1E; --line: #353131; --fg: #F1EEEE; --muted: #ADA6A6; --red: #E07A7D; --red-soft: #3A2323;
+  --ok: #7FCB98; --ok-soft: #1C3124; --part: #E6B65C; --part-soft: #3A2E16; --sample: #B9A9EA; --sample-soft: #2A2540; --no: #E9898C; --no-soft: #3A2323; --wait: #96BCDD; --wait-soft: #1D2A36; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--text); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 980px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 64px; display: flex; flex-direction: column; gap: 36px; }
+h1, h2 { font-family: var(--display); text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(28px, 5vw, 40px); letter-spacing: -.5px; }
+h2 { font-size: 22px; }
+.lead { color: var(--muted); max-width: 65ch; margin: 8px 0 0; }
+.counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.count { border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: var(--bg); text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.count[aria-pressed="true"] { outline: 2px solid var(--red); outline-offset: 1px; }
+.count b { display: block; font-family: var(--display); font-size: 30px; font-variant-numeric: tabular-nums; }
+.count span { font-size: 13px; color: var(--muted); }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+.chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.s-ok { color: var(--ok); background: var(--ok-soft); } .s-part { color: var(--part); background: var(--part-soft); }
+.s-sample { color: var(--sample); background: var(--sample-soft); } .s-no { color: var(--no); background: var(--no-soft); } .s-wait { color: var(--wait); background: var(--wait-soft); }
+.plan { display: flex; flex-direction: column; gap: 10px; }
+.step { display: grid; grid-template-columns: 44px 1fr; gap: 14px; border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+.step.now { border-color: var(--red); background: var(--red-soft); }
+.step .n { font-family: var(--display); font-size: 26px; font-weight: 700; color: var(--red); line-height: 1; }
+.step h3 { margin: 0 0 4px; font-size: 16px; }
+.step p { margin: 0; color: var(--muted); }
+.area { display: flex; flex-direction: column; gap: 8px; }
+.area h2 { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.area h2 small { font-family: var(--text); font-size: 13px; color: var(--muted); font-weight: 500; }
+ul.rows { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+ul.rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 11px 14px; border-top: 1px solid var(--line); align-items: start; }
+ul.rows li:first-child { border-top: 0; }
+ul.rows li .name { font-weight: 600; }
+ul.rows li .note { grid-column: 1 / -1; color: var(--muted); font-size: 13.5px; }
+.rule { border-left: 0; background: var(--surface); border-radius: 12px; padding: 16px; }
+.rule h3 { margin: 0 0 6px; font-size: 16px; }
+.rule p { margin: 0; color: var(--muted); max-width: 65ch; }
+.foot { color: var(--muted); font-size: 13px; }
+button:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Sheetal: what works, what's missing, what's next</h1>
+    <p class="lead">Every feature in one place, checked against the code and the live server on 30 Nov 2026. Tap a number to see only those features.</p>
+  </header>
+
+  <section aria-label="Totals" class="counts" id="counts"></section>
+
+  <section class="plan" aria-labelledby="plan-h">
+    <h2 id="plan-h">The way to finish, in order</h2>
+    <div class="step now"><div class="n">1</div><div><h3>Stop adding, start checking (this week)</h3><p>No new features. You use each "Works" feature on the live site with a short checklist; I fix anything that fails. The two sample-only screens get a "Coming soon" label so nothing pretends to work.</p></div></div>
+    <div class="step"><div class="n">2</div><div><h3>Fill the gaps your four businesses need</h3><p>Accounting (ledger, VAT 13 %, profit and loss, balance sheet, Nepali fiscal year), then HRM payroll and payslips, then the guided setup after sign-in.</p></div></div>
+    <div class="step"><div class="n">3</div><div><h3>The new look and speed</h3><p>Home screen, apps in windows on computers and full screen on phones, one app at a time, fast loading with cache, as in the design preview.</p></div></div>
+    <div class="step"><div class="n">4</div><div><h3>Sheetal SMS</h3><p>After you decide the provider and we check the licence rules.</p></div></div>
+    <div class="step"><div class="n">5</div><div><h3>Phone and computer apps</h3><p>Rebuilt on the new look, with push notifications.</p></div></div>
+    <div class="step"><div class="n">6</div><div><h3>Strength behind the scenes</h3><p>Apps in separate server parts so one problem never stops the rest; a status page.</p></div></div>
+  </section>
+
+  <section class="rule">
+    <h3>One rule that stops the project growing forever</h3>
+    <p>New ideas go on a "Later" list, not into the work. We only take an idea from "Later" when the current step is finished, checked and live.</p>
+  </section>
+
+  <div id="areas" style="display:flex;flex-direction:column;gap:28px"></div>
+
+  <p class="foot">"Works" means: screen built, connected to the real server, and live on sheetalproperty.com. Every screen in /business calls a server address that exists (all 265 checked). The live server had no app errors this week except short gaps during updates. It does not mean every button has been clicked by a person yet: that is step 1.</p>
+</div>
+
+<script>
+const S = { ok: "Works", part: "Partly done", sample: "Sample screen only", no: "Not built", wait: "Waiting on you" };
+const AREAS = [
+  { name: "Public website", where: "sheetalproperty.com", items: [
+    ["Home, search, map, listing pages", "ok"], ["Stays: browse and book", "ok"], ["Projects: view units and reserve", "ok"], ["Investments: view and invest", "ok"],
+    ["Requirement form with Fonepay fee", "ok"], ["Pay rent online (Fonepay QR + screenshot)", "ok"], ["Business mini-sites and partners", "ok"], ["Post a listing (free)", "ok"],
+    ["Technology page and blog", "ok"], ["Sign in with Google", "wait", "Paste the Google Client ID and secret in Setup center → Google, then Test and switch on."],
+    ["Ask AI on listings", "wait", "Needs an AI account connected in Admin → Setup. The site answered 'not available' twice this week."],
+    ["Old posts spelled 'Swoyambhu'", "wait", "Fix to 'Swayambhu' when you say yes."],
+  ]},
+  { name: "Selling and customers", where: "CRM, Listings, Reviews, Growth", items: [
+    ["Leads inbox and replies", "ok"], ["Website and online forms send leads", "ok"], ["AI lead finder", "wait", "Needs the AI account."],
+    ["Facebook, WhatsApp, Instagram leads", "wait", "Connect Meta in Channels; the code is ready."], ["Pipeline board (drag leads between stages)", "part", "Stages exist; the board view is not built."],
+    ["Listings: add, edit, wizard, check-ups", "ok"], ["Reviews and replies", "ok"], ["Boosts and home banners", "ok"],
+    ["Social sharing", "sample", "Shows how it will look; posts nothing yet."],
+  ]},
+  { name: "Hotel and stays", where: "Hotel, POS", items: [
+    ["Bookings and front desk", "ok"], ["Room calendar", "ok"], ["POS sales and stock", "ok"], ["Housekeeping board", "part", "Room states exist; no separate housekeeping screen."],
+  ]},
+  { name: "Property, rent and projects", where: "Property, Rentals, Agreements, Projects, Investments, Collections", items: [
+    ["Rentals: leases, bills, payments, late list", "ok"], ["Agreements", "ok"], ["Projects and units", "ok"], ["Collections (payments due and received)", "ok"], ["Investments and investors", "ok"],
+  ]},
+  { name: "Money", where: "Invoicing, Expenses, Accounting", items: [
+    ["Invoices with VAT 13 %", "ok"], ["Payouts", "ok"], ["Expenses and simple profit", "ok"],
+    ["Fonepay QR with screenshot, staff approve", "ok", "The only way to pay for now (30 Nov)."], ["eSewa, Khalti, connectIPS", "wait", "Off on purpose. Needs their merchant accounts."],
+    ["Chart of accounts and journal", "no"], ["Bank and cash book", "no"], ["VAT return report", "no"], ["Profit and loss, balance sheet", "no", "Only a simple profit view exists in Expenses."], ["Nepali fiscal year reports", "no"],
+  ]},
+  { name: "People", where: "HRM", items: [
+    ["Staff list, team and roles", "ok"], ["Attendance", "ok"], ["Leave requests and approval", "ok"], ["Shifts", "ok"],
+    ["Payroll and payslips", "no"], ["Staff documents", "no"], ["Staff self-service on phone", "part", "Works in the browser on a phone; no own phone app screen yet."],
+  ]},
+  { name: "Mail, SMS and files", where: "Mail, SMS, Files", items: [
+    ["Business email and webmail at /mail", "ok"], ["Domains and DNS through Cloudflare", "ok"], ["Card asking owners to set webmail passwords", "ok"],
+    ["Sheetal SMS (credits, sending, reselling)", "no", "You choose the provider; licence rules checked first."], ["Sign-in code by SMS", "no"], ["Files app", "no"],
+  ]},
+  { name: "Running the business", where: "Overview, Analytics, Settings", items: [
+    ["Overview home", "ok"], ["Analytics", "ok"], ["Branches and approvals", "ok"], ["Settings, branding, verification", "ok"], ["Apps, packs and billing", "ok"],
+    ["Developer API keys", "ok"], ["Own AI accounts", "ok"], ["AI voice assistant", "sample", "Shows how it will look; does nothing yet."],
+    ["Guided setup after sign-in", "part", "A 'Getting started' list exists; the step-by-step setup is not built."],
+  ]},
+  { name: "Sheetal staff", where: "/web/admin and /business/admin", items: [
+    ["Website admin panel", "ok"], ["Business admin panel (businesses, packs, billing, staff)", "ok"], ["Payments to check (screenshots)", "ok"], ["System status for staff", "ok"],
+    ["Sheetal Real Estate payout bank account", "wait", "Saved number looks like sample data (NIC Asia 0012345678901). Correct or remove it."],
+  ]},
+  { name: "Look, apps and speed", where: "everything", items: [
+    ["New home screen, app icons, windows", "part", "Design preview made; not built into /business yet."], ["Each app loads on its own, fast with cache", "no"],
+    ["Android app", "part", "Older app files exist; to be rebuilt on the new look."], ["Windows app", "part", "Older version exists; to be rebuilt."], ["Push notifications", "no"],
+    ["Apps in separate server parts", "no"], ["Server size decision", "wait", "Fine for now; decide only if memory gets tight."],
+  ]},
+];
+
+let filter = null;
+try { filter = localStorage.getItem("fs-filter") || null; } catch (e) { /* storage off: show all */ }
+
+function chip(s) { return `<span class="chip s-${s}">${S[s]}</span>`; }
+function esc(t) { return String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+function render() {
+  const all = AREAS.flatMap((a) => a.items);
+  const n = (s) => all.filter((i) => i[1] === s).length;
+  document.getElementById("counts").innerHTML = Object.keys(S).map((s) =>
+    `<button type="button" class="count" aria-pressed="${filter === s}" data-s="${s}"><b>${n(s)}</b>${chip(s)}</button>`).join("");
+  document.getElementById("areas").innerHTML = AREAS.map((a) => {
+    const items = a.items.filter((i) => !filter || i[1] === filter);
+    if (!items.length) return "";
+    return `<section class="area"><h2>${esc(a.name)} <small>${esc(a.where)}</small></h2><ul class="rows">${items.map(([name, s, note]) =>
+      `<li><span class="name">${esc(name)}</span>${chip(s)}${note ? `<span class="note">${esc(note)}</span>` : ""}</li>`).join("")}</ul></section>`;
+  }).join("");
+  document.querySelectorAll(".count").forEach((b) => b.addEventListener("click", () => {
+    filter = filter === b.dataset.s ? null : b.dataset.s;
+    try { filter ? localStorage.setItem("fs-filter", filter) : localStorage.removeItem("fs-filter"); } catch (e) { /* ignore */ }
+    render();
+  }));
+}
+render();
+</script>
