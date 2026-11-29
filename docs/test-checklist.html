@@ -1,0 +1,225 @@
+<title>Sheetal Test Checklist</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+/* Layout: a sticky progress bar, then areas; each check is a row with what to do, what you should see, and Works / Problem / Skip. */
+:root {
+  --bg: #FFFFFF; --surface: #F6F5F5; --line: #E5E2E2; --fg: #1F1D1D; --muted: #625C5C;
+  --red: #9D1D21; --red-soft: #F6E9E9; --ok: #1E6B3A; --ok-soft: #E5F2E9; --skip: #5F5A5A; --skip-soft: #EFEDED;
+  --display: "Space Grotesk", Inter, system-ui, sans-serif; --text: Inter, system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #161515; --surface: #201E1E; --line: #353131; --fg: #F1EEEE; --muted: #ADA6A6; --red: #E07A7D; --red-soft: #3A2323; --ok: #7FCB98; --ok-soft: #1C3124; --skip: #BDB6B6; --skip-soft: #2A2727; color-scheme: dark } }
+:root[data-theme="dark"] { --bg: #161515; --surface: #201E1E; --line: #353131; --fg: #F1EEEE; --muted: #ADA6A6; --red: #E07A7D; --red-soft: #3A2323; --ok: #7FCB98; --ok-soft: #1C3124; --skip: #BDB6B6; --skip-soft: #2A2727; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--text); font-size: 15px; line-height: 1.5; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.wrap { max-width: 860px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 64px; display: flex; flex-direction: column; gap: 28px; }
+h1, h2 { font-family: var(--display); margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(26px, 5vw, 36px); letter-spacing: -.4px; }
+h2 { font-size: 20px; }
+.lead { color: var(--muted); margin: 8px 0 0; max-width: 65ch; }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 10px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+.bar .nums { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.bar .nums b { font-weight: 700; }
+.track { height: 8px; border-radius: 4px; background: var(--surface); overflow: hidden; display: flex; }
+.track i { display: block; height: 100%; }
+.save { font-size: 12.5px; color: var(--muted); }
+.tips { background: var(--surface); border-radius: 12px; padding: 14px 16px; color: var(--muted); font-size: 14px; }
+.tips p { margin: 0 0 6px; } .tips p:last-child { margin: 0; }
+.area { display: flex; flex-direction: column; gap: 10px; }
+.item { border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.item.st-pass { border-color: var(--ok); }
+.item.st-fail { border-color: var(--red); background: var(--red-soft); }
+.item .t { font-weight: 700; }
+.item .do, .item .see { margin: 0; font-size: 14px; }
+.item .see { color: var(--muted); }
+.item .lbl { font-weight: 600; color: var(--fg); }
+.btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.btns button { min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.btns button[aria-pressed="true"].b-pass { background: var(--ok); border-color: var(--ok); color: var(--bg); }
+.btns button[aria-pressed="true"].b-fail { background: var(--red); border-color: var(--red); color: var(--bg); }
+.btns button[aria-pressed="true"].b-skip { background: var(--skip-soft); border-color: var(--skip); }
+button:focus-visible, textarea:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+textarea { width: 100%; box-sizing: border-box; min-height: 64px; border: 1px solid var(--line); border-radius: 10px; padding: 10px; font: inherit; font-size: 14px; background: var(--bg); color: var(--fg); resize: vertical; }
+.note-l { font-size: 13px; font-weight: 600; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Sheetal test checklist</h1>
+    <p class="lead">Step 1 of the finish plan. Try each feature on the live site and tap <b>Works</b>, <b>Problem</b> or <b>Skip</b>. For a problem, write one line about what happened. Your answers are saved and I read them to fix things.</p>
+  </header>
+
+  <div class="bar" aria-live="polite">
+    <div class="nums" id="nums"></div>
+    <div class="track" id="track" aria-hidden="true"></div>
+    <div class="save" id="save">Loading your answers…</div>
+  </div>
+
+  <div class="tips">
+    <p><b>Payments:</b> you don't need to pay real money. Check that the QR shows, upload any picture as the screenshot, then reject it in the admin panel.</p>
+    <p><b>Do a few at a time.</b> Your answers stay here; come back any day.</p>
+    <p><b>Use your phone for some.</b> If a screen is hard to use on the phone, mark it Problem and say so.</p>
+  </div>
+
+  <div id="areas" style="display:flex;flex-direction:column;gap:28px"></div>
+</div>
+
+<script>
+const AREAS = [
+  ["Public website (sheetalproperty.com)", [
+    ["w-search", "Search and map", "Search for \"Budhanilkantha\", then open the map view.", "Listings show, and pins show on the map."],
+    ["w-listing", "A listing page", "Open any listing.", "Photos, price and the contact button work."],
+    ["w-stays", "Book a stay", "Open Stays, pick one, choose dates and continue.", "You reach the pay step with the new Fonepay QR (terminal 2222410020190905)."],
+    ["w-projects", "Reserve a project unit", "Open Projects, pick a project, press Reserve.", "The pay step shows the Fonepay QR."],
+    ["w-invest", "Invest", "Open an investment offer and press Invest.", "The pay step shows the Fonepay QR."],
+    ["w-req", "Post a requirement", "Fill the requirement form with a fee.", "QR shows; you can upload a screenshot; it reaches the admin panel."],
+    ["w-rent", "Pay rent", "Open Pay rent and enter a property code.", "The bill and the Fonepay QR show; you can send a screenshot."],
+    ["w-partner", "Partner mini-sites", "Open Partners and one business's own page.", "Its listings and contact details show."],
+    ["w-post", "Post a free listing", "As a website user, post one listing.", "It is saved and waits for checking or goes live."],
+    ["w-pages", "Technology page and blog", "Open Technology and one blog post.", "Text reads correctly; \"How do I pay?\" says Fonepay QR."],
+  ]],
+  ["Signing in and moving around (/business)", [
+    ["b-signin", "Sign in", "Sign in with password, then the 6-digit email code. Tick \"stay signed in\".", "You get in; next time on this device you stay signed in."],
+    ["b-home", "Home", "Look at the first screen after sign-in.", "Your business's real numbers and tasks show."],
+    ["b-switch", "Switch business", "Switch between your four businesses.", "Each shows its own data."],
+    ["b-webcard", "Webmail card", "If a mailbox has no webmail password, look at the top of /business.", "A card asks you to set webmail passwords; \"Later\" hides it."],
+  ]],
+  ["Selling and customers", [
+    ["b-listing", "Add a listing", "Listings → Add. Go through the steps with photos and publish.", "It shows in your list and on the public website."],
+    ["b-checkups", "Listing check-ups", "Open Check-ups.", "It lists listings that need fixing, with reasons."],
+    ["b-leads", "Leads inbox", "Send yourself an enquiry from the website, then open Inbox.", "The lead appears; you can reply and assign it."],
+    ["b-forms", "Online forms", "Make a form, open its link, submit it.", "The response shows under Responses."],
+    ["b-reviews", "Reviews", "Open Reviews and reply to one.", "Your reply saves and shows."],
+    ["b-boost", "Boost a listing", "Promote → boost a listing, go to pay.", "The Fonepay QR drawer shows; screenshot upload works."],
+  ]],
+  ["Hotel (Munal And Mayur)", [
+    ["b-booking", "Make a booking", "Bookings → New booking for a room.", "It shows on the front desk and calendar."],
+    ["b-checkin", "Check in and out", "Check the guest in, then out.", "The room changes state each time."],
+    ["b-calendar", "Room calendar", "Open the calendar.", "Bookings sit on the right rooms and days."],
+    ["b-pos", "POS sale", "POS → sell one item.", "The sale saves; stock goes down by one."],
+  ]],
+  ["Property, rent and projects", [
+    ["b-rentals", "Rentals", "Add a lease, make its rent bill, record a payment.", "The bill shows paid."],
+    ["b-agreements", "Agreements", "Create an agreement from a template and open it.", "The document fills in the names and amounts."],
+    ["b-projects", "Projects and units", "Open a project and its units.", "Units and their status show."],
+    ["b-collections", "Collections", "Open Collections.", "Due and received payments show."],
+    ["b-investors", "Investments", "Open Investors.", "Investors and amounts show."],
+  ]],
+  ["Money", [
+    ["b-invoice", "Invoice with VAT", "Make an invoice and view it.", "VAT 13% is worked out correctly; it prints neatly."],
+    ["b-payouts", "Payouts", "Open Payouts.", "The page opens without an error."],
+    ["b-expense", "Expense with receipt", "Add an expense with a photo of a receipt.", "It saves; the profit view changes."],
+    ["b-billing", "Pay a Sheetal invoice", "Settings → Plan and billing → Pay.", "Only \"Fonepay QR\" is offered; eSewa, Khalti show as in progress; screenshot upload works."],
+    ["b-packs", "Apps and packs", "Open Apps, add one to the cart, go to pay.", "Price with VAT shows, then the QR drawer."],
+    ["b-payset", "Your business's payments", "Settings → Payments in each of the four businesses.", "\"Money comes straight to me\" with only Fonepay QR on."],
+  ]],
+  ["People (HRM)", [
+    ["b-invite", "Invite staff", "Team → invite someone using an email you own.", "The invite email arrives; they can join."],
+    ["b-roles", "Roles", "Change what one role can see, then view as that role.", "Hidden pages are really hidden."],
+    ["b-attend", "Attendance", "Clock in and out (as you or a staff member).", "Times show on the attendance list."],
+    ["b-leave", "Leave", "As staff, ask for leave; as owner, approve it.", "Both sides see the decision."],
+    ["b-shifts", "Shifts", "Add a shift for someone.", "It shows on their day."],
+  ]],
+  ["Mail", [
+    ["b-mail", "Send and receive email", "Mail → write to your Gmail, then reply from Gmail.", "Both arrive within a minute."],
+    ["b-webmail", "Webmail at /mail", "Set a webmail password with Make one, then sign in at /mail.", "The mailbox opens without a Sheetal account."],
+    ["b-domains", "Domains", "Domain and email → check DNS.", "Records show green or tell you clearly what to fix."],
+  ]],
+  ["Running the business", [
+    ["b-branches", "Branches", "Add or edit a branch.", "It shows in the branch picker."],
+    ["b-approvals", "Approvals", "Open Approvals.", "Waiting and decided items show."],
+    ["b-brand", "Branding", "Settings → change logo or colour.", "The panel and your mini-site use the new look."],
+    ["b-verify", "Verification", "Open Settings → Verification.", "It shows your status and what is needed."],
+    ["b-analytics", "Analytics", "Open Analytics.", "Charts load with your numbers."],
+    ["b-devkeys", "Developer keys", "Developers → make an API key, then delete it.", "Both work."],
+    ["b-soon", "Coming soon screens", "Open Social sharing and AI voice assistant.", "Both say \"Coming soon\" in the menu and at the top."],
+  ]],
+  ["Sheetal staff panels", [
+    ["a-web", "Website admin", "Sign in as the website admin at /web/admin.", "Only website things show (pages, listings, checks)."],
+    ["a-biz", "Business admin", "Sign in as the super admin at /business/admin.", "Businesses, packs, billing and staff show."],
+    ["a-pay", "Check a payment screenshot", "Admin → Billing → Payments to check. Open the screenshot you sent and reject it.", "The screenshot opens; rejecting works and the business is told."],
+    ["a-status", "System status", "Open System status.", "All services show as up."],
+  ]],
+  ["On your phone", [
+    ["p-business", "/business on a phone", "Open /business on your phone and use three apps.", "Menus fit, text is readable, buttons are easy to tap."],
+    ["p-website", "Website on a phone", "Browse and open a listing on the phone.", "Nothing is cut off; no sideways scrolling."],
+  ]],
+];
+const ALL = AREAS.flatMap(([, items]) => items);
+let answers = {};      // id -> { status, note }
+let db = null, mode = "loading";
+const $ = (id) => document.getElementById(id);
+
+function el(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  Object.entries(props || {}).forEach(([k, v]) => { if (k === "class") e.className = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v); });
+  kids.flat().forEach((k) => e.append(k instanceof Node ? k : document.createTextNode(k)));
+  return e;
+}
+
+function renderBar() {
+  const c = { pass: 0, fail: 0, skip: 0 };
+  ALL.forEach(([id]) => { const s = answers[id]?.status; if (c[s] !== undefined) c[s]++; });
+  const left = ALL.length - c.pass - c.fail - c.skip;
+  $("nums").replaceChildren(
+    el("span", {}, el("b", {}, String(c.pass)), " work"), el("span", {}, el("b", {}, String(c.fail)), " problems"),
+    el("span", {}, el("b", {}, String(c.skip)), " skipped"), el("span", {}, el("b", {}, String(left)), " to try"));
+  const pct = (n) => `${(n / ALL.length) * 100}%`;
+  $("track").replaceChildren(
+    el("i", { style: `width:${pct(c.pass)};background:var(--ok)` }), el("i", { style: `width:${pct(c.fail)};background:var(--red)` }), el("i", { style: `width:${pct(c.skip)};background:var(--skip)` }));
+  $("save").textContent = mode === "db" ? "Saved for Sheetal: your answers are kept and I can read them." : mode === "local" ? "Saved on this device only (sign in to claude.ai to share answers with me)." : "Loading your answers…";
+}
+
+function renderItems() {
+  $("areas").replaceChildren(...AREAS.map(([name, items]) => el("section", { class: "area" }, el("h2", {}, name),
+    ...items.map(([id, title, doText, seeText]) => {
+      const a = answers[id] || {};
+      const pick = (status) => save(id, { status, note: status === "fail" ? (a.note || "") : "" });
+      const box = el("div", { class: `item st-${a.status || "none"}` },
+        el("div", { class: "t" }, title),
+        el("p", { class: "do" }, el("span", { class: "lbl" }, "Do: "), doText),
+        el("p", { class: "see" }, el("span", { class: "lbl" }, "You should see: "), seeText),
+        el("div", { class: "btns" },
+          el("button", { type: "button", class: "b-pass", "aria-pressed": String(a.status === "pass"), onclick: () => pick("pass") }, "Works"),
+          el("button", { type: "button", class: "b-fail", "aria-pressed": String(a.status === "fail"), onclick: () => pick("fail") }, "Problem"),
+          el("button", { type: "button", class: "b-skip", "aria-pressed": String(a.status === "skip"), onclick: () => pick("skip") }, "Skip")));
+      if (a.status === "fail") {
+        const ta = el("textarea", { id: `note-${id}`, placeholder: "What happened? One line is enough." });
+        ta.value = a.note || "";
+        ta.addEventListener("change", () => save(id, { status: "fail", note: ta.value.trim().slice(0, 1000) }));
+        box.append(el("label", { class: "note-l", for: `note-${id}` }, "What went wrong"), ta);
+      }
+      return box;
+    }))));
+}
+
+function render() { renderBar(); renderItems(); }
+
+async function save(id, value) {
+  answers[id] = value; render();
+  const row = { ...value, at: new Date().toISOString() };
+  if (db) { try { await db.collection("checks").doc(id).set(row); } catch (e) { $("save").textContent = "Couldn't save just now. Try again in a moment."; } }
+  else { try { localStorage.setItem("sheetal-checks", JSON.stringify(answers)); } catch (e) { /* storage off */ } }
+}
+
+function loadLocal() {
+  mode = "local";
+  try { answers = JSON.parse(localStorage.getItem("sheetal-checks") || "{}") || {}; } catch (e) { answers = {}; }
+  render();
+}
+
+render();
+(async () => {
+  const fallback = setTimeout(loadLocal, 10000);
+  try { db = await window.claude?.use?.("db"); } catch (e) { db = null; }
+  if (!db) { clearTimeout(fallback); loadLocal(); return; }
+  db.collection("checks").onSnapshot((snap) => {
+    clearTimeout(fallback); mode = "db";
+    const next = {};
+    snap.docs.forEach((d) => { const v = d.data() || {}; if (["pass", "fail", "skip"].includes(v.status)) next[d.id] = { status: v.status, note: typeof v.note === "string" ? v.note : "" }; });
+    answers = next; render();
+  }, () => { clearTimeout(fallback); db = null; loadLocal(); });
+})();
+</script>
