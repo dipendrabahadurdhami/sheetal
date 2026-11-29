@@ -82,7 +82,7 @@ export function Shell({ sub, nav, tabs = [], switcher, sideFooter, topLeft, topE
                 <Link key={it.to} to={it.to} className={isOn(it) ? "on" : undefined} aria-current={isOn(it) ? "page" : undefined}>
                   <Icon name={it.icon} size={17} /><span>{t(it.key)}</span>
                   {it.count ? <span className={`pf-count ${it.countTone || ""}`}>{it.count}</span> : null}
-                  {isPreview(it.to) && <span className="pf-preview-tag" title="Sample data: nothing here is saved yet">Preview</span>}
+                  {isPreview(it.to) && <span className="pf-preview-tag" title="Shows how it will work. Nothing here is saved or sent yet.">Coming soon</span>}
                 </Link>
               ))}
             </React.Fragment>
@@ -137,7 +137,7 @@ export function Shell({ sub, nav, tabs = [], switcher, sideFooter, topLeft, topE
           </div>
         </header>
         <main className="pf-main" id="main">
-          {previewHere && <div className="pf-preview-note" role="note"><Icon name="eye" size={16} /><span><b>Preview.</b> This page shows sample data. Nothing you enter here is saved yet; it's coming soon.</span></div>}
+          {previewHere && <div className="pf-preview-note" role="note"><Icon name="eye" size={16} /><span><b>Coming soon.</b> This screen shows how it will work, with sample data. Nothing you enter here is saved or sent yet.</span></div>}
           {children}
         </main>
         <CommandPalette nav={nav} actions={quickCreate} records={records} />
