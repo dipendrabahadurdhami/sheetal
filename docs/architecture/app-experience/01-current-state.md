@@ -78,12 +78,12 @@ by reading another app's tables (allowed by `dependencies.reads`) or inside the 
 
 ## 1.6 What already helps us
 
-- Manifests, generated permissions and roles per business type: the OS can read "which apps, which actions" for each person.
+- Manifests, generated permissions and roles per business type: the app shell can read "which apps, which actions" for each person.
 - Outbox + dispatcher: the right way for split services to talk.
 - `check:boundaries` stops apps importing each other.
 - systemd units per API with health in Admin → System status; nightly backups with a tested restore.
 
-## 1.7 What is missing for "Sheetal OS"
+## 1.7 What is missing for the new Sheetal experience
 
 - No app isolation in the browser (one bundle, one error boundary) or on the server (one business API runs 14 apps).
 - No home screen, windows, dock, widgets, app frame, notification centre with actions.

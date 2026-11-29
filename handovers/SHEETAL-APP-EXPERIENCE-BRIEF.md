@@ -1,4 +1,6 @@
-# Sheetal OS: the brief to start from
+> Owner, 30 Nov 2026: never name it "Sheetal OS". The product is just **Sheetal**; we only copy the standard of an OS experience (speed, caching, design, easy settings, defaults). The plan is in docs/architecture/app-experience/.
+
+# Sheetal app experience: the brief to start from
 
 Paste this whole file as the first message of a new session that is opened on this repository (C:\Users\USER\Desktop\sheetal).
 It is written for the assistant doing the work. Read all of it before changing anything.
@@ -55,7 +57,7 @@ Before any code, deliver the **architecture pack** (section 4) and get the owner
   DNS, mailboxes and passwords there; code `apps/workspace/backend/webmail.ts`, screens `business/frontend/src/pages/Webmail.jsx`).
 - Sign-in: password + 6-digit email code, 1-week sliding session. Cloudflare Turnstile shows inside each protected form.
 
-## 2. The goal: "Sheetal OS"
+## 2. The goal: the Sheetal app experience
 
 **Important (owner, 30 Nov):** this is NOT a real operating system. It is still the Sheetal web app (and its desktop / phone apps).
 What we copy from Windows, macOS, Android and iOS is the **user experience**: how easy, smooth, familiar and rich it feels: home screen of

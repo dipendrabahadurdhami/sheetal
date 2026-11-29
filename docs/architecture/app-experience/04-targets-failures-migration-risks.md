@@ -37,9 +37,9 @@ admin on change.
 
 | # | Step | Test | Roll back |
 |---|---|---|---|
-| 1 | OS design tokens, `AppIcon`, clickable prototype as an Artifact page; owner approves | owner review | nothing deployed |
+| 1 | Design tokens, `AppIcon`, clickable prototype as an Artifact page; owner approves | owner review | nothing deployed |
 | 2 | Code-split `/business`: each page `lazy()` + per-app error boundary; no visual change | bundle check, e2e smoke, live check | revert commit |
-| 3 | OS shell behind a switch (`os=on` per user): lock screen, home, dock, launcher, notifications; existing pages open inside windows unchanged | unit + e2e desktop and phone size | switch off |
+| 3 | New app shell behind a switch (`newShell=on` per user): lock screen, home, dock, launcher, notifications; existing pages open inside windows unchanged | unit + e2e desktop and phone size | switch off |
 | 4 | Per-role home screens + `HomeLayout` table (migration only adds a table) | permission tests per role | switch off; table unused |
 | 5 | Shell on for everyone; old sidebar kept one release as "Classic view" | live check on phone + desktop | Classic view |
 | 6 | Apps into the app frame one by one: CRM, Hotel, Accounting, HRM, then the rest | app tests + live check per app | revert that app |

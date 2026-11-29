@@ -1,6 +1,6 @@
-# 2. Target state: Sheetal OS
+# 2. Target state: the new Sheetal experience
 
-Sheetal OS is **not** an operating system. It is the same Sheetal web app (and its Windows and phone apps) made to feel like one:
+It is just **Sheetal**: the same web app (and its Windows and phone apps), never named or sold as an "OS". It borrows the ease of a good phone or computer:
 home screen of app icons, apps that open like apps, search everywhere, notifications, gestures, motion. One system, shown as
 products; "services" below means separate processes for resilience, not separate products or subdomains.
 
@@ -9,7 +9,7 @@ products; "services" below means separate processes for resilience, not separate
 ```mermaid
 flowchart TB
   subgraph Client["One front-end code base: web /business, Windows (Electron), Android/iOS (Capacitor)"]
-    SHELL[OS shell<br/>lock screen, home, dock, windows / full-screen,<br/>launcher, notification centre, widgets<br/>~150 KB gz, offline via service worker]
+    SHELL[App shell<br/>lock screen, home, dock, windows / full-screen,<br/>launcher, notification centre, widgets<br/>~150 KB gz, offline via service worker]
     SHELL -->|lazy load, own error boundary| A1[CRM bundle]
     SHELL --> A2[Hotel bundle]
     SHELL --> A3[Accounting bundle]
@@ -50,13 +50,13 @@ each one, so sign-in, permissions and entitlements are checked in every service;
 
 | Piece | What it does |
 |---|---|
-| `shared/src/os/` | shell: lock screen, home grid, dock / taskbar, window manager (desktop), full-screen stack + swipe back (phone), app switcher, launcher (Ctrl+K / swipe down), notification centre, widgets host, status line |
-| `shared/src/os/apps.registry.js` | generated from manifests: id, name, icon glyph, colour (red / grey), bundle loader `() => import(...)`, quick actions, widgets, required permission |
+| `shared/src/shell/` | shell: lock screen, home grid, dock / taskbar, window manager (desktop), full-screen stack + swipe back (phone), app switcher, launcher (Ctrl+K / swipe down), notification centre, widgets host, status line |
+| `shared/src/shell/apps.registry.js` | generated from manifests: id, name, icon glyph, colour (red / grey), bundle loader `() => import(...)`, quick actions, widgets, required permission |
 | App frame | one component every app uses: icon, title bar, left nav / bottom tabs, search, "New", skeletons, empty and error states |
 | Shell state (browser) | open windows and their size/position, home layout, theme, recent apps, last search: per user per device in IndexedDB; home layout also saved on the server (`HomeLayout` table, owner default per role + personal) |
 | Offline | service worker caches the shell and the app bundles; data stays online (a clear "offline" state, no offline writes in phase 1) |
 
-## 2.4 Roles shape the OS
+## 2.4 Roles shape the home screen
 
 Home screen = apps the person is allowed (from `permissions.generated.ts` + entitlements) ∩ the role's default layout ∩ their own
 changes. Owners edit the default layout per role in Settings → Home screens.
@@ -77,3 +77,22 @@ and fast; data comes from `https://sheetalproperty.com/v1`. Capacitor adds Hapti
 | **Total** | **~1.0 GB used** | **~2.3 GB used**, ~1.5 GB left for cache and spikes |
 
 It fits, but with little room. We measure after each split; if free memory drops below 1 GB we move to an 8 GB VM (see risks).
+
+## 2.7 First-run setup and defaults
+
+- **Sign-up asks the minimum:** name, email or phone, password, business name and type. Nothing else blocks getting in.
+- **After sign-in, a short guided setup** (each step can be skipped and finished later from a "Finish setting up" card on the home screen):
+  profile photo, business logo (brand colour taken from it), address and branch, team invites, payments (Fonepay QR), email (mailbox + webmail
+  password), apps to start with.
+- **Defaults that work on day one:** business type picks the starting apps, roles, home screens, invoice numbering, VAT 13 %, Nepali fiscal
+  year, working hours, reminders, templates. Nothing has to be configured before the first booking, lead or invoice.
+- **Settings like a phone's Settings app:** one search box, grouped sections, plain words, each switch saying what it does, changes saved
+  at once with Undo, advanced options folded away.
+
+## 2.8 Speed and caching (every screen)
+
+- Shell and each app's bundle cached by the service worker; repeat opens < 1 s.
+- Data shown at once from the last copy (memory / IndexedDB), refreshed in the background (stale-while-revalidate); lists paged and virtualised.
+- Prefetch an app's bundle when its icon is hovered or the home screen is idle; images resized and lazy-loaded.
+- Server: Redis cache for read-heavy lookups (business, roles, entitlements, catalog); ETags on lists; every list query indexed.
+- Budgets checked in CI and on the live site (see 4. Non-functional targets).

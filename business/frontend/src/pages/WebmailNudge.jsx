@@ -1,4 +1,4 @@
-// A one-time card for owners: "Set webmail passwords so you can always read sign-in codes" (Sheetal OS brief 2.6).
+// A one-time card for owners: "Set webmail passwords so you can always read sign-in codes" (app experience brief 2.6).
 // Where it fits: BusinessApp.jsx puts it in the Shell's banner slot, for the owner only.
 // How it works: GET /mail lists the mailboxes this person can see, each with `webmail` (has its own password). When an active one has none,
 // the card shows with the addresses and a button to Settings → Domain and email, where the owner opens a mailbox and uses "Make one".
