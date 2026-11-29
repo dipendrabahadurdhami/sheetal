@@ -18,14 +18,8 @@ const SLOTS = [
   ["light", "Light colour", "Top bar and sidebar in the light theme."],
 ];
 
-export function BrandFromLogo({ tenant, canEdit, paid = true }) {
-  if (!paid) {
-    return (
-      <div className="pf-alert action" style={{ marginBottom: 8 }}><Icon name="palette" size={18} />
-        <div><b>Your own logo and colours</b><span>Upload your logo and your workspace takes its colours in every theme. This comes with the Business and Pro plans.</span></div>
-        <a className="btn btn-sm btn-primary" href="/business/billing">See plans</a></div>
-    );
-  }
+// Every business can use its own logo and colours (no plan needed).
+export function BrandFromLogo({ tenant, canEdit }) {
   return <BrandEditor tenant={tenant} canEdit={canEdit} />;
 }
 

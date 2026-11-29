@@ -13,7 +13,6 @@ import { isAllAccess, planOf } from "../core/plans";
 
 export const ADDONS = [
   { id: "pos", icon: "store", price: 1500, unit: "outlet", types: ["hotel", "host"], includedIn: ["hotel-pro"] },
-  { id: "seats", icon: "users", price: 300, unit: "seat", types: ["hotel", "host", "developer", "agency", "sponsor"], includedIn: [] },
   { id: "hr", icon: "map-pin", price: 50, unit: "staff", types: ["hotel", "host", "developer", "agency", "sponsor"], includedIn: ["hotel-pro", "developer-pro", "agency-pro"] },
   { id: "inbox", icon: "messages-square", price: 1200, unit: "month", types: ["hotel", "host", "developer", "agency"], includedIn: ["agency-pro"] },
   { id: "channel", icon: "refresh-cw", price: 900, unit: "month", types: ["hotel", "host"], includedIn: ["hotel-business", "hotel-pro"] },

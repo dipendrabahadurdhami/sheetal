@@ -14,7 +14,7 @@ import { Icon } from "@sheetal/shared/core/icons";
 import { Link } from "@sheetal/shared/core/router";
 import { adminApi } from "../api";
 import { BillingRules } from "./BillingRules";
-import { isDirty, paisaToRupees, previewBody, reasonOk, rsPaisa, rupeesToPaisa, saveBody, setAddon, setAiPlan, setApp, setEdition, setLimit, setSeatPrice, textOf, toggleFeature } from "./pricingLogic";
+import { isDirty, paisaToRupees, previewBody, reasonOk, rsPaisa, rupeesToPaisa, saveBody, setAddon, setAiPlan, setApp, setEdition, setLimit, textOf, toggleFeature } from "./pricingLogic";
 
 /** A rupee input that keeps the person's text and reports paisa (or null while it isn't a valid amount). */
 function RupeeInput({ paisa, onPaisa, disabled, label }) {
@@ -122,13 +122,10 @@ export function Pricing() {
 
       {draft.packs && <PacksPanel packs={draft.packs} software={data.software || []} can={can} edit={edit} />}
 
-      <Panel title="Seats and add-ons" sub="Business-level seats and each app's add-ons.">
+      <Panel title="Add-ons" sub="Each app's add-ons. Team members, branches and businesses have no limit and are never sold.">
         <div className="pf-table-wrap"><table className="table pf-table" style={{ minWidth: 640 }}>
           <thead><tr><th scope="col">Add-on</th><th scope="col">A month</th><th scope="col">A year</th><th scope="col">On sale</th></tr></thead>
           <tbody>
-            <tr><th scope="row">Extra seat ({draft.business.freeSeats} free)</th>
-              <td><RupeeInput label="Seat a month" disabled={!can} paisa={draft.business.seatAddon.priceMonthPaisa} onPaisa={(p) => edit((c) => setSeatPrice(c, { priceMonthPaisa: p }))} /></td>
-              <td><RupeeInput label="Seat a year" disabled={!can} paisa={draft.business.seatAddon.priceYearPaisa} onPaisa={(p) => edit((c) => setSeatPrice(c, { priceYearPaisa: p }))} /></td><td>Always</td></tr>
             {draft.addons.map((a) => (
               <tr key={a.key}><th scope="row">{textOf(a.name)}{a.appId ? <small className="muted"> · {a.appId}</small> : null}</th>
                 <td><RupeeInput label={`${a.key} a month`} disabled={!can} paisa={a.priceMonthPaisa} onPaisa={(p) => edit((c) => setAddon(c, a.key, { priceMonthPaisa: p }))} /></td>

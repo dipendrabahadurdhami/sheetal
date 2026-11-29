@@ -113,7 +113,7 @@ export function PricingTable({ catalog, onStart, busy }) {
         <ul style={{ margin: 0, paddingLeft: 20, display: "grid", gap: 6 }}>
           <li><b>Posting property on the website is free.</b> No plan is needed to post.</li>
           <li><b>{withFree.length} of {apps.length} apps have a free edition, free forever.</b> No card, no end date. The table shows what each free edition includes.</li>
-          {catalog?.business && <li><b>{catalog.business.freeSeats} team members are free</b> in every business.</li>}
+          <li><b>Team members, branches and businesses have no limit.</b> Add as many as you need.</li>
           {trial > 0 && <li><b>{trial}-day free trial</b> of any full edition, once per app, no card. Your data is never deleted when a trial ends.</li>}
           <li><b>You pay only when you need more</b> than a free edition gives, app by app. Cancel a paid edition and the app returns to its free edition when the paid period ends.</li>
         </ul>
@@ -137,10 +137,7 @@ export function PricingTable({ catalog, onStart, busy }) {
           })}</tbody>
         </table>
       </div>
-      {catalog?.business && <p className="small" style={{ marginTop: 16 }}>
-        {catalog.business.freeSeats} team members are free. Each extra seat: <span data-paisa={catalog.business.seatAddon.priceMonthPaisa}>{rsPaisa(catalog.business.seatAddon.priceMonthPaisa)}</span> a month.
-      </p>}
-      {catalog?.addons?.length > 0 && <ul className="small">{catalog.addons.map((x) => <li key={x.key}>{nameOf(x.name)}: <span data-paisa={x.priceMonthPaisa}>{rsPaisa(x.priceMonthPaisa)}</span> a month</li>)}</ul>}
+      {catalog?.addons?.some((x) => x.appId !== "listings") && <ul className="small" style={{ marginTop: 16 }}>{catalog.addons.filter((x) => x.appId !== "listings").map((x) => <li key={x.key}>{nameOf(x.name)}: <span data-paisa={x.priceMonthPaisa}>{rsPaisa(x.priceMonthPaisa)}</span> a month</li>)}</ul>}
       {catalog?.ai?.plans?.length > 0 && <p className="small">Sheetal AI: {catalog.ai.plans.map((p) => `${nameOf(p.name)} ${rsPaisa(p.priceMonthPaisa)} a month (${p.creditsPerMonth} credits)`).join(" · ")}. Or connect your own AI key.</p>}
       {soon.length > 0 && <p className="small muted">Coming soon: {soon.map((a) => nameOf(a.name)).join(", ")}.</p>}
     </>

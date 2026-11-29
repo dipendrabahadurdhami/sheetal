@@ -63,7 +63,7 @@ describe("what is free (16 Nov: the owner asked the pricing page to say it plain
     const withFree = CATALOG.apps.filter((a) => a.freeEdition).length;
     expect(pages.pricing).toContain("What is free");
     expect(pages.pricing).toContain(`${withFree} of ${CATALOG.apps.length} apps have a free edition`);
-    expect(pages.pricing).toContain(`${CATALOG.business.freeSeats} team members are free`);
+    expect(pages.pricing).toContain("Team members, branches and businesses have no limit.");
     expect(pages.pricing).toContain("Posting property on the website is free");
     expect(pages.pricing + pages.cards).not.toMatch(/coming soon/i);
   });
