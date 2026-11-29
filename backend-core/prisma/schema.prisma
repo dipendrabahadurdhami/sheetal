@@ -600,6 +600,9 @@ model Mailbox {
   /// Wrong webmail passwords in a row; 5 locks it for 15 minutes (webLockedUntil).
   webFails        Int       @default(0) @map("web_fails")
   webLockedUntil  DateTime? @map("web_locked_until")
+  /// Mail admin: signed in to webmail, this mailbox can also manage the business's mailboxes (create, switch on/off, webmail passwords).
+  /// Only an owner or manager sets it, in Business -> Domain and email.
+  webAdmin        Boolean   @default(false) @map("web_admin")
   domain    MailDomain      @relation(fields: [domainId], references: [id], onDelete: Cascade)
   access    MailboxAccess[]
   messages  MailMessage[]

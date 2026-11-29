@@ -13,7 +13,7 @@ const ids: Record<string, string> = {};
 let ownerTok = "";
 const owner = (method: "GET" | "POST" | "PUT", url: string, body?: object) =>
   app.inject({ method, url: `/v1${url}`, payload: body, headers: { authorization: `Bearer ${ownerTok}`, "x-tenant-id": ids.tenant } });
-const web = (tok: string | null, method: "GET" | "POST" | "PATCH" | "DELETE", url: string, body?: object) =>
+const web = (tok: string | null, method: "GET" | "POST" | "PATCH" | "DELETE" | "PUT", url: string, body?: object) =>
   app.inject({ method, url: `/v1${url}`, payload: body, headers: tok ? { "x-webmail": tok } : {} });
 
 beforeAll(async () => {
@@ -76,5 +76,40 @@ describe("webmail", () => {
     // Off: nobody can sign in.
     expect((await owner("PUT", `/mail/mailboxes/${ids.admin}/webmail`, { password: null })).statusCode).toBe(200);
     expect((await web(null, "POST", "/webmail/login", { address: "admin@lake.test", password: "another-strong-pass-2" })).statusCode).toBe(401);
+  });
+});
+
+describe("manage mail from webmail (mail admin)", () => {
+  it("only a mailbox an owner made mail admin; it manages mailboxes but can't make admins", async () => {
+    expect((await owner("PUT", `/mail/mailboxes/${ids.info}/webmail`, { password: "info-strong-pass-9" })).statusCode).toBe(200);
+    const infoTok = (await web(null, "POST", "/webmail/login", { address: "info@lake.test", password: "info-strong-pass-9" })).json().data.token as string;
+    expect((await web(infoTok, "GET", "/webmail/admin/mailboxes")).statusCode).toBe(403);
+    // The owner makes info@ a mail admin (in the business panel).
+    expect((await owner("PUT", `/mail/mailboxes/${ids.info}/webmail`, { admin: true })).statusCode).toBe(200);
+    expect((await web(infoTok, "GET", "/webmail")).json().data.webAdmin).toBe(true);
+    const list = (await web(infoTok, "GET", "/webmail/admin/mailboxes")).json().data;
+    expect(list.mailboxes.map((m: { address: string }) => m.address).sort()).toEqual(["admin@lake.test", "info@lake.test"]);
+    // New mailbox, its webmail password, switch it off; never another business's mailbox, never itself off, never admin rights.
+    const made = await web(infoTok, "POST", "/webmail/admin/mailboxes", { local: "sales", name: "Sales" });
+    expect(made.statusCode).toBe(200);
+    const salesId = made.json().data.id as string;
+    expect((await web(infoTok, "PUT", `/webmail/admin/mailboxes/${salesId}/password`, { password: "sales-strong-pass-3" })).statusCode).toBe(200);
+    expect((await web(null, "POST", "/webmail/login", { address: "sales@lake.test", password: "sales-strong-pass-3" })).statusCode).toBe(200);
+    expect((await web(infoTok, "PATCH", `/webmail/admin/mailboxes/${salesId}`, { active: false })).statusCode).toBe(200);
+    expect((await web(infoTok, "PATCH", `/webmail/admin/mailboxes/${ids.info}`, { active: false })).statusCode).toBe(400);
+    expect((await web(infoTok, "PUT", `/webmail/admin/mailboxes/${ids.info}/password`, { password: null })).statusCode).toBe(400);
+    expect((await web(infoTok, "PUT", `/webmail/admin/mailboxes/${salesId}/password`, { password: "x-long-enough-1", admin: true })).json().data).toBeUndefined();
+    expect((await app.db!.mailbox.findUniqueOrThrow({ where: { id: salesId } })).webAdmin).toBe(false);
+    expect((await web(infoTok, "PATCH", `/webmail/admin/mailboxes/not-a-real-id`, { active: false })).statusCode).toBe(404);
+    // Domains: connect one, see its records; never remove the signed-in mailbox's domain; delete a mailbox with its address typed.
+    const dom = await web(infoTok, "POST", "/webmail/admin/domains", { name: "lakestays.test" });
+    expect(dom.statusCode).toBe(200);
+    expect(dom.json().data.records.length).toBeGreaterThan(2);
+    const all = (await web(infoTok, "GET", "/webmail/admin/mailboxes")).json().data;
+    expect(all.domains.map((x: { name: string }) => x.name).sort()).toEqual(["lake.test", "lakestays.test"]);
+    expect((await web(infoTok, "DELETE", `/webmail/admin/domains/${all.myDomainId}`)).statusCode).toBe(400);
+    expect((await web(infoTok, "DELETE", `/webmail/admin/domains/${dom.json().data.id}`)).statusCode).toBe(200);
+    expect((await web(infoTok, "DELETE", `/webmail/admin/mailboxes/${salesId}`, { confirm: "sales@lake.test" })).statusCode).toBe(200);
+    expect((await web(infoTok, "DELETE", `/webmail/admin/mailboxes/${ids.info}`, { confirm: "info@lake.test" })).statusCode).toBe(400);
   });
 });

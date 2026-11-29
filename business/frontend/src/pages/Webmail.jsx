@@ -5,12 +5,13 @@
 // How it works: POST /webmail/login (with the Cloudflare check) gives a token kept in this browser (12 hours from the last use);
 // every call sends it in "x-webmail". Signing out ends it on the server too.
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Button, Field, Input } from "@sheetal/shared/core/ui";
 import { Icon } from "@sheetal/shared/core/icons";
 import { robotToken } from "@sheetal/shared/core/robot";
 import { MailApi, MailApp } from "@sheetal/app-workspace/frontend";
 import { SITE_API } from "../siteAuth";
+import { Domains, DomainsApi } from "./Domains";
 
 const BASE = (import.meta.env.VITE_BUSINESS_API_URL || "").replace(/\/+$/, "");
 const KEY = "sheetal_webmail";
@@ -48,6 +49,19 @@ export function Webmail() {
   }), [who]);
   const load = useCallback(() => api("GET", "/mail").then((r) => { setOv(r.data); setErr(null); }).catch(setErr), [api]);
   useEffect(() => { document.title = "Sheetal Mail"; if (who) load(); }, [who, load]);
+  const [view, setView] = useState("mail");
+  // Manage mail (mail admins): the business panel's "Domain and email" page, its calls sent to /webmail/admin/...
+  const adminApi = useMemo(() => ({
+    webmail: true,
+    api: async (method, path, body) => {
+      if (path === "/mail/team") return { data: [] };
+      const pw = path.match(/^\/mail\/mailboxes\/([^/]+)\/webmail$/);
+      const to = path === "/mail" ? "/webmail/admin/mailboxes" : pw ? `/webmail/admin/mailboxes/${pw[1]}/password` : path.replace(/^\/mail\//, "/webmail/admin/");
+      const r = await api(method, to, body);
+      if (path === "/mail" && method === "GET") r.data = { ...r.data, paid: true, canManage: true, mailboxes: r.data.mailboxes.map((m) => ({ ...m, userId: null, accessUserIds: [] })) };
+      return r;
+    },
+  }), [api]);
 
   if (!who) return <SignIn onIn={(v) => { keep(v); setWho(v); }} />;
   return (
@@ -55,11 +69,13 @@ export function Webmail() {
       <header className="wm-top">
         <a href="/mail" className="wm-brand"><img src="/brand/logo-mark.png" alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} /><b>Sheetal Mail</b></a>
         <span className="wm-who"><Icon name="mail" size={15} /><span>{who.address}</span></span>
+        {ov?.webAdmin && <Button size="sm" variant={view === "admin" ? "primary" : "outline"} icon={view === "admin" ? "inbox" : "settings"} onClick={() => setView(view === "admin" ? "mail" : "admin")}>{view === "admin" ? "Back to mail" : "Manage mail"}</Button>}
         <Button size="sm" variant="outline" icon="log-out" onClick={signOut}>Sign out</Button>
       </header>
       <main className="wm-main">
         {err ? <div className="card pf-panel pf-pad"><b>Mail couldn't load.</b> <span className="muted">{err.message}</span> <Button size="sm" variant="outline" onClick={load}>Try again</Button></div>
           : !ov ? <div className="sk" style={{ height: 520, borderRadius: "var(--r)" }} />
+          : view === "admin" && ov.webAdmin ? <DomainsApi.Provider value={adminApi}><Domains /></DomainsApi.Provider>
           : <MailApi.Provider value={api}><MailApp ov={ov} reload={load} /></MailApi.Provider>}
       </main>
     </div>

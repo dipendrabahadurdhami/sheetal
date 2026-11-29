@@ -149,7 +149,7 @@ export class MailService extends BaseService<BusinessEntity, never, never> {
       paid: quota > 0, canManage: ctx.permissions.can(SETTINGS_PERM), canSeeAll: ctx.permissions.can(TEAM_PERM),
       quota: { used: usedBytes, limit: quota },
       domains: domains.map((d) => this.domainJson(d)),
-      mailboxes: boxes.map((b) => ({ id: b.id, address: b.address, name: b.name, kind: b.kind, userId: b.userId, active: b.active, mine: b.userId === this.me(ctx), accessUserIds: b.access.map((a) => a.userId), unread: unreadOf.get(b.id) ?? 0, webmail: !!(b as { webPasswordHash?: string | null }).webPasswordHash })),
+      mailboxes: boxes.map((b) => ({ id: b.id, address: b.address, name: b.name, kind: b.kind, userId: b.userId, active: b.active, mine: b.userId === this.me(ctx), accessUserIds: b.access.map((a) => a.userId), unread: unreadOf.get(b.id) ?? 0, webmail: !!(b as { webPasswordHash?: string | null }).webPasswordHash, webAdmin: !!(b as { webAdmin?: boolean }).webAdmin })),
     };
   }
 
@@ -262,20 +262,28 @@ export class MailService extends BaseService<BusinessEntity, never, never> {
   }
 
   // ───── Webmail (sheetalproperty.com/mail): an owner or manager sets the mailbox's own password, or turns webmail off ─────
-  async setWebPassword(ctx: BusinessContext, id: string, raw: unknown) {
+  /** password: a new one, or null = webmail off, or left out = unchanged. admin: mail admin in webmail (only from the business panel, never from webmail). */
+  async setWebPassword(ctx: BusinessContext, id: string, raw: unknown, opts: { allowAdmin?: boolean } = { allowAdmin: true }) {
     this.refuseReadOnly(ctx);
     await this.manage(ctx);
-    const b = z.object({ password: z.string().min(10, "Use at least 10 characters.").max(200).nullable() }).parse(raw);
+    const b = z.object({ password: z.string().min(10, "Use at least 10 characters.").max(200).nullable().optional(), admin: z.boolean().optional() }).parse(raw);
+    if (b.admin !== undefined && !opts.allowAdmin) throw forbidden("Only an owner or manager can choose mail admins, in the business panel.");
     const box = await this.mail.box(ctx, id);
     if (!box) throw notFound("Mailbox not found.");
     const db = (ctx.tx ?? ctx.db) as unknown as Tx;
     const hash = b.password ? await hashPassword(b.password) : null;
+    const changePw = b.password !== undefined;
     await this.write(ctx, async () => {
-      await db.mailbox.update({ where: { id: box.id }, data: { webPasswordHash: hash, webPasswordSetAt: hash ? new Date() : null, webFails: 0, webLockedUntil: null } });
+      await db.mailbox.update({ where: { id: box.id }, data: {
+        ...(changePw ? { webPasswordHash: hash, webPasswordSetAt: hash ? new Date() : null, webFails: 0, webLockedUntil: null } : {}),
+        ...(b.admin !== undefined ? { webAdmin: b.admin } : {}),
+      } });
       // A new password (or webmail off) signs out every open webmail session of this mailbox.
-      await db.webmailSession.deleteMany({ where: { mailboxId: box.id } });
-    }, () => ({ audit: { action: hash ? "mail.webmail_password_set" : "mail.webmail_off", target: box.address }, event: { name: "workspace.mailbox.updated", payload: { id: box.id } } }));
-    return { status: 200, message: hash ? `Webmail is on for ${box.address}. Open sheetalproperty.com/mail and sign in with this password.` : `Webmail is off for ${box.address}.` };
+      if (changePw) await db.webmailSession.deleteMany({ where: { mailboxId: box.id } });
+    }, () => ({ audit: { action: changePw ? (hash ? "mail.webmail_password_set" : "mail.webmail_off") : "mail.webmail_admin", target: box.address }, event: { name: "workspace.mailbox.updated", payload: { id: box.id } } }));
+    const msg = !changePw ? (b.admin ? `${box.address} can now manage mailboxes from webmail.` : `${box.address} can no longer manage mailboxes.`)
+      : hash ? `Webmail is on for ${box.address}. Open sheetalproperty.com/mail and sign in with this password.` : `Webmail is off for ${box.address}.`;
+    return { status: 200, message: msg };
   }
 
   // ───── Reading ─────

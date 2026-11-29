@@ -2,7 +2,7 @@
 // How it works: 1 add the domain, 2 add the DNS records shown at the domain provider, 3 check them, 4 create mailboxes
 // for team members and shared addresses (info@, sales@). Mail is read and written on the Email page.
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { Link } from "@sheetal/shared/core/router";
 import { fdatetime } from "@sheetal/shared/core/format";
 import { Badge, Button, Drawer, Empty, Field, Input, PageHead, Panel, Select, Table, useToast } from "@sheetal/shared/core/ui";
@@ -12,17 +12,21 @@ import { shortName } from "./domainsLogic.js";
 
 const STATUS = { ok: ["Found", "done"], missing: ["Not added yet", "action"], wrong: ["Different value", "problem"], unchecked: ["Not checked", "neutral"] };
 
+/** Who this page talks to: the business API (Business -> Settings -> Domain and email), or webmail's mail-admin caller (sheetalproperty.com/mail). */
+export const DomainsApi = createContext({ api: (...a) => bizApi(...a), webmail: false });
+
 export function Domains() {
+  const { api, webmail } = useContext(DomainsApi);
   const toast = useToast();
   const [ov, setOv] = useState(null);
   const [err, setErr] = useState(null);
-  const load = useCallback(() => bizApi("GET", "/mail").then((r) => { setOv(r.data); setErr(null); }).catch(setErr), []);
-  useEffect(() => { if (bizApiReady() && signedIn()) load(); }, [load]);
+  const load = useCallback(() => api("GET", "/mail").then((r) => { setOv(r.data); setErr(null); }).catch(setErr), [api]);
+  useEffect(() => { if (webmail || (bizApiReady() && signedIn())) load(); }, [load, webmail]);
 
   const head = <PageHead title="Domain and email" sub="Your own domain and a mailbox for everyone in your team" />;
   const notice = (icon, title, text, action) => <>{head}<section className="card pf-panel"><Empty icon={icon} title={title} action={action}>{text}</Empty></section></>;
-  if (!bizApiReady()) return notice("plug", "Email isn't connected here yet", "The business API address is missing (VITE_BUSINESS_API_URL).");
-  if (!signedIn() || err?.status === 401) return notice("log-in", "Sign in to set up email", "Email uses your Sheetal account. Sign in on the website, then come back.", <a className="btn btn-primary" href="/">Sign in on the website</a>);
+  if (!webmail && !bizApiReady()) return notice("plug", "Email isn't connected here yet", "The business API address is missing (VITE_BUSINESS_API_URL).");
+  if (!webmail && (!signedIn() || err?.status === 401)) return notice("log-in", "Sign in to set up email", "Email uses your Sheetal account. Sign in on the website, then come back.", <a className="btn btn-primary" href="/">Sign in on the website</a>);
   if (err) return notice("circle-alert", "Couldn't load your email setup", err.message, <Button variant="outline" onClick={load}>Try again</Button>);
   if (!ov) return <>{head}<div className="sk" style={{ height: 320, borderRadius: "var(--r)" }} /></>;
   if (!ov.paid) return notice("mail", "Team email is on Business and Pro", "A mailbox for everyone in your team on your own domain, shared addresses like info@, and 1 GB of storage.", <Link to="/business/billing" className="btn btn-primary">See plans</Link>);
@@ -47,9 +51,10 @@ export function Domains() {
 }
 
 function AddDomain({ run, first }) {
+  const { api, webmail } = useContext(DomainsApi);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
-  const add = () => { setBusy(true); run(bizApi("POST", "/mail/domains", { name })).then(() => setName("")).catch(() => {}).finally(() => setBusy(false)); };
+  const add = () => { setBusy(true); run(api("POST", "/mail/domains", { name })).then(() => setName("")).catch(() => {}).finally(() => setBusy(false)); };
   return (
     <Panel title={first ? "Connect your domain" : "Add another domain"} sub="The domain your team's email will use, like yourbusiness.com" pad>
       <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
@@ -64,6 +69,7 @@ const ACTION = { ok: ["Already right", "done"], add: ["Will be added", "action"]
 
 /** "Add the records for me": shows what Cloudflare will get, asks before replacing anything already there, then does it. */
 function AutoDns({ d, run, onClose }) {
+  const { api, webmail } = useContext(DomainsApi);
   const [plan, setPlan] = useState(null);
   const [needToken, setNeedToken] = useState(false);
   const [token, setToken] = useState("");   // lives only in this window: sent with the request, never saved
@@ -74,13 +80,13 @@ function AutoDns({ d, run, onClose }) {
   const body = (more) => ({ ...(token.trim() ? { token: token.trim() } : {}), ...more });
   const look = () => {
     setBusy(true); setErr(null);
-    bizApi("POST", url, body({})).then((r) => { setPlan(r.data.plan); setNeedToken(false); })
+    api("POST", url, body({})).then((r) => { setPlan(r.data.plan); setNeedToken(false); })
       .catch((e) => { if (e.code === "needs_token" && !token.trim()) setNeedToken(true); else setErr(e.message); })
       .finally(() => setBusy(false));
   };
   useEffect(() => { look(); }, [d.id]);
   const todo = plan ? plan.items.filter((i) => i.action !== "ok").length : 0;
-  const go = () => { setBusy(true); run(bizApi("POST", url, body({ apply: true, replace: plan.needsConfirm && sure }))).then(onClose).catch(() => {}).finally(() => setBusy(false)); };
+  const go = () => { setBusy(true); run(api("POST", url, body({ apply: true, replace: plan.needsConfirm && sure }))).then(onClose).catch(() => {}).finally(() => setBusy(false)); };
   const askToken = !plan && (needToken || (token && err));
   return (
     <Drawer open onClose={onClose} title={`Add the records for ${d.name}`}
@@ -159,11 +165,12 @@ function DnsGuide({ d }) {
 }
 
 function DomainPanel({ d, run }) {
+  const { api, webmail } = useContext(DomainsApi);
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [auto, setAuto] = useState(false);
   const [removing, setRemoving] = useState(false);
-  const check = () => { setBusy(true); run(bizApi("POST", `/mail/domains/${d.id}/check`)).catch(() => {}).finally(() => setBusy(false)); };
+  const check = () => { setBusy(true); run(api("POST", `/mail/domains/${d.id}/check`)).catch(() => {}).finally(() => setBusy(false)); };
   const copy = (v) => navigator.clipboard?.writeText(v).then(() => toast("Copied"), () => toast("Couldn't copy"));
   const required = d.records.filter((r) => r.required);
   const ok = required.filter((r) => r.status === "ok").length;
@@ -191,11 +198,12 @@ function DomainPanel({ d, run }) {
 
 /** Takes a domain off the business. The server refuses while the domain still has mailboxes (delete those first). DNS records at the provider are not touched. */
 function RemoveDomain({ d, run, onClose }) {
+  const { api, webmail } = useContext(DomainsApi);
   const [busy, setBusy] = useState(false);
   return (
     <Drawer open onClose={onClose} title={`Remove ${d.name}?`}
       footer={<><Button variant="outline" onClick={onClose}>Keep it</Button>
-        <Button className="pf-danger" disabled={busy} onClick={() => { setBusy(true); run(bizApi("DELETE", `/mail/domains/${d.id}`)).then(onClose).catch(() => {}).finally(() => setBusy(false)); }}>{busy ? "Removing…" : "Remove domain"}</Button></>}>
+        <Button className="pf-danger" disabled={busy} onClick={() => { setBusy(true); run(api("DELETE", `/mail/domains/${d.id}`)).then(onClose).catch(() => {}).finally(() => setBusy(false)); }}>{busy ? "Removing…" : "Remove domain"}</Button></>}>
       <div className="pf-stack">
         <p>This takes <b>{d.name}</b> out of Sheetal. Mailboxes on it must be deleted first; Sheetal tells you if there are any.</p>
         <p className="small muted">Nothing is changed at your domain provider (Cloudflare or other). You can add the domain again later.</p>
@@ -205,26 +213,27 @@ function RemoveDomain({ d, run, onClose }) {
 }
 
 function Mailboxes({ ov, run }) {
+  const { api, webmail } = useContext(DomainsApi);
   const [team, setTeam] = useState([]);
   const [edit, setEdit] = useState(null);
   const [del, setDel] = useState(null);
   const [webOf, setWebOf] = useState(null);
-  useEffect(() => { bizApi("GET", "/mail/team").then((r) => setTeam(r.data)).catch(() => {}); }, []);
+  useEffect(() => { api("GET", "/mail/team").then((r) => setTeam(r.data)).catch(() => {}); }, []);
   const ready = ov.domains.filter((d) => d.verified);
   const nameOf = (id) => team.find((m) => m.userId === id)?.name || "—";
   return (
     <Panel title="Mailboxes" sub="A mailbox for each person, and shared addresses several people answer"
-      actions={<Button size="sm" icon="plus" onClick={() => setEdit({ domainId: ready[0].id, local: "", name: "", kind: "person", userId: "", accessUserIds: [] })}>New mailbox</Button>}>
+      actions={<Button size="sm" icon="plus" onClick={() => setEdit({ domainId: ready[0].id, local: "", name: "", kind: webmail ? "shared" : "person", userId: "", accessUserIds: [] })}>New mailbox</Button>}>
       {!ov.mailboxes.length ? <Empty icon="mail-plus" title="No mailboxes yet">Create one for yourself first, then one for each team member.</Empty>
         : <Table rows={ov.mailboxes} minWidth={680} columns={[
           { key: "a", label: "Address", render: (m) => <span className="pf-two"><b>{m.address}</b><small>{m.name}</small></span> },
           { key: "k", label: "Type", render: (m) => <Badge tone={m.kind === "shared" ? "progress" : "neutral"}>{m.kind === "shared" ? "Shared" : "Personal"}</Badge> },
           { key: "w", label: "Who uses it", render: (m) => <span className="small">{m.kind === "shared" ? (m.accessUserIds.map(nameOf).join(", ") || "Owners and managers") : nameOf(m.userId)}</span> },
           { key: "s", label: "", render: (m) => (m.active ? null : <Badge tone="neutral">Off</Badge>) },
-          { key: "web", label: "Webmail", render: (m) => (m.webmail ? <Badge tone="done">On</Badge> : <span className="small muted">Off</span>) },
+          { key: "web", label: "Webmail", render: (m) => (m.webmail ? <Badge tone="done">{m.webAdmin ? "On · admin" : "On"}</Badge> : <span className="small muted">Off</span>) },
           { key: "x", label: "", align: "right", render: (m) => <span className="pf-row-actions">
             {m.kind === "shared" && <Button size="sm" variant="ghost" onClick={() => setEdit({ id: m.id, kind: "shared", name: m.name, accessUserIds: m.accessUserIds })}>People</Button>}
-            <Button size="sm" variant="ghost" onClick={() => run(bizApi("PATCH", `/mail/mailboxes/${m.id}`, { active: !m.active })).catch(() => {})}>{m.active ? "Switch off" : "Switch on"}</Button>
+            <Button size="sm" variant="ghost" onClick={() => run(api("PATCH", `/mail/mailboxes/${m.id}`, { active: !m.active })).catch(() => {})}>{m.active ? "Switch off" : "Switch on"}</Button>
             <Button size="sm" variant="ghost" onClick={() => setWebOf(m)}>Webmail</Button>
             <Button size="sm" variant="ghost" onClick={() => setDel(m)}>Delete</Button></span> },
         ]} />}
@@ -236,13 +245,14 @@ function Mailboxes({ ov, run }) {
 }
 
 function MailboxForm({ init, domains, team, run, onClose }) {
+  const { api, webmail } = useContext(DomainsApi);
   const [f, setF] = useState(init);
   const [busy, setBusy] = useState(false);
   const domain = domains.find((d) => d.id === f.domainId);
   const toggle = (id) => setF({ ...f, accessUserIds: f.accessUserIds.includes(id) ? f.accessUserIds.filter((x) => x !== id) : [...f.accessUserIds, id] });
   const save = () => {
     setBusy(true);
-    const p = f.id ? bizApi("PATCH", `/mail/mailboxes/${f.id}`, { name: f.name, accessUserIds: f.accessUserIds }) : bizApi("POST", "/mail/mailboxes", f);
+    const p = f.id ? api("PATCH", `/mail/mailboxes/${f.id}`, { name: f.name, accessUserIds: f.accessUserIds }) : api("POST", "/mail/mailboxes", f);
     run(p).then(onClose).catch(() => {}).finally(() => setBusy(false));
   };
   return (
@@ -250,14 +260,14 @@ function MailboxForm({ init, domains, team, run, onClose }) {
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={busy || (!f.id && (!f.local || !f.name || (f.kind === "person" && !f.userId)))} onClick={save}>{f.id ? "Save" : "Create mailbox"}</Button></>}>
       <div className="pf-stack">
         {!f.id && <>
-          <Field label="Type"><Select value={f.kind} onChange={(v) => setF({ ...f, kind: v })} options={[{ id: "person", label: "Personal: one team member" }, { id: "shared", label: "Shared: info@, sales@, answered together" }]} /></Field>
+          {!webmail && <Field label="Type"><Select value={f.kind} onChange={(v) => setF({ ...f, kind: v })} options={[{ id: "person", label: "Personal: one team member" }, { id: "shared", label: "Shared: info@, sales@, answered together" }]} /></Field>}
           {f.kind === "person" && <Field label="Team member"><Select value={f.userId} onChange={(v) => { const m = team.find((x) => x.userId === v); setF({ ...f, userId: v, name: f.name || m?.name || "", local: f.local || (m?.name || "").toLowerCase().split(" ")[0].replace(/[^a-z0-9]/g, "") }); }}
             options={[{ id: "", label: "Choose…" }, ...team.map((m) => ({ id: m.userId, label: `${m.name} · ${m.role}` }))]} /></Field>}
           <Field label="Address"><div className="row" style={{ gap: 6 }}><Input value={f.local} onChange={(e) => setF({ ...f, local: e.target.value.toLowerCase() })} placeholder={f.kind === "shared" ? "info" : "ram"} style={{ maxWidth: 180 }} />
             <span>@</span>{domains.length > 1 ? <Select value={f.domainId} onChange={(v) => setF({ ...f, domainId: v })} options={domains.map((d) => ({ id: d.id, label: d.name }))} /> : <b>{domain?.name}</b>}</div></Field>
         </>}
         <Field label="Name people see"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder={f.kind === "shared" ? "Your business name" : "Full name"} /></Field>
-        {f.kind === "shared" && <Field label="Who answers it" hint="Owners and managers can always open every mailbox">
+        {f.kind === "shared" && !webmail && <Field label="Who answers it" hint="Owners and managers can always open every mailbox">
           <div className="pf-chips">{team.map((m) => <button key={m.userId} type="button" className={`chip ${f.accessUserIds.includes(m.userId) ? "active" : ""}`} onClick={() => toggle(m.userId)}>{m.name}</button>)}</div></Field>}
       </div>
     </Drawer>
@@ -266,6 +276,7 @@ function MailboxForm({ init, domains, team, run, onClose }) {
 
 /** Webmail: the mailbox's own password for sheetalproperty.com/mail (where sign-in codes sent to it are read without a Sheetal account). */
 function WebmailPassword({ m, run, onClose }) {
+  const { api, webmail } = useContext(DomainsApi);
   const [pw, setPw] = useState("");
   const [show, setShow] = useState(false);
   const make = () => {
@@ -276,9 +287,9 @@ function WebmailPassword({ m, run, onClose }) {
   const ok = pw.length >= 10;
   return (
     <Drawer open onClose={onClose} title={`Webmail for ${m.address}`}
-      footer={<>{m.webmail && <Button variant="outline" className="pf-danger" onClick={() => run(bizApi("PUT", `/mail/mailboxes/${m.id}/webmail`, { password: null })).then(onClose).catch(() => {})}>Turn webmail off</Button>}
+      footer={<>{m.webmail && <Button variant="outline" className="pf-danger" onClick={() => run(api("PUT", `/mail/mailboxes/${m.id}/webmail`, { password: null })).then(onClose).catch(() => {})}>Turn webmail off</Button>}
         <Button variant="outline" onClick={onClose}>Cancel</Button>
-        <Button disabled={!ok} onClick={() => run(bizApi("PUT", `/mail/mailboxes/${m.id}/webmail`, { password: pw })).then(onClose).catch(() => {})}>{m.webmail ? "Change password" : "Turn on webmail"}</Button></>}>
+        <Button disabled={!ok} onClick={() => run(api("PUT", `/mail/mailboxes/${m.id}/webmail`, { password: pw })).then(onClose).catch(() => {})}>{m.webmail ? "Change password" : "Turn on webmail"}</Button></>}>
       <div className="pf-stack">
         <p className="small" style={{ margin: 0 }}>With webmail, this mailbox opens on its own at <a href="/mail" target="_blank" rel="noreferrer"><b>sheetalproperty.com/mail</b></a> with the address and this password. No Sheetal account and no sign-in code are needed, so sign-in codes sent here can always be read.</p>
         <Field label="Mailbox password" hint="At least 10 characters. Use one that is not used anywhere else. Changing it signs every open webmail out.">
@@ -289,16 +300,21 @@ function WebmailPassword({ m, run, onClose }) {
           </div>
         </Field>
         {m.webmail && <p className="small muted" style={{ margin: 0 }}>Webmail is on. Saving a new password replaces the old one.</p>}
+        {!webmail && <label className="row" style={{ gap: 8, alignItems: "flex-start" }}>
+          <input type="checkbox" checked={!!m.webAdmin} onChange={(e) => run(api("PUT", `/mail/mailboxes/${m.id}/webmail`, { admin: e.target.checked })).then(onClose).catch(() => {})} style={{ marginTop: 3 }} />
+          <span className="small"><b>Mail admin</b>: signed in at /mail, this mailbox can also manage all email settings (domains, DNS, mailboxes, webmail passwords). Give it only to a mailbox you trust.</span>
+        </label>}
       </div>
     </Drawer>
   );
 }
 
 function DeleteMailbox({ m, run, onClose }) {
+  const { api, webmail } = useContext(DomainsApi);
   const [typed, setTyped] = useState("");
   return (
     <Drawer open onClose={onClose} title={`Delete ${m.address}?`}
-      footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button className="pf-danger" disabled={typed.trim().toLowerCase() !== m.address} onClick={() => run(bizApi("DELETE", `/mail/mailboxes/${m.id}`, { confirm: typed })).then(onClose).catch(() => {})}>Delete mailbox and mail</Button></>}>
+      footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button className="pf-danger" disabled={typed.trim().toLowerCase() !== m.address} onClick={() => run(api("DELETE", `/mail/mailboxes/${m.id}`, { confirm: typed })).then(onClose).catch(() => {})}>Delete mailbox and mail</Button></>}>
       <div className="pf-stack">
         <p>All mail in this mailbox is deleted and can't be brought back. Mail sent to it afterwards bounces. To keep the mail, switch the mailbox off instead.</p>
         <Field label={`Type ${m.address} to confirm`}><Input value={typed} onChange={(e) => setTyped(e.target.value)} /></Field>

@@ -7,7 +7,9 @@
 // Rules: 5 wrong passwords lock the mailbox's webmail for 15 minutes; logins are rate-limited per IP; a new password signs every session out;
 // tokens are stored hashed only; nothing here can reach another mailbox.
 //   POST /webmail/login, POST /webmail/logout, GET /webmail, GET /webmail/mailboxes/:id/messages, GET|PATCH|DELETE /webmail/messages/:id,
-//   GET /webmail/attachments/:id, POST /webmail/drafts, POST /webmail/send
+//   GET /webmail/attachments/:id, POST /webmail/drafts, POST /webmail/send;
+//   mail admins only: GET|POST /webmail/admin/mailboxes, PATCH|DELETE /webmail/admin/mailboxes/:id, PUT /webmail/admin/mailboxes/:id/password,
+//   POST /webmail/admin/domains, POST /webmail/admin/domains/:id/check, POST /webmail/admin/domains/:id/dns/auto, DELETE /webmail/admin/domains/:id
 
 import { z } from "zod";
 import type { FastifyInstance, FastifyRequest } from "fastify";
@@ -81,7 +83,76 @@ export async function webmailRoutes(app: FastifyInstance, d: WebmailDeps) {
     const { box, ctx } = await who(req);
     const ov = await d.mail.overview(ctx);
     const mine = ov.mailboxes.filter((m) => m.id === box.id).map((m) => ({ ...m, mine: true, accessUserIds: [] }));
-    return { data: { paid: ov.paid, canManage: false, canSeeAll: false, quota: ov.quota, domains: [], mailboxes: mine, webmail: true } };
+    return { data: { paid: ov.paid, canManage: false, canSeeAll: false, quota: ov.quota, domains: [], mailboxes: mine, webmail: true, webAdmin: box.webAdmin } };
+  });
+
+  // ───── Manage mail (only a mailbox an owner made "mail admin"): this business's mailboxes, on this mailbox's domain ─────
+  async function admin(req: FastifyRequest) {
+    const w = await who(req);
+    if (!w.box.webAdmin) throw new AppError(403, "webmail_not_admin", "This mailbox can't manage email. An owner can allow it in Business -> Domain and email.");
+    return w;
+  }
+  const sameBusiness = async (tenantId: string, id: string) => {
+    if (!(await db.mailbox.findFirst({ where: { id, tenantId }, select: { id: true } }))) throw notFound("Mailbox not found.");
+  };
+  app.get("/webmail/admin/mailboxes", async (req) => {
+    const { box, ctx } = await admin(req);
+    const ov = await d.mail.overview(ctx);
+    return { data: {
+      quota: ov.quota, myDomainId: box.domainId,
+      domains: ov.domains,
+      mailboxes: ov.mailboxes.map((m) => ({ id: m.id, address: m.address, name: m.name, kind: m.kind, active: m.active, unread: m.unread, webmail: m.webmail, webAdmin: m.webAdmin, me: m.id === box.id })),
+    } };
+  });
+  app.post("/webmail/admin/mailboxes", { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (req) => {
+    const { box, ctx } = await admin(req);
+    const b = z.object({ domainId: z.string().optional(), local: z.string(), name: z.string() }).parse(req.body);
+    // A shared mailbox (any of this business's domains); owners and managers can open it in the business panel, and it gets its own webmail password here.
+    return d.mail.addBox(ctx, { domainId: b.domainId || box.domainId, local: b.local, name: b.name, kind: "shared", accessUserIds: [] });
+  });
+  app.delete<P>("/webmail/admin/mailboxes/:id", async (req) => {
+    const { box, ctx } = await admin(req);
+    await sameBusiness(box.tenantId, req.params.id);
+    if (req.params.id === box.id) throw new AppError(400, "webmail_self", "You can't delete the mailbox you are signed in to.");
+    return d.mail.removeBox(ctx, req.params.id, req.body);
+  });
+  // Domains: connect one, see and check its DNS records, let Sheetal add them through Cloudflare, remove one (never the signed-in mailbox's).
+  const ownDomain = async (tenantId: string, id: string) => {
+    if (!(await db.mailDomain.findFirst({ where: { id, tenantId }, select: { id: true } }))) throw notFound("Domain not found.");
+  };
+  app.post("/webmail/admin/domains", { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } }, async (req) => {
+    const { ctx } = await admin(req);
+    return d.mail.addDomain(ctx, req.body);
+  });
+  app.post<P>("/webmail/admin/domains/:id/check", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (req) => {
+    const { box, ctx } = await admin(req);
+    await ownDomain(box.tenantId, req.params.id);
+    return d.mail.checkDomain(ctx, req.params.id);
+  });
+  app.post<P>("/webmail/admin/domains/:id/dns/auto", { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (req) => {
+    const { box, ctx } = await admin(req);
+    await ownDomain(box.tenantId, req.params.id);
+    return d.mail.autoDns(ctx, req.params.id, req.body);
+  });
+  app.delete<P>("/webmail/admin/domains/:id", async (req) => {
+    const { box, ctx } = await admin(req);
+    await ownDomain(box.tenantId, req.params.id);
+    if (req.params.id === box.domainId) throw new AppError(400, "webmail_self", "You can't remove the domain of the mailbox you are signed in to.");
+    return d.mail.removeDomain(ctx, req.params.id);
+  });
+  app.patch<P>("/webmail/admin/mailboxes/:id", async (req) => {
+    const { box, ctx } = await admin(req);
+    await sameBusiness(box.tenantId, req.params.id);
+    const b = z.object({ name: z.string().optional(), active: z.boolean().optional() }).parse(req.body);
+    if (req.params.id === box.id && b.active === false) throw new AppError(400, "webmail_self", "You can't switch off the mailbox you are signed in to.");
+    return d.mail.changeBox(ctx, req.params.id, b);
+  });
+  app.put<P>("/webmail/admin/mailboxes/:id/password", { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (req) => {
+    const { box, ctx } = await admin(req);
+    await sameBusiness(box.tenantId, req.params.id);
+    const b = z.object({ password: z.string().nullable() }).parse(req.body);
+    if (req.params.id === box.id && b.password === null) throw new AppError(400, "webmail_self", "You can't turn off webmail for the mailbox you are signed in to.");
+    return d.mail.setWebPassword(ctx, req.params.id, { password: b.password }, { allowAdmin: false });
   });
   app.get<P>("/webmail/mailboxes/:id/messages", async (req) => {
     const { box, ctx } = await who(req);
