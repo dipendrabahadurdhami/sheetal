@@ -11,6 +11,13 @@ import "@sheetal/shared/styles/theme.css";
 config.embedPublic = true;
 // Paths outside /admin belong to the website or the other app: links there do a full page load
 config.owns = (p) => /^\/admin(\/|$)/.test(p);
+// Two doors to this one app, each with only its own menu: /web/admin (the public website) and /business/admin (the business software).
+// The old /admin address opens the business admin.
+const here = window.location.pathname;
+const door = here.startsWith("/web/admin") ? "web" : here.startsWith("/business/admin") ? "business" : null;
+if (!door) window.location.replace("/business/admin" + here.replace(/^\/admin/, "") + window.location.search + window.location.hash);
+config.adminPanel = door || "business";
+config.prefix = door === "web" ? "/web/admin" : "/business/admin";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>

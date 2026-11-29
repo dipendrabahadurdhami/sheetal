@@ -5,7 +5,7 @@
 // Rules: PREVIEW lists the pages that still show sample data when signed in; remove a path once its page is on the
 // server. Each route keeps its permission guard.
 
-import React from "react";
+import React, { useEffect } from "react";
 import { useT } from "@sheetal/shared/core/i18n";
 import { useStore } from "@sheetal/shared/core/store";
 import { Routes } from "@sheetal/shared/core/router";
@@ -48,6 +48,11 @@ import { LiveExpiry, LiveTemplates } from "./LiveMessages";
 
 const PREVIEW = ["/admin/voice", "/admin/social"];
 
+/** Which admin panel a page belongs to: "web" (/web/admin), "business" (/business/admin) or "both". */
+const WEB_PAGES = ["/admin/analytics", "/admin/moderation", "/admin/content", "/admin/catalog", "/admin/legal"];
+const BOTH_PAGES = ["/admin", "/admin/inbox", "/business/mail"];
+export const PANEL_OF = (to) => (BOTH_PAGES.includes(to) ? "both" : WEB_PAGES.includes(to) ? "web" : "business");
+
 export default function AdminApp() {
   const t = useT();
   const { db, update, reset } = useStore();
@@ -58,7 +63,12 @@ export default function AdminApp() {
   const otaWaiting = useOtaWaiting(isStaffLive() && can(role, "platform.business.read")); // requests waiting for the channel team
   const pending = db.tenants.filter((x) => x.status === "pending_verification").length + (queue ? queue.waiting : 0);
 
-  const nav = filterNav([
+  // Two panels, one app: /web/admin (the public website) and /business/admin (the business software). Each menu has only its own pages.
+  const web = config.adminPanel === "web";
+  const inPanel = (groups) => groups.map((g) => ({ ...g, items: g.items.filter((it) => { const p = PANEL_OF(it.to); return p === "both" || p === (web ? "web" : "business"); }) }));
+  // A website admin belongs on /web/admin.
+  useEffect(() => { if (isStaffLive() && role?.key === "website_admin" && !web) window.location.replace("/web/admin"); }, [role?.key, web]);
+  const nav = filterNav(inPanel([
     { items: [{ to: "/admin", exact: true, icon: "layout-grid", key: "nav.dashboard", perm: "platform.dashboard.read" }, { to: "/admin/analytics", icon: "chart-column", key: "nav.traffic", perm: "platform.dashboard.read" }] },
     // The menu in five short groups; pages set once or used rarely fold under "More" (they open by themselves when visited).
     { group: "group.businesses", items: [
@@ -98,7 +108,7 @@ export default function AdminApp() {
       { to: "/admin/status", icon: "radar", key: "nav.status", perm: "platform.settings.read+platform.settings.update" },
       { to: "/admin/audit", icon: "scroll-text", key: "nav.audit", perm: "platform.audit.read" },
     ] },
-  ], role);
+  ]), role);
 
 
   const inboxHub = (start) => <Hub key={"inbox-" + (start || "")} start={start} title={t("nav.inbox")} sub={t("hub.inboxSub")} tabs={[
@@ -133,10 +143,11 @@ export default function AdminApp() {
   const serverNotifs = useServerNotifs(adminApi, "/admin/notifications", isStaffLive());
   const notifs = isStaffLive() ? serverNotifs : sampleNotifs;
   return (
-    <Shell sub={t("brand.admin")} nav={nav} preview={isStaffLive() ? PREVIEW : []} notifications={notifs.list.slice(0, 6).map((n) => ({ ...n, onOpen: () => notifs.read(n.id) }))} notifTo="/admin/notifications" onReadAll={notifs.readAll}
-      quickCreate={[{ icon: "building-2", label: t("tenants.add"), to: "/admin/tenants" }, { icon: "layers", label: t("nav.pricingPacks"), to: "/admin/pricing" }, { icon: "user-plus", label: t("team.invite"), to: "/admin/staff" }, { icon: "newspaper", label: t("content.newPost"), to: "/admin/content" }]}
+    <Shell sub={web ? "Website admin" : "Business admin"} nav={nav} preview={isStaffLive() ? PREVIEW : []} notifications={notifs.list.slice(0, 6).map((n) => ({ ...n, onOpen: () => notifs.read(n.id) }))} notifTo="/admin/notifications" onReadAll={notifs.readAll}
+      quickCreate={web ? [{ icon: "newspaper", label: t("content.newPost"), to: "/admin/content" }]
+        : [{ icon: "building-2", label: t("tenants.add"), to: "/admin/tenants" }, { icon: "layers", label: t("nav.pricingPacks"), to: "/admin/pricing" }, { icon: "user-plus", label: t("team.invite"), to: "/admin/staff" }]}
       records={db.tenants.map((x) => ({ icon: "building-2", label: x.name, sub: `${x.city} · ${x.owner}`, to: `/admin/tenants/${x.id}` }))}
-      topLeft={<div className="pf-top-title"><b>{t("brand.adminTitle")}</b><span className="small muted">{db.platformSettings.mainDomain}{db.platformSettings.adminPath}</span></div>}
+      topLeft={<div className="pf-top-title"><b>{web ? "Website admin" : "Business admin"}</b><span className="small muted">{db.platformSettings.mainDomain}{web ? "/web/admin" : "/business/admin"}</span></div>}
       sideFooter={config.demo && <div className="pf-side-foot"><span className="small muted">{t("preview.signedInAs")}</span>
         <Select value={role.id} onChange={(v) => update((d) => { d.session.platformRoleId = v; })} options={db.platformRoles.map((r) => ({ id: r.id, label: roleName(r, t) }))} aria-label={t("preview.role")} />
         <span className="tiny muted">{t("preview.roleHint")}</span></div>}
@@ -144,6 +155,8 @@ export default function AdminApp() {
         <MenuLink to="/admin/me" icon="user">My profile</MenuLink>
         <MenuLink to="/admin/notifications" icon="bell">Notifications{notifs.unread ? ` (${notifs.unread})` : ""}</MenuLink>
         <MenuSep />
+        {web ? (can(role, "platform.business.read") && can(role, "platform.billing.read") && <MenuLink to="/business/admin" icon="layers">Business admin</MenuLink>)
+          : can(role, "platform.content.update") && <MenuLink to="/web/admin" icon="newspaper">Website admin</MenuLink>}
         <MenuLink to="/business" icon="store">{t("menu.business")}</MenuLink>
         <MenuLink to="/" icon="layout-grid">{t("menu.home")}</MenuLink>
         <MenuSep />

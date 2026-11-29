@@ -9,6 +9,9 @@ export const config = {
   embedPublic: false,
   // which paths belong to this app; links to other paths do a full page load (set in each app's main.jsx)
   owns: null,
+  // The admin app only: the address it is opened at ("/web/admin" = the website's admin, "/business/admin" = the business software's admin).
+  prefix: null,
+  adminPanel: null,
   // Demo mode shows "Reset demo", the role switcher and the Super admin link for everyone. Set to false for production.
   demo: true,
 };
