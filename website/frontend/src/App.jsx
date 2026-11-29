@@ -84,7 +84,13 @@ const LEGACY = [
 
 // agency workspaces open the agency profile (one profile layout for every agency)
 const AGENCY_OF_TENANT = { t3: 1, t7: 2, t11: 3 };
-function SiteOrAgency() { const { tid } = useParams(); return AGENCY_OF_TENANT[tid] ? <Navigate to={`/agency/${AGENCY_OF_TENANT[tid]}`} replace /> : <PlatformApp />; }
+// A real business (its id from the server) opens its live profile with all its listings; the old sample businesses keep the sample page.
+function SiteOrAgency() {
+  const { tid } = useParams();
+  if (AGENCY_OF_TENANT[tid]) return <Navigate to={`/agency/${AGENCY_OF_TENANT[tid]}`} replace />;
+  if (/^c[a-z0-9]{20,}$/.test(tid || "")) return <Navigate to={`/agency/${tid}`} replace />;
+  return <PlatformApp />;
+}
 
 // old /agent/:id links keep working
 function OldAgencyLink() { const { id } = useParams(); return <Navigate to={`/agency/${id}`} replace />; }

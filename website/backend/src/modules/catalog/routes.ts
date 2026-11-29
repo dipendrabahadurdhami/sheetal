@@ -293,7 +293,8 @@ export async function catalogRoutes(app: FastifyInstance) {
     const a = await agencyOf(request.params.id.slice(0, 40));
     if (!a) throw notFound("Agency not found.");
     const listings = await dbOf(app).listing.count({ where: { AND: [LIVE, { tenantId: a.id }] } });
-    return { status: 200, data: agencyJson({ ...a, listings }) };
+    const t = await dbOf(app).tenant.findUnique({ where: { id: a.id }, select: { type: true } });
+    return { status: 200, data: { ...agencyJson({ ...a, listings }), business_type: t?.type ?? "agency" } };
   });
 
   app.get<{ Params: { id: string } }>("/agent-properties/:id", async (request) => {

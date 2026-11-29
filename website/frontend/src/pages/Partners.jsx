@@ -38,7 +38,7 @@ export default function Partners() {
   const { data, loading } = useAsync(() => api.agents().then(toList), []);
   const all = (data?.items || []).map((a) => {
     const t = a.business_type || "agency";
-    return { id: `a${a.id}`, type: t, name: agencyName(a), kicker: t === "agency" && agencyTier(a.tier) ? `${agencyTier(a.tier)} agency` : KIND[t] || "Business", place: a.address || "Nepal", rating: a.avg_rating, count: a.listings_count ? `${a.listings_count} listings` : "", photo: a.photo, to: t === "agency" ? `/agency/${a.id}` : `/site/${a.id}` };
+    return { id: `a${a.id}`, type: t, name: agencyName(a), kicker: t === "agency" && agencyTier(a.tier) ? `${agencyTier(a.tier)} agency` : KIND[t] || "Business", place: a.address || "Nepal", rating: a.avg_rating, count: a.listings_count ? `${a.listings_count} listings` : "", photo: a.photo, to: `/agency/${a.id}` };
   });
   const list = all.filter((p) => (type === "all" || p.type === type) && (!q || `${p.name} ${p.place} ${p.kicker}`.toLowerCase().includes(q.toLowerCase())));
   const pg = usePaged(list, 18, type + "|" + q);

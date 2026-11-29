@@ -12,6 +12,8 @@ import { PropertyGrid } from "../components/PropertyCard";
 import { ContactForm, Reviews } from "../components/Forms";
 import { agencyName, agencyTier } from "../utils/format";
 
+const KIND = { hotel: "Hotel", host: "Homestay and holiday homes", developer: "Developer", sponsor: "Investment sponsor" };
+
 export default function AgencyProfile() {
   const { id } = useParams();
   const { data: a, loading, error } = useAsync(() => api.agent(id).then(toItem), [id]);
@@ -30,7 +32,7 @@ export default function AgencyProfile() {
   const pageItems = paged ? all : all.slice((page - 1) * PER, page * PER);
   const goPage = (n) => { setPg(n); const el = listTop.current; if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 90, behavior: "smooth" }); };
   if (loading) return <div className="container section"><div className="sk" style={{ height: 220, borderRadius: "var(--r-md)" }} /></div>;
-  if (error || !a) return <div className="container"><Empty title="Agency not found"><Link to="/partners?type=agency">See all agencies</Link></Empty></div>;
+  if (error || !a) return <div className="container"><Empty title="Business not found"><Link to="/partners">See all partners</Link></Empty></div>;
   const name = agencyName(a);
   const socials = [[Facebook, a.facebook_url], [Instagram, a.instagram_url], [Globe, a.website_url || a.website]].filter(([, h]) => h && h !== "null");
 
@@ -54,7 +56,7 @@ export default function AgencyProfile() {
         <div className="container agent-hero" style={{ paddingTop: 40, paddingBottom: 32, display: "grid", gridTemplateColumns: "auto 1fr", gap: 32, alignItems: "center" }}>
           <Avatar src={a.photo} name={name} size={140} logo />
           <div className="stack" style={{ gap: 10 }}>
-            <span className="tier">{agencyTier(a.tier) ? `${agencyTier(a.tier)} agency` : "Agency"}</span>
+            <span className="tier">{a.business_type && a.business_type !== "agency" ? KIND[a.business_type] || "Business" : agencyTier(a.tier) ? `${agencyTier(a.tier)} agency` : "Agency"}</span>
             <h1 style={{ fontSize: "clamp(28px, 3.6vw, 42px)" }} className="row">{name}</h1>
             <span className="muted">{[a.designation, a.company_name !== name ? a.company_name : null].filter(Boolean).join(" · ")}</span>
             <div className="row-wrap" style={{ gap: 18 }}>
