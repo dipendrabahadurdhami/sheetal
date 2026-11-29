@@ -48,7 +48,7 @@ export function ContactForm({ agentId, agentName, agentPhoto, propertyId, proper
       </div>
       <textarea className="textarea" placeholder="Your message" required value={f.message} onChange={set("message")} rows={3} />
       <label className="check small"><input type="checkbox" checked={f.terms} onChange={(e) => setF({ ...f, terms: e.target.checked })} />I agree to be contacted about this enquiry.</label>
-      <button className="btn btn-primary btn-block" disabled={busy}><MessageSquareText size={16} />{busy ? "Sending…" : to === "owner" ? "Contact owner" : "Contact agency"}</button>
+      <button className="btn btn-primary btn-block" disabled={busy}><MessageSquareText size={16} />{busy ? "Sending…" : to === "owner" ? "Contact owner" : "Send message"}</button>
     </form>
   );
 }
