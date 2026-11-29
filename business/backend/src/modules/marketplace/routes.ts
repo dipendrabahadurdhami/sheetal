@@ -26,7 +26,7 @@ import type { BillingState, CartItem, CouponInput, SubscriptionState, Subscripti
 import { loadPaymentConnections, resolvePaymentMethods } from "@sheetal/platform/payments/router";
 import { REVENUE_SHARE } from "@sheetal/platform/settings/defs";
 import { esewaCheckout, fonepayCheckout, khaltiCheckout, rupeesText, type Fetch } from "@sheetal/backend-core/lib/payments";
-import { billingSettings, gateways } from "@sheetal/backend-core/domain/billing";
+import { billingSettings, checkoutGateways, gateways } from "@sheetal/backend-core/domain/billing";
 import { platformSettings } from "@sheetal/backend-core/domain/platform";
 import { workspaceOf, type Workspace } from "../access.js";
 import { AppId, Cancel, Cart, Change, Checkout, CouponCheck, PackCheckout, PackQuote, PayInvoice, Trial } from "./bodies.js";
@@ -100,7 +100,7 @@ export async function marketplaceRoutes(app: FastifyInstance, opts: { fetch?: Fe
   /** Starts a payment of a stored app invoice with Sheetal's own gateway (never a business's). */
   async function startPayment(ws: Workspace, invoice: { id: string; total: number; totalPaisa: bigint | null; tenantId: string }, provider: "esewa" | "khalti" | "fonepay" | "manual") {
     const paisa = invoice.totalPaisa ?? 0n;
-    const g = await gateways(db(), vault, env === "production");
+    const g = checkoutGateways(await gateways(db(), vault, env === "production"), env === "production");
     // A Sheetal connection paused or down in the Integration Center is not offered (MB 12).
     if (provider !== "manual") {
       const conns = await loadPaymentConnections(db(), "sheetal.subscription", ws.tenantId);

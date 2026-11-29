@@ -72,7 +72,15 @@ export async function gateways(db: Db, vault: Vault, production: boolean): Promi
   };
 }
 
-export const splitVat = (total: number, rate: number) => { const vat = Math.round((total * rate) / (100 + rate)); return { subtotal: total - vat, vat, total }; };
+/** For now Sheetal takes money only by its Fonepay QR with a payment screenshot that staff approve (owner, 30 Nov 2026).
+ *  In production the online gateways are not offered and not started, even when their keys are saved; they show as "in progress".
+ *  Outside production they stay on so the gateway code keeps its tests. */
+export function checkoutGateways(g: Gateways, production: boolean): Gateways {
+  return production ? { esewa: null, khalti: null, fonepay: null, manual: g.manual } : g;
+}
+export const GATEWAYS_IN_PROGRESS = ["eSewa", "Khalti", "connectIPS"];
+
+export const splitVat =(total: number, rate: number) => { const vat = Math.round((total * rate) / (100 + rate)); return { subtotal: total - vat, vat, total }; };
 export const invoiceNumber = (i: Pick<Invoice, "seq" | "createdAt">) => `INV-${i.createdAt.getFullYear()}-${String(i.seq).padStart(4, "0")}`;
 const addMonths = (d: Date, n: number) => { const x = new Date(d); x.setMonth(x.getMonth() + n); return x; };
 const day = (d: Date) => d.toISOString().slice(0, 10);

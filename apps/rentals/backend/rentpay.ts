@@ -27,10 +27,8 @@ export function payTargetOf(settings: unknown): "sheetal" | "business" {
 
 export interface PayMethod { method: string; label: string; detail: string; qr: string | null }
 const SHEETAL: PayMethod[] = [
-  { method: "fonepay", label: "Fonepay QR", detail: "Sheetal Property · scan with any banking app", qr: "/pay/fonepay-qr.png" },
-  { method: "esewa", label: "eSewa", detail: "Sheetal Property", qr: null },
-  { method: "khalti", label: "Khalti", detail: "Sheetal Property", qr: null },
-  { method: "bank", label: "Bank transfer", detail: "Sheetal Property · ask us for the account", qr: null },
+  // Only the Fonepay QR for now (owner, 30 Nov 2026); eSewa, Khalti and bank transfer come back when they are set up.
+  { method: "fonepay", label: "Fonepay QR", detail: "SHETAL REAL ESTATE PVT LTD · terminal 2222410020190905 · scan with any bank or wallet app", qr: "/pay/fonepay-qr.png" },
 ];
 /** The ways to pay: Sheetal's, or the business's own that it switched on (only the public parts, never keys). */
 export function payMethodsOf(settings: unknown): PayMethod[] {

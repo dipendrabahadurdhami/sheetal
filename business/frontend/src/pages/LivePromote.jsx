@@ -28,7 +28,7 @@ const TABS = [
 ];
 const PLACE_ICON = { home: "house", search: "arrow-up-to-line", city: "map-pin" };
 const PHASE_TONE = { awaiting: "action", checking: "progress", scheduled: "progress", live: "done", listing_off: "problem", ended: "neutral", stopped: "neutral", cancelled: "neutral" };
-const METHOD_ICON = { esewa: "wallet", khalti: "wallet", fonepay: "qr-code", manual: "landmark" };
+const METHOD_ICON = { esewa: "wallet", khalti: "wallet", fonepay: "qr-code", manual: "qr-code" };
 const Two = ({ a, b }) => <span className="pf-two"><b>{a}</b>{b ? <small>{b}</small> : null}</span>;
 const fits = (l, place) => l.onSite && (place === "home" || (l.searchable && (place !== "city" || !!l.city)));
 
@@ -154,9 +154,10 @@ export function LivePromote({ tenant, tab = "boosts", code }) {
           {!billing ? <p className="muted">Loading…</p> : billing.methods.map((m) => (
             <button key={m.id} type="button" className="pf-choice" disabled={busy} onClick={() => startPay(m.id)}>
               <Icon name={METHOD_ICON[m.id] || "credit-card"} size={20} /><span className="pf-two" style={{ flex: 1 }}><b>{m.name}{m.test ? " (test mode)" : ""}</b>
-                <small>{m.id === "manual" ? "Pay into Sheetal's bank account and upload the receipt. The boost starts once Sheetal confirms it." : `You'll go to ${m.name} to pay, then come back. The boost starts as soon as it's paid.`}</small></span><Icon name="arrow-right" size={16} />
+                <small>{m.id === "manual" ? "Scan Sheetal's Fonepay QR with any bank or wallet app, then upload the payment screenshot. The boost starts once Sheetal confirms it." : `You'll go to ${m.name} to pay, then come back. The boost starts as soon as it's paid.`}</small></span><Icon name="arrow-right" size={16} />
             </button>
           ))}
+          {billing?.soon?.length > 0 && <p className="small muted" style={{ margin: 0 }}>{billing.soon.join(", ")}: in progress.</p>}
           {billing && !billing.methods.length && <Empty icon="wallet" title="No way to pay is set up yet">Please contact Sheetal support.</Empty>}
           <p className="small muted" style={{ margin: 0 }}>You can also pay later from here or from Billing. The spot is kept for a short while.</p>
         </div>}

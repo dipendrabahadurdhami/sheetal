@@ -67,7 +67,7 @@ export function Requirement() {
   const [extra, setExtra] = useState({ when: "", road: "", contactBy: "Call" });
   // payment options switched on in Admin → Settings → Payments
   const PS = readDb().platformSettings || {};
-  const PAY = [["fonepay", "Fonepay QR"], ["esewa", "eSewa"], ["khalti", "Khalti"], ["imepay", "IME Pay"], ["connectips", "connectIPS"], ["bank", "Bank transfer"]].filter(([k]) => PS.gateways?.[k] ?? k === "fonepay");
+  const PAY = [["fonepay", "Fonepay QR"], ["esewa", "eSewa"], ["khalti", "Khalti"], ["imepay", "IME Pay"], ["connectips", "connectIPS"], ["bank", "Bank transfer"]].filter(([k]) => k === "fonepay"); // only the Fonepay QR for now (owner, 30 Nov 2026)
   const [payBy, setPayBy] = useState(PAY[0]?.[0] || "fonepay");
   const proofUrl = proof ? URL.createObjectURL(proof) : null;
   const P = f.tenant_option;

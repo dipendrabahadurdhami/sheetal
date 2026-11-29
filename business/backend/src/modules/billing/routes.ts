@@ -16,7 +16,7 @@ import { AppError, badRequest, forbidden, notFound } from "@sheetal/platform/cor
 import { Vault } from "@sheetal/platform/auth/vault";
 import { savePrivateFile } from "@sheetal/backend-core/lib/files";
 import { esewaCheckout, esewaVerify, fonepayCheckout, fonepayVerify, khaltiCheckout, khaltiVerify, type Fetch, type Verified } from "@sheetal/backend-core/lib/payments";
-import { applyPayment, billingSettings, createInvoice, gateways, invoiceNumber, splitVat } from "@sheetal/backend-core/domain/billing";
+import { applyPayment, billingSettings, checkoutGateways, createInvoice, GATEWAYS_IN_PROGRESS, gateways, invoiceNumber, splitVat } from "@sheetal/backend-core/domain/billing";
 import { PERIODS, priceFor } from "@sheetal/backend-core/domain/plans";
 import { requireUser } from "@sheetal/backend-core/modules/auth/sessions";
 import { workspaceOf, type Workspace } from "../access.js";
@@ -31,6 +31,8 @@ export async function billingRoutes(app: FastifyInstance, opts: { fetch?: Fetch 
   const vault = new Vault(app.config.SECRETS_KEY, app.config.NODE_ENV === "production");
   const site = app.config.SITE_URL.replace(/\/$/, "");
   const gw = () => gateways(db(), vault, app.config.NODE_ENV === "production");
+  /** What a new checkout may use: only the Fonepay QR (manual) in production for now. Checking a started payment still uses gw(). */
+  const payGw = async () => checkoutGateways(await gw(), app.config.NODE_ENV === "production");
 
   function payer(ws: Workspace) {
     if (!ws.can("workspace.billing.manage")) throw forbidden("Only people who manage billing can pay for the plan.");
@@ -47,7 +49,7 @@ export async function billingRoutes(app: FastifyInstance, opts: { fetch?: Fetch 
     const [invoices, plans, g, s, pending] = await Promise.all([
       db().invoice.findMany({ where: { tenantId: t.id }, orderBy: { createdAt: "desc" }, take: 50 }),
       db().plan.findMany({ where: { type: t.type, active: true }, orderBy: { sort: "asc" } }),
-      gw(), billingSettings(db()),
+      payGw(), billingSettings(db()),
       db().payment.findMany({ where: { tenantId: t.id, status: "pending_review" }, select: { id: true, invoiceId: true, amount: true, createdAt: true } }),
     ]);
     const names = new Map((await db().plan.findMany({ select: { id: true, name: true } })).map((p) => [p.id, p.name]));
@@ -60,7 +62,9 @@ export async function billingRoutes(app: FastifyInstance, opts: { fetch?: Fetch 
         plan: { id: t.plan.id, name: t.plan.name, price: t.plan.price }, status: t.status, period: t.period, renewsAt: t.renewsAt, graceUntil: t.graceUntil, autoRenew: t.autoRenew,
         invoices: invoices.map((i) => invoiceJson(i, names)), pendingProofs: pending,
         plans: plans.map((p) => ({ id: p.id, name: p.name, price: p.price, periods: PERIODS.map((x) => ({ months: x.months, save: x.save, total: priceFor(p.price, x.months) })) })),
-        methods: [g.esewa && { id: "esewa", name: "eSewa", test: g.esewa.mode === "test" }, g.khalti && { id: "khalti", name: "Khalti", test: g.khalti.mode === "test" }, g.fonepay && { id: "fonepay", name: "Fonepay", test: g.fonepay.mode === "test" }, g.manual && { id: "manual", name: "Bank transfer" }].filter(Boolean),
+        methods: [g.esewa && { id: "esewa", name: "eSewa", test: g.esewa.mode === "test" }, g.khalti && { id: "khalti", name: "Khalti", test: g.khalti.mode === "test" }, g.fonepay && { id: "fonepay", name: "Fonepay", test: g.fonepay.mode === "test" }, g.manual && { id: "manual", name: "Fonepay QR" }].filter(Boolean),
+        soon: app.config.NODE_ENV === "production" ? GATEWAYS_IN_PROGRESS : [],
+        qr: { image: "/pay/fonepay-qr.png", card: "/pay/fonepay-card.png", name: "SHETAL REAL ESTATE PVT LTD", terminal: "2222410020190905", bank: "NMB Bank, Budhanilkantha Branch" },
         bank: g.manual ? s.bank : null, vatRate: s.vatRate,
         coveredBy: coveredBy ? { id: coveredBy.id, name: coveredBy.name, renewsAt: coveredBy.renewsAt } : null,
         canCover: canCover ? { id: canCover.id, name: canCover.name } : null,
@@ -100,7 +104,7 @@ export async function billingRoutes(app: FastifyInstance, opts: { fetch?: Fetch 
       invoice = await db().invoice.findFirst({ where: { tenantId: t.id, status: "open", planId: plan.id, months: b.months, kind: "plan" } })
         ?? await createInvoice(db(), { tenant: t, plan, months: b.months, by: ws.user.id, vatRate: (await billingSettings(db())).vatRate });
     }
-    const g = await gw();
+    const g = await payGw();
     const ref = `SP${Date.now().toString(36).toUpperCase()}${randomBytes(3).toString("hex").toUpperCase()}`;
     const payment = await db().payment.create({ data: { invoiceId: invoice.id, tenantId: t.id, provider: b.provider, amount: invoice.total, ref, userId: ws.user.id } });
     const back = `${site}/business/billing/return/${b.provider}/${payment.id}`;
@@ -169,9 +173,9 @@ export async function billingRoutes(app: FastifyInstance, opts: { fetch?: Fetch 
     const b = z.object({ data: z.string().min(16).max(11 * 1024 * 1024), reference: z.string().trim().max(80).optional() }).parse(request.body);
     const proofFile = await savePrivateFile(app.config.MEDIA_DIR, "proofs", Buffer.from(b.data, "base64"));
     await db().payment.update({ where: { id: p.id }, data: { status: "pending_review", proofFile, providerRef: b.reference || null } });
-    await app.mailer.send({ to: app.config.SUPPORT_EMAIL, subject: `Bank transfer to check: ${invoiceNumber(p.invoice)} (Rs. ${p.amount.toLocaleString("en-IN")})`, text: `${ws.member.tenant.name} sent a bank transfer proof for ${invoiceNumber(p.invoice)}${b.reference ? `, reference ${b.reference}` : ""}.\nConfirm it in the admin panel: Billing → Payments.` });
-    await notifyStaff(db(), STAFF_FOR.billing, { type: "billing", title: `Bank transfer to check: ${invoiceNumber(p.invoice)}`, message: `${ws.member.tenant.name} · Rs. ${p.amount.toLocaleString("en-IN")}`, link: "/admin/billing" });
-    return { message: p.invoice.kind === "banner" ? "Proof sent. Sheetal confirms the transfer and checks your banner picture within a working day; it then shows on its dates." : p.invoice.kind === "boost" ? "Proof sent. Sheetal confirms bank transfers within a working day; your boost starts by itself then." : "Proof sent. Sheetal confirms bank transfers within a working day; your plan starts then." };
+    await app.mailer.send({ to: app.config.SUPPORT_EMAIL, subject: `Payment to check: ${invoiceNumber(p.invoice)} (Rs. ${p.amount.toLocaleString("en-IN")})`, text: `${ws.member.tenant.name} sent a payment screenshot for ${invoiceNumber(p.invoice)}${b.reference ? `, reference ${b.reference}` : ""}.\nConfirm it in the admin panel: Billing → Payments.` });
+    await notifyStaff(db(), STAFF_FOR.billing, { type: "billing", title: `Payment to check: ${invoiceNumber(p.invoice)}`, message: `${ws.member.tenant.name} · Rs. ${p.amount.toLocaleString("en-IN")}`, link: "/admin/billing" });
+    return { message: p.invoice.kind === "banner" ? "Proof sent. Sheetal confirms the payment and checks your banner picture within a working day; it then shows on its dates." : p.invoice.kind === "boost" ? "Proof sent. Sheetal confirms payments within a working day; your boost starts by itself then." : "Proof sent. Sheetal confirms payments within a working day; your plan starts then." };
   });
 
   /** What one price would be split into, for showing VAT before paying. */

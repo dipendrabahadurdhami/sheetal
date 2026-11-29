@@ -19,7 +19,7 @@ import { workRefresh } from "../live";
 import { goToGateway, ManualProof } from "./LiveBilling";
 import { checkoutBody, errorKey, itemLabel, quoteBody, removeFromCart, rsPaisa, setCartPeriod, textOf } from "./marketplaceLogic";
 
-const METHOD_ICON = { esewa: "wallet", khalti: "wallet", fonepay: "qr-code", manual: "landmark" };
+const METHOD_ICON = { esewa: "wallet", khalti: "wallet", fonepay: "qr-code", manual: "qr-code" };
 
 /** The cart of the open business, kept with the browser's drafts (UI state only). Returns [cart, setCart] where setCart takes a function. */
 export function useCart(tenantId) {
@@ -175,6 +175,7 @@ export function CartPage({ tenant }) {
                   <Icon name="arrow-right" size={16} />
                 </button>
               ))}
+              {billing?.soon?.length > 0 && <p className="small muted" style={{ margin: 0 }}>{billing.soon.join(", ")}: in progress.</p>}
               {!methods.length && <Empty icon="wallet" title={t("mkt.noMethods")}>{t("mkt.noMethodsText")}</Empty>}
               {quote && quote.totalPaisa === 0 && market.salesEnabled && <Button icon="check" disabled={!canPay} onClick={() => pay("manual")}>{t("mkt.getFree")}</Button>}
               <p className="small muted" style={{ margin: 0 }}>{t("mkt.safe")}</p>

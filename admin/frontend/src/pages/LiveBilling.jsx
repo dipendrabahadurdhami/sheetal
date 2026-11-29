@@ -9,7 +9,7 @@ import { Badge, Button, Drawer, Empty, Field, Input, Panel, Select, Stat, Table,
 import { adminApi } from "../api";
 
 const API_FILES = (import.meta.env.VITE_ADMIN_API_URL || "").replace(/\/v1\/?$/, "");
-const PROVIDER = { esewa: "eSewa", khalti: "Khalti", fonepay: "Fonepay", manual: "Bank transfer" };
+const PROVIDER = { esewa: "eSewa", khalti: "Khalti", fonepay: "Fonepay", manual: "Fonepay QR" };
 const STATUS_TONE = { paid: "done", pending_review: "action", failed: "problem", refunded: "neutral", open: "action", void: "neutral" };
 const STATUS_WORD = { paid: "Paid", pending_review: "To check", failed: "Failed", refunded: "Refunded", initiated: "Started", open: "To pay", void: "Cancelled" };
 
@@ -56,7 +56,7 @@ export function LiveAdminBilling() {
       <Tabs value={tab} onChange={setTab} tabs={[{ id: "payments", label: "Payments", icon: "wallet", count: s?.toCheck || undefined }, { id: "invoices", label: "Invoices", icon: "receipt" }, { id: "payouts", label: "Payouts", icon: "hand-coins" }, { id: "rent", label: "Rent payments", icon: "key-round" }, { id: "settings", label: "Settings", icon: "settings" }]} />
 
       {tab === "payments" && <section className="card pf-panel">
-        <div className="pf-toolbar"><Select value={show} onChange={setShow} style={{ width: 220 }} aria-label="Show" options={[["pending_review", "Bank transfers to check"], ["paid", "Paid"], ["failed", "Failed"], ["refunded", "Refunded"], ["all", "All"]].map(([id, label]) => ({ id, label }))} /></div>
+        <div className="pf-toolbar"><Select value={show} onChange={setShow} style={{ width: 220 }} aria-label="Show" options={[["pending_review", "Payments to check"], ["paid", "Paid"], ["failed", "Failed"], ["refunded", "Refunded"], ["all", "All"]].map(([id, label]) => ({ id, label }))} /></div>
         {!payments.data ? <p className="muted pf-pad">Loading…</p> : <Table rows={payments.data} minWidth={820} empty={<Empty icon="circle-check" title="Nothing here" />} columns={[
           { key: "t", label: "Business", render: (r) => <span className="pf-two"><b>{r.tenant?.name || "—"}</b><small className="tnum">{r.invoice.number} · {planWord(r.invoice.planId)} · {r.invoice.months} mo</small></span> },
           { key: "m", label: "Method", render: (r) => <span className="pf-two"><b>{PROVIDER[r.provider]}</b><small className="tnum">{r.providerRef || r.ref}</small></span> },

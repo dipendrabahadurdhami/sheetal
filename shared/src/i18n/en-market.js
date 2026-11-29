@@ -28,7 +28,7 @@ export default {
   "mkt.coupon": "Coupon code", "mkt.apply": "Apply", "mkt.removeCoupon": "Remove code", "mkt.couponApplied": "Code {code} is applied.", "mkt.couponOk": "Code applied: {v} off.",
   "mkt.summary": "Summary", "mkt.quoting": "Working out the price…", "mkt.discount": "Discount", "mkt.subtotal": "Price before VAT", "mkt.vat": "VAT (13%)", "mkt.total": "Total to pay",
   "mkt.carry": "Small amount moved to your next invoice", "mkt.payWith": "Pay with", "mkt.testMode": "test mode",
-  "mkt.payManual": "Pay into Sheetal's bank account and upload the receipt.", "mkt.payGateway": "You'll go to {name} to pay, then come back here.",
+  "mkt.payManual": "Scan Sheetal's Fonepay QR with any bank or wallet app, then upload the payment screenshot.", "mkt.payGateway": "You'll go to {name} to pay, then come back here.",
   "mkt.noMethods": "No way to pay is set up yet", "mkt.noMethodsText": "Please contact Sheetal support.", "mkt.getFree": "Get it now (nothing to pay)",
   "mkt.safe": "Sheetal never sees your card, wallet or bank login. Each payment is checked with the provider before your apps change.", "mkt.dueBy": "Due by {d}",
   "mkt.subsTitle": "Apps and billing", "mkt.subsSub": "Your apps, what they cost, your invoices and add-ons. Prices include 13% VAT.", "mkt.addApps": "Add apps",

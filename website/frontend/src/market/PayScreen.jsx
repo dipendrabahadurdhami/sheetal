@@ -25,7 +25,8 @@ export function couponResult(code, amount) {
 
 export default function PayScreen({ purpose, lines = [], total, allowCoupon = true, onPaid, onBack, embedded = false }) {
   const { db } = useStore();
-  const enabled = METHODS.filter(([k]) => db.platformSettings?.gateways?.[k] !== false);
+  // Only the Fonepay QR for now (owner, 30 Nov 2026); the others come back when they are set up.
+  const enabled = METHODS.filter(([k]) => k === "fonepay" && db.platformSettings?.gateways?.[k] !== false);
   const [m, setM] = useState(enabled[0]?.[0] || "fonepay");
   const [state, setState] = useState("choose");
   const [ref, setRef] = useState("");

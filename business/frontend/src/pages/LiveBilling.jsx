@@ -13,7 +13,7 @@ import { bizApi, fileToBase64 } from "../api";
 import { workRefresh, workspacesReload } from "../live";
 
 const PERIOD_LABEL = { 1: "1 month", 3: "3 months", 6: "6 months", 12: "1 year" };
-const METHOD_ICON = { esewa: "wallet", khalti: "wallet", fonepay: "qr-code", manual: "landmark" };
+const METHOD_ICON = { esewa: "wallet", khalti: "wallet", fonepay: "qr-code", manual: "qr-code" };
 
 /** Sends the browser to the gateway: posts eSewa's form, or follows the redirect. */
 export function goToGateway(c) {
@@ -110,9 +110,10 @@ export function LiveBilling({ tenant, canManage }) {
           {data.methods.map((m) => (
             <button key={m.id} type="button" className="pf-choice" disabled={busy} onClick={() => start(m.id)}>
               <Icon name={METHOD_ICON[m.id] || "credit-card"} size={20} /><span className="pf-two" style={{ flex: 1 }}><b>{m.name}{m.test ? " (test mode)" : ""}</b>
-                <small>{m.id === "manual" ? "Pay into Sheetal's bank account and upload the receipt." : `You'll go to ${m.name} to pay, then come back here.`}</small></span><Icon name="arrow-right" size={16} />
+                <small>{m.id === "manual" ? "Scan Sheetal's Fonepay QR with any bank or wallet app, then upload the payment screenshot." : `You'll go to ${m.name} to pay, then come back here.`}</small></span><Icon name="arrow-right" size={16} />
             </button>
           ))}
+          {data.soon?.length > 0 && <p className="small muted" style={{ margin: 0 }}>{data.soon.join(", ")}: in progress.</p>}
           {!data.methods.length && <Empty icon="wallet" title="No way to pay is set up yet">Please contact Sheetal support.</Empty>}
           <p className="small muted" style={{ margin: 0 }}>Sheetal never sees your card, wallet or bank login. Each payment is checked with the provider before your plan changes.</p>
         </div>}
@@ -125,6 +126,10 @@ export function LiveBilling({ tenant, canManage }) {
 // An app invoice's bank transfer comes with the exact amount as text with paisa ("1234.50", P3-FE-1); a plan's is whole rupees (a number).
 const moneyOf = (a) => (typeof a === "string" ? `Rs. ${Number(a.split(".")[0]).toLocaleString("en-IN")}${a.includes(".") && !/\.0+$/.test(a) ? `.${a.split(".")[1]}` : ""}` : rs(a));
 
+// Sheetal's only way to take money for now (owner, 30 Nov 2026): this Fonepay QR, a payment screenshot, and staff approval in Admin → Billing.
+// The pictures are in website/frontend/public/pay; both decode to the same code as the owner's printed Fonepay card.
+export const SHEETAL_QR = { image: "/pay/fonepay-qr.png", card: "/pay/fonepay-card.png", name: "SHETAL REAL ESTATE PVT LTD", terminal: "2222410020190905", bank: "NMB Bank, Budhanilkantha" };
+
 export function ManualProof({ manual, bank, onClose, onSent }) {
   const toast = useToast();
   const [file, setFile] = useState(null);
@@ -136,14 +141,21 @@ export function ManualProof({ manual, bank, onClose, onSent }) {
     catch (e) { toast(e.message); } finally { setBusy(false); }
   };
   return (
-    <Drawer open={!!manual} onClose={onClose} title="Pay by bank transfer" sub={manual ? `${manual.label} · ${moneyOf(manual.amount)}` : ""}
-      footer={manual && <><Button variant="ghost" onClick={onClose}>Later</Button><Button icon="upload" disabled={!file || busy} onClick={send}>{busy ? "Sending…" : "Send receipt"}</Button></>}>
+    <Drawer open={!!manual} onClose={onClose} title="Pay by Fonepay QR" sub={manual ? `${manual.label} · ${moneyOf(manual.amount)}` : ""}
+      footer={manual && <><Button variant="ghost" onClick={onClose}>Later</Button><Button icon="upload" disabled={!file || busy} onClick={send}>{busy ? "Sending…" : "Send screenshot"}</Button></>}>
       {manual && <div className="pf-stack">
-        {bank?.account ? <dl className="pf-kv"><dt>Bank</dt><dd>{bank.name}</dd><dt>Account name</dt><dd>{bank.accountName}</dd><dt>Account no.</dt><dd className="tnum">{bank.account}</dd><dt>Amount</dt><dd className="tnum"><b>{moneyOf(manual.amount)}</b></dd><dt>Write in remarks</dt><dd className="tnum"><b>{manual.reference}</b></dd></dl>
-          : <p className="muted">Sheetal's bank details aren't set up yet. Please contact support.</p>}
-        {bank?.note && <p className="small muted">{bank.note}</p>}
-        <Field label="Receipt or screenshot"><input type="file" accept="image/*" onChange={(e) => setFile(e.target.files[0] || null)} /></Field>
-        <Field label="Bank reference (optional)"><Input value={ref} onChange={(e) => setRef(e.target.value)} /></Field>
+        <ol className="small" style={{ margin: 0, paddingLeft: 18 }}>
+          <li>Open your bank or wallet app and scan this QR.</li>
+          <li>Pay exactly <b className="tnum">{moneyOf(manual.amount)}</b>. In remarks write <b className="tnum">{manual.reference}</b>.</li>
+          <li>Take a screenshot of the successful payment and upload it here. Sheetal checks it within a working day.</li>
+        </ol>
+        <div style={{ textAlign: "center" }}>
+          <img src={SHEETAL_QR.image} alt="Sheetal Fonepay QR" width={220} height={220} style={{ background: "#FFFFFF", padding: 8, border: "1px solid var(--line)", borderRadius: 12 }} />
+          <div className="small"><b>{SHEETAL_QR.name}</b><br />Terminal {SHEETAL_QR.terminal} · {SHEETAL_QR.bank}</div>
+          <a className="small" href={SHEETAL_QR.card} download="sheetal-fonepay-qr.png">Save QR to phone</a>
+        </div>
+        <Field label="Payment screenshot"><input type="file" accept="image/*" onChange={(e) => setFile(e.target.files[0] || null)} /></Field>
+        <Field label="Transaction ID (optional)"><Input value={ref} onChange={(e) => setRef(e.target.value)} /></Field>
       </div>}
     </Drawer>
   );
