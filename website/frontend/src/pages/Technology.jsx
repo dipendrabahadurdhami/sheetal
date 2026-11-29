@@ -5,8 +5,8 @@
 // offer, why it fits businesses in Nepal, a short FAQ, and the way in (the business panel's Plans page; posting on the website stays free).
 // Rules: no claim the product can't keep (no store apps yet: "works on phone and computer"); brand colours are the logo's own.
 
-import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import {
   ArrowRight, Check, X, Globe, Layers, GitBranch, Smartphone,
   Wallet, FileText, ShieldCheck, ChevronDown, Sparkles,
@@ -40,6 +40,9 @@ const FAQ = [
 ];
 
 export function Technology() {
+  // Arriving from /pricing (or any #plans / #demo link): scroll to that section once the page has drawn.
+  const { hash } = useLocation();
+  useEffect(() => { if (!hash) return; const id = setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: "smooth" }), 300); return () => clearTimeout(id); }, [hash]);
   useSEO("Sheetal Technologies: business software for Nepal", "CRM, accounting, HRM, property management, hotel and project software in three simple plans. Posting on Sheetal Property stays free.");
   const { data, loading } = useAsync(() => api.packs().then(toItem), []);
   const [months, setMonths] = useState(12);
