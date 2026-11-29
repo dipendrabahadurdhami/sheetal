@@ -5,12 +5,15 @@
 // the top bar's unread re-count). Mail between Sheetal mailboxes arrives at once; other mail goes through Sheetal's mail server.
 // Rules: nothing is kept in the browser; this page imports only the kit packages and shared (never a Business page or another app).
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Link } from "@sheetal/shared/core/router";
 import { fdatetime } from "@sheetal/shared/core/format";
 import { Badge, Button, Drawer, Empty, Field, Input, PageHead, Select, Textarea, useToast } from "@sheetal/ui/primitives";
 import { Icon } from "@sheetal/shared/core/icons";
 import { bizApi, bizApiReady, fileToBase64, formatBytes, signedIn } from "@sheetal/sdk/client";
+
+/** Who the mail screens talk to: the business API (Business -> Email), or webmail's own caller (sheetalproperty.com/mail). */
+export const MailApi = createContext((...a) => bizApi(...a));
 
 const FOLDERS = [["inbox", "Inbox", "inbox"], ["sent", "Sent", "send"], ["drafts", "Drafts", "file-pen-line"], ["archive", "Archive", "archive"], ["spam", "Spam", "shield-alert"], ["trash", "Trash", "trash-2"]];
 const MAX_ATTACH = 20 * 1024 * 1024;
@@ -38,7 +41,8 @@ function Notice({ icon, title, children, action }) {
   return <section className="card pf-panel"><Empty icon={icon} title={title} action={action}>{children}</Empty></section>;
 }
 
-function MailApp({ ov, reload, onRead }) {
+export function MailApp({ ov, reload, onRead }) {
+  const api = useContext(MailApi);
   const toast = useToast();
   const mine = ov.mailboxes.find((m) => m.mine) || ov.mailboxes[0];
   const [boxId, setBoxId] = useState(mine.id);
@@ -51,7 +55,7 @@ function MailApp({ ov, reload, onRead }) {
 
   const loadList = useCallback(() => {
     setList(null);
-    bizApi("GET", `/mail/mailboxes/${box.id}/messages?folder=${folder}${q ? `&q=${encodeURIComponent(q)}` : ""}`).then(setList).catch((e) => { toast(e.message); setList({ data: [], unread: {}, meta: { total: 0 } }); });
+    api("GET", `/mail/mailboxes/${box.id}/messages?folder=${folder}${q ? `&q=${encodeURIComponent(q)}` : ""}`).then(setList).catch((e) => { toast(e.message); setList({ data: [], unread: {}, meta: { total: 0 } }); });
   }, [box.id, folder, q]);
   useEffect(() => { loadList(); setOpenId(null); }, [loadList]);
 
@@ -98,7 +102,7 @@ function MailApp({ ov, reload, onRead }) {
             <li key={m.id}>
               <button type="button" className={`mail-row ${openId === m.id ? "on" : ""} ${m.seen ? "" : "unread"}`}
                 onClick={() => (folder === "drafts"
-                  ? bizApi("GET", `/mail/messages/${m.id}`).then(({ data: d }) => setCompose({ mailboxId: box.id, draftId: d.id, to: d.to.join(", "), cc: d.cc.join(", "), subject: d.subject, text: d.text })).catch((e) => toast(e.message))
+                  ? api("GET", `/mail/messages/${m.id}`).then(({ data: d }) => setCompose({ mailboxId: box.id, draftId: d.id, to: d.to.join(", "), cc: d.cc.join(", "), subject: d.subject, text: d.text })).catch((e) => toast(e.message))
                   : setOpenId(m.id))}>
                 <span className="mail-row-top"><b>{folder === "sent" || folder === "drafts" ? `To: ${m.to.join(", ") || "—"}` : m.fromName || m.fromAddress}</b><small className="tnum">{fdatetime(m.sentAt || m.createdAt)}</small></span>
                 <span className="mail-row-subject">{m.starred && <Icon name="star" size={13} />}{m.subject || "(no subject)"}{m.attachments ? <Icon name="paperclip" size={13} /> : null}</span>
@@ -119,16 +123,17 @@ function MailApp({ ov, reload, onRead }) {
 }
 
 function Reader({ id, box, folder, onChanged, onWrite, onOpened }) {
+  const api = useContext(MailApi);
   const toast = useToast();
   const [m, setM] = useState(null);
-  useEffect(() => { setM(null); bizApi("GET", `/mail/messages/${id}`).then((r) => { setM(r.data); onOpened(id); }).catch((e) => toast(e.message)); }, [id]);
+  useEffect(() => { setM(null); api("GET", `/mail/messages/${id}`).then((r) => { setM(r.data); onOpened(id); }).catch((e) => toast(e.message)); }, [id]);
   if (!m) return <div className="mail-empty muted small">Loading…</div>;
 
   const act = (fn, msg) => fn.then((r) => { toast(r?.message || msg); onChanged(); }).catch((e) => toast(e.message));
-  const move = (to) => act(bizApi("PATCH", `/mail/messages/${m.id}`, { folder: to }));
+  const move = (to) => act(api("PATCH", `/mail/messages/${m.id}`, { folder: to }));
   const quoted = `\n\nOn ${fdatetime(m.sentAt || m.createdAt)}, ${m.fromName || m.fromAddress} wrote:\n${m.text.split("\n").map((l) => `> ${l}`).join("\n")}`;
   const re = (s) => (/^re:/i.test(s) ? s : `Re: ${s}`);
-  const download = (a) => bizApi("GET", `/mail/attachments/${a.id}`).then((blob) => { const u = URL.createObjectURL(blob); const link = document.createElement("a"); link.href = u; link.download = a.filename; link.click(); URL.revokeObjectURL(u); }).catch((e) => toast(e.message));
+  const download = (a) => api("GET", `/mail/attachments/${a.id}`).then((blob) => { const u = URL.createObjectURL(blob); const link = document.createElement("a"); link.href = u; link.download = a.filename; link.click(); URL.revokeObjectURL(u); }).catch((e) => toast(e.message));
 
   return (
     <article className="mail-message">
@@ -137,13 +142,13 @@ function Reader({ id, box, folder, onChanged, onWrite, onOpened }) {
         <Button size="sm" variant="outline" icon="reply-all" onClick={() => onWrite({ mailboxId: box.id, replyTo: m.id, to: [m.fromAddress, ...m.to].filter((a) => a !== box.address).join(", "), cc: m.cc.join(", "), subject: re(m.subject), text: quoted })}>Reply all</Button>
         <Button size="sm" variant="outline" icon="forward" onClick={() => onWrite({ mailboxId: box.id, subject: `Fwd: ${m.subject}`, text: `\n\n---------- Forwarded message ----------\nFrom: ${m.fromName || ""} <${m.fromAddress}>\nSubject: ${m.subject}\n\n${m.text}` })}>Forward</Button>
         <span className="grow" />
-        <button className="btn btn-ghost btn-icon" title={m.starred ? "Unstar" : "Star"} aria-label="Star" onClick={() => act(bizApi("PATCH", `/mail/messages/${m.id}`, { starred: !m.starred }), "Saved")}><Icon name="star" size={16} /></button>
-        <button className="btn btn-ghost btn-icon" title="Mark unread" aria-label="Mark unread" onClick={() => act(bizApi("PATCH", `/mail/messages/${m.id}`, { seen: false }), "Marked unread")}><Icon name="mail" size={16} /></button>
+        <button className="btn btn-ghost btn-icon" title={m.starred ? "Unstar" : "Star"} aria-label="Star" onClick={() => act(api("PATCH", `/mail/messages/${m.id}`, { starred: !m.starred }), "Saved")}><Icon name="star" size={16} /></button>
+        <button className="btn btn-ghost btn-icon" title="Mark unread" aria-label="Mark unread" onClick={() => act(api("PATCH", `/mail/messages/${m.id}`, { seen: false }), "Marked unread")}><Icon name="mail" size={16} /></button>
         {folder !== "archive" && folder !== "sent" && <button className="btn btn-ghost btn-icon" title="Archive" aria-label="Archive" onClick={() => move("archive")}><Icon name="archive" size={16} /></button>}
         {folder === "spam" ? <button className="btn btn-ghost btn-icon" title="Not spam" aria-label="Not spam" onClick={() => move("inbox")}><Icon name="inbox" size={16} /></button>
           : folder === "inbox" && <button className="btn btn-ghost btn-icon" title="Spam" aria-label="Spam" onClick={() => move("spam")}><Icon name="shield-alert" size={16} /></button>}
         {(folder === "trash" || folder === "archive") && <button className="btn btn-ghost btn-icon" title="Back to Inbox" aria-label="Back to Inbox" onClick={() => move("inbox")}><Icon name="undo-2" size={16} /></button>}
-        <button className="btn btn-ghost btn-icon" title={folder === "trash" ? "Delete for good" : "Delete"} aria-label="Delete" onClick={() => act(bizApi("DELETE", `/mail/messages/${m.id}`))}><Icon name="trash-2" size={16} /></button>
+        <button className="btn btn-ghost btn-icon" title={folder === "trash" ? "Delete for good" : "Delete"} aria-label="Delete" onClick={() => act(api("DELETE", `/mail/messages/${m.id}`))}><Icon name="trash-2" size={16} /></button>
       </div>
       <h2 className="mail-subject">{m.subject || "(no subject)"}</h2>
       <div className="mail-meta">
@@ -160,6 +165,7 @@ function Reader({ id, box, folder, onChanged, onWrite, onOpened }) {
 }
 
 function Compose({ init, mailboxes, onClose, onSent }) {
+  const api = useContext(MailApi);
   const toast = useToast();
   const [f, setF] = useState({ mailboxId: init.mailboxId, to: init.to || "", cc: init.cc || "", bcc: "", subject: init.subject || "", text: init.text || "" });
   const [files, setFiles] = useState([]);
@@ -174,13 +180,13 @@ function Compose({ init, mailboxes, onClose, onSent }) {
     setBusy(true); setErrors({});
     try {
       const attachments = await Promise.all(files.map(async (x) => ({ filename: x.name, contentType: x.type || "application/octet-stream", data: await fileToBase64(x) })));
-      const r = await bizApi("POST", "/mail/send", { ...payload(), replyTo: init.replyTo, draftId: draftId.current, attachments });
+      const r = await api("POST", "/mail/send", { ...payload(), replyTo: init.replyTo, draftId: draftId.current, attachments });
       toast(r.message); onSent();
     } catch (e) { setErrors(e.errors || {}); toast(e.message); }
     setBusy(false);
   };
   const saveDraft = async () => {
-    try { const r = await bizApi("POST", "/mail/drafts", { ...payload(), id: draftId.current }); draftId.current = r.data.id; toast("Draft saved"); onSent(); }
+    try { const r = await api("POST", "/mail/drafts", { ...payload(), id: draftId.current }); draftId.current = r.data.id; toast("Draft saved"); onSent(); }
     catch (e) { toast(e.message); }
   };
   const addFiles = (list) => {

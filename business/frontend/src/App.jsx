@@ -9,6 +9,7 @@ import { ToastProvider } from "@sheetal/shared/core/ui";
 import { config } from "@sheetal/shared/core/config";
 import BusinessApp from "./pages/BusinessApp";
 import { AcceptInvite } from "./pages/AcceptInvite";
+import { Webmail } from "./pages/Webmail";
 import "@sheetal/shared/styles/platform.css";
 
 import { themeAttr, useSharedTheme } from "@sheetal/shared/core/theme";
@@ -52,5 +53,7 @@ function Gate() {
   const m = match("/business/f/:slug", path);
   if (m) { if (typeof window !== "undefined") window.location.replace(`/f/${encodeURIComponent(m.slug)}`); return null; }
   if (path === "/business/accept-invite") return <AcceptInvite />;
+  // Webmail (sheetalproperty.com/mail): one mailbox with its own password, no Sheetal account.
+  if (path === "/mail" || path.startsWith("/mail/")) return <Webmail />;
   return <BusinessApp />;
 }

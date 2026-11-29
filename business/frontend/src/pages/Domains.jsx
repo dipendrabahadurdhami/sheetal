@@ -208,6 +208,7 @@ function Mailboxes({ ov, run }) {
   const [team, setTeam] = useState([]);
   const [edit, setEdit] = useState(null);
   const [del, setDel] = useState(null);
+  const [webOf, setWebOf] = useState(null);
   useEffect(() => { bizApi("GET", "/mail/team").then((r) => setTeam(r.data)).catch(() => {}); }, []);
   const ready = ov.domains.filter((d) => d.verified);
   const nameOf = (id) => team.find((m) => m.userId === id)?.name || "—";
@@ -220,13 +221,16 @@ function Mailboxes({ ov, run }) {
           { key: "k", label: "Type", render: (m) => <Badge tone={m.kind === "shared" ? "progress" : "neutral"}>{m.kind === "shared" ? "Shared" : "Personal"}</Badge> },
           { key: "w", label: "Who uses it", render: (m) => <span className="small">{m.kind === "shared" ? (m.accessUserIds.map(nameOf).join(", ") || "Owners and managers") : nameOf(m.userId)}</span> },
           { key: "s", label: "", render: (m) => (m.active ? null : <Badge tone="neutral">Off</Badge>) },
+          { key: "web", label: "Webmail", render: (m) => (m.webmail ? <Badge tone="done">On</Badge> : <span className="small muted">Off</span>) },
           { key: "x", label: "", align: "right", render: (m) => <span className="pf-row-actions">
             {m.kind === "shared" && <Button size="sm" variant="ghost" onClick={() => setEdit({ id: m.id, kind: "shared", name: m.name, accessUserIds: m.accessUserIds })}>People</Button>}
             <Button size="sm" variant="ghost" onClick={() => run(bizApi("PATCH", `/mail/mailboxes/${m.id}`, { active: !m.active })).catch(() => {})}>{m.active ? "Switch off" : "Switch on"}</Button>
+            <Button size="sm" variant="ghost" onClick={() => setWebOf(m)}>Webmail</Button>
             <Button size="sm" variant="ghost" onClick={() => setDel(m)}>Delete</Button></span> },
         ]} />}
       {edit && <MailboxForm init={edit} domains={ready} team={team} run={run} onClose={() => setEdit(null)} />}
       {del && <DeleteMailbox m={del} run={run} onClose={() => setDel(null)} />}
+      {webOf && <WebmailPassword m={webOf} run={run} onClose={() => setWebOf(null)} />}
     </Panel>
   );
 }
@@ -255,6 +259,36 @@ function MailboxForm({ init, domains, team, run, onClose }) {
         <Field label="Name people see"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder={f.kind === "shared" ? "Your business name" : "Full name"} /></Field>
         {f.kind === "shared" && <Field label="Who answers it" hint="Owners and managers can always open every mailbox">
           <div className="pf-chips">{team.map((m) => <button key={m.userId} type="button" className={`chip ${f.accessUserIds.includes(m.userId) ? "active" : ""}`} onClick={() => toggle(m.userId)}>{m.name}</button>)}</div></Field>}
+      </div>
+    </Drawer>
+  );
+}
+
+/** Webmail: the mailbox's own password for sheetalproperty.com/mail (where sign-in codes sent to it are read without a Sheetal account). */
+function WebmailPassword({ m, run, onClose }) {
+  const [pw, setPw] = useState("");
+  const [show, setShow] = useState(false);
+  const make = () => {
+    const abc = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+    const a = new Uint32Array(16); crypto.getRandomValues(a);
+    setPw(Array.from(a, (n) => abc[n % abc.length]).join("").replace(/(.{4})(?!$)/g, "$1-")); setShow(true);
+  };
+  const ok = pw.length >= 10;
+  return (
+    <Drawer open onClose={onClose} title={`Webmail for ${m.address}`}
+      footer={<>{m.webmail && <Button variant="outline" className="pf-danger" onClick={() => run(bizApi("PUT", `/mail/mailboxes/${m.id}/webmail`, { password: null })).then(onClose).catch(() => {})}>Turn webmail off</Button>}
+        <Button variant="outline" onClick={onClose}>Cancel</Button>
+        <Button disabled={!ok} onClick={() => run(bizApi("PUT", `/mail/mailboxes/${m.id}/webmail`, { password: pw })).then(onClose).catch(() => {})}>{m.webmail ? "Change password" : "Turn on webmail"}</Button></>}>
+      <div className="pf-stack">
+        <p className="small" style={{ margin: 0 }}>With webmail, this mailbox opens on its own at <a href="/mail" target="_blank" rel="noreferrer"><b>sheetalproperty.com/mail</b></a> with the address and this password. No Sheetal account and no sign-in code are needed, so sign-in codes sent here can always be read.</p>
+        <Field label="Mailbox password" hint="At least 10 characters. Use one that is not used anywhere else. Changing it signs every open webmail out.">
+          <div className="row" style={{ gap: 6 }}>
+            <Input type={show ? "text" : "password"} value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" />
+            <Button variant="outline" size="sm" onClick={() => setShow(!show)}>{show ? "Hide" : "Show"}</Button>
+            <Button variant="outline" size="sm" icon="sparkles" onClick={make}>Make one</Button>
+          </div>
+        </Field>
+        {m.webmail && <p className="small muted" style={{ margin: 0 }}>Webmail is on. Saving a new password replaces the old one.</p>}
       </div>
     </Drawer>
   );

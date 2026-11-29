@@ -42,6 +42,7 @@ import { aiCreditRoutes } from "./modules/aicredits/routes.js";
 import { ownAiKeyRoutes } from "./modules/aicredits/own-keys.js";
 import { CONSUMERS, businessJobs, eventsOf, platformJobs } from "./jobs.js";
 import { effectiveLimits } from "@sheetal/backend-core/domain/addons";
+import { buildSystemContext } from "@sheetal/platform/tenancy/system-context";
 import { ApprovalService } from "@sheetal/platform/approvals/service";
 import { approvalRoutes } from "@sheetal/platform/approvals/routes";
 import { registerSupportSessions } from "@sheetal/platform/support/hooks";
@@ -68,7 +69,9 @@ export async function buildApp(config: Config, deps: AppDeps & { resolver?: Reso
   app.decorate("approvals", approvals);
   await app.register(approvalRoutes, { prefix: "/v1", contextOf: businessContextOf, service: approvals });
   await app.register(supportSessionRoutes, { prefix: "/v1" });
-  await app.register(workspaceRoutes, { prefix: "/v1", contextOf: businessContextOf, resolver: deps.resolver, ai: deps.ai, cloudflare: deps.cloudflare, cloudflareFetch: deps.cloudflareFetch as never });   // branches, settings, check-ups, team, overview, import/export, forms, email, growth
+  await app.register(workspaceRoutes, { prefix: "/v1", contextOf: businessContextOf,
+    systemContextOf: (tenantId, requestId) => buildSystemContext({ db: app.db as never, log: app.log, tenantId, handlerId: "workspace.webmail", requestId }, { effectiveLimits: (db, t, plan) => effectiveLimits(db, t, plan) }) as never,
+    resolver: deps.resolver, ai: deps.ai, cloudflare: deps.cloudflare, cloudflareFetch: deps.cloudflareFetch as never });   // branches, settings, check-ups, team, overview, import/export, forms, email, growth
   await app.register(reviewRoutes, { prefix: "/v1", contextOf: businessContextOf });
   await app.register(verificationRoutes, { prefix: "/v1" });
   await app.register(hiringRoutes, { prefix: "/v1" });   // jobs on the website's Careers page

@@ -21,6 +21,8 @@ import { GrowthService } from "./growth.service.js";
 import type { AiClient } from "@sheetal/backend-core/lib/ai";
 import { MailController } from "./mail.controller.js";
 import { MailService } from "./mail.service.js";
+import { webmailRoutes } from "./webmail.js";
+import { checkCaptcha } from "@sheetal/backend-core/lib/captcha";
 import { systemResolver, type Resolver } from "./mail-dns.js";
 import { IntegrationService, PLATFORM } from "@sheetal/platform/integrations/service";
 import type { CloudflareAccess, FetchLike } from "./mail-cloudflare.js";
@@ -39,6 +41,7 @@ import { TeamService, type TeamUser } from "./team.service.js";
 
 export interface WorkspaceRoutesOptions { contextOf: (req: FastifyRequest) => Promise<BusinessContext>; /** DNS lookups for email domains (tests swap it). */ resolver?: Resolver;
   /** The platform's Cloudflare connection for "Add the records for me" (tests swap it); otherwise read from Admin → Setup center → Cloudflare. */ cloudflare?: () => Promise<CloudflareAccess | null>; cloudflareFetch?: FetchLike;
+  /** A system context of one business, for webmail (sheetalproperty.com/mail). Without it, webmail is off. */ systemContextOf?: (tenantId: string, requestId: string) => Promise<BusinessContext>;
   /** The AI to use (tests swap it); otherwise the business's own key or Sheetal's. */ ai?: { client: AiClient; model: string; credits: Record<string, number>; own?: boolean; cap?: number } }
 
 export async function workspaceRoutes(app: FastifyInstance, opts: WorkspaceRoutesOptions) {
@@ -54,7 +57,7 @@ export async function workspaceRoutes(app: FastifyInstance, opts: WorkspaceRoute
   new SetupController(new SetupService(), opts.contextOf).register(app);
   new DataController(new DataService({ bus: busOf(app, "workspace"), catalogKinds: () => catalogKindsNow(host.db as never) }), opts.contextOf).register(app);
   new GrowthController(new GrowthService({ bus: busOf(app, "workspace"), db: host.db, vault: new Vault(host.config.SECRETS_KEY, host.config.NODE_ENV === "production"), ai: opts.ai }), opts.contextOf).register(app);
-  new MailController(new MailService({
+  const mailService = new MailService({
     bus: busOf(app, "workspace"), db: host.db, vault: new Vault(host.config.SECRETS_KEY, host.config.NODE_ENV === "production"),
     resolver: opts.resolver ?? systemResolver, mailHost: host.config.MAIL_HOST, inboundSecret: host.config.MAIL_INBOUND_SECRET, log: app.log,
     fetch: opts.cloudflareFetch,
@@ -66,7 +69,16 @@ export async function workspaceRoutes(app: FastifyInstance, opts: WorkspaceRoute
       const token = r?.secrets.get("apiToken"), zoneId = r?.config.zoneId;
       return token && zoneId ? { token, zoneId } : null;
     }),
-  }), opts.contextOf).register(app);
+  });
+  new MailController(mailService, opts.contextOf).register(app);
+  // Webmail (sheetalproperty.com/mail): one mailbox with its own password; only when the host gives a system context.
+  if (opts.systemContextOf) {
+    const vault = new Vault(host.config.SECRETS_KEY, host.config.NODE_ENV === "production");
+    await webmailRoutes(app, {
+      mail: mailService, db: host.db, systemContextOf: opts.systemContextOf,
+      robot: (token, ip) => checkCaptcha({ db: host.db as never, vault, token, ip }),
+    });
+  }
   new FormController(new FormService({ bus: busOf(app, "workspace"), siteUrl: host.config.SITE_URL, readFile: (name) => readPrivateFile(host.config.MEDIA_DIR, "forms", name) as never }), opts.contextOf).register(app);
   const team = new TeamService({
     bus: busOf(app, "workspace"), db: host.db, siteUrl: host.config.SITE_URL, mediaDir: host.config.MEDIA_DIR, mediaBase: mediaBase(host.config as never),

@@ -129,6 +129,7 @@ export const APPS: readonly AppManifest[] = [
       "DocCounter",
       "MailDomain",
       "Mailbox",
+      "WebmailSession",
       "MailboxAccess",
       "MailMessage",
       "MailAttachment",

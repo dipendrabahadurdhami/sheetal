@@ -1,6 +1,6 @@
 // The HTTP side of business email, exactly as the Email page, Settings → Domain and email and the mail server call it:
 // GET /mail/unread, GET /mail; POST /mail/domains, POST /mail/domains/:id/check, DELETE /mail/domains/:id; GET /mail/team, POST /mail/mailboxes,
-// PATCH /mail/mailboxes/:id, DELETE /mail/mailboxes/:id; GET /mail/mailboxes/:id/messages, GET /mail/messages/:id, GET /mail/attachments/:id,
+// PATCH /mail/mailboxes/:id, PUT /mail/mailboxes/:id/webmail (its webmail password, or null = off), DELETE /mail/mailboxes/:id; GET /mail/mailboxes/:id/messages, GET /mail/messages/:id, GET /mail/attachments/:id,
 // PATCH /mail/messages/:id, DELETE /mail/messages/:id; POST /mail/drafts, POST /mail/send (30 MB, 60 a minute); POST /mail/inbound (mail server only,
 // shared secret in "x-mail-secret", 40 MB, no rate limit).
 // Rules: no business logic and no Prisma here.
@@ -27,6 +27,7 @@ export class MailController extends BaseController<never, never, never> {
     app.get("/mail/team", async (req) => ({ data: await s.team(await ctx(req)) }));
     app.post("/mail/mailboxes", async (req) => s.addBox(await ctx(req), req.body));
     app.patch<P>("/mail/mailboxes/:id", async (req) => s.changeBox(await ctx(req), req.params.id, req.body));
+    app.put<P>("/mail/mailboxes/:id/webmail", { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (req) => s.setWebPassword(await ctx(req), req.params.id, req.body));
     app.delete<P>("/mail/mailboxes/:id", async (req) => s.removeBox(await ctx(req), req.params.id, req.body));
     app.get<P>("/mail/mailboxes/:id/messages", async (req) => s.messages(await ctx(req), req.params.id, req.query));
     app.get<P>("/mail/messages/:id", async (req) => ({ data: await s.read(await ctx(req), req.params.id) }));

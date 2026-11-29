@@ -133,6 +133,7 @@ const manifest = {
     "DocCounter",
     "MailDomain",
     "Mailbox",
+    "WebmailSession",
     "MailboxAccess",
     "MailMessage",
     "MailAttachment",

@@ -1789,3 +1789,21 @@ button.pf-card-row { cursor: pointer; }
 .pf-danger-btn { color: var(--c-crimson) !important; border-color: color-mix(in srgb, var(--c-crimson) 45%, transparent) !important; }
 .pf-danger-btn.solid { background: var(--c-crimson) !important; color: #fff !important; border-color: var(--c-crimson) !important; }
 .pf-danger-btn.solid:disabled { opacity: .45; }
+
+/* Webmail (sheetalproperty.com/mail): sign-in card, then a slim top bar over the mail app. */
+.wm-login { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; background: linear-gradient(160deg, var(--surface-2, #f6f4f4), var(--bg, #fff)); }
+.wm-login-card { width: min(420px, 100%); padding: 28px 24px !important; display: flex; flex-direction: column; gap: 14px; }
+.wm-login-head { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; margin-bottom: 4px; }
+.wm-login-head h1 { margin: 0; font-size: 22px; }
+.wm-login-head p { margin: 0; }
+.wm-login-icon { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; color: #fff; background: var(--brand, #9D1D21); }
+.wm-err { display: flex; gap: 6px; align-items: center; margin: 0; color: var(--danger, #b42318); font-size: 13px; }
+.wm-hint { margin: 0; text-align: center; line-height: 1.5; }
+.wm-page { min-height: 100vh; background: var(--bg); }
+.wm-top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--surface, #fff); border-bottom: 1px solid var(--line); }
+.wm-brand { display: flex; align-items: center; gap: 8px; color: var(--text); text-decoration: none; }
+.wm-brand img { height: 26px; }
+.wm-who { margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); min-width: 0; }
+.wm-who span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wm-main { padding: 16px; max-width: 1400px; margin: 0 auto; }
+@media (max-width: 600px) { .wm-main { padding: 8px; } .wm-brand b { display: none; } }

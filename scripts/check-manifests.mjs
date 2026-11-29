@@ -253,7 +253,7 @@ for (const { file, manifest: m, text } of all) {
     if (lost.length || extra.length) err("extra", `staff ${key}: manifest differs from the old role${lost.length ? `; missing ${lost.join(", ")}` : ""}${extra.length ? `; extra ${extra.join(", ")}` : ""}`);
   }
   // Every old staff role must still be there in order; staff roles added on purpose (18 Nov 2026) may be extra, any other is flagged.
-  const STAFF_ADDED_ON_PURPOSE = ["it_admin", "moderator"];
+  const STAFF_ADDED_ON_PURPOSE = ["it_admin", "moderator", "website_admin"]; // website_admin: owner, 30 Nov 2026 (the /web/admin panel)
   const oldStaff = Object.keys(L.LEGACY_PLATFORM_ROLES);
   const keptStaff = model.platformRoles.map((r) => r.key).filter((k) => oldStaff.includes(k));
   const strangeStaff = model.platformRoles.map((r) => r.key).filter((k) => !oldStaff.includes(k) && !STAFF_ADDED_ON_PURPOSE.includes(k));

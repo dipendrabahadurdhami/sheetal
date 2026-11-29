@@ -18,7 +18,7 @@ import { loadEntitlementsV3, modeOf } from "@sheetal/platform/billing/load";
 import type { EventBus } from "@sheetal/platform/core/events";
 import { BaseRepository, type BusinessEntity } from "@sheetal/platform/core/repository";
 import { BaseService } from "@sheetal/platform/core/service";
-import { newToken, safeEqual } from "@sheetal/platform/auth/secrets";
+import { hashPassword, newToken, safeEqual } from "@sheetal/platform/auth/secrets";
 import type { Vault } from "@sheetal/platform/auth/vault";
 import { mailQuotaBytes } from "@sheetal/backend-core/domain/plans";
 import { checkRecords, isVerified, newDkimKeys, recordsFor, type Resolver } from "./mail-dns.js";
@@ -149,7 +149,7 @@ export class MailService extends BaseService<BusinessEntity, never, never> {
       paid: quota > 0, canManage: ctx.permissions.can(SETTINGS_PERM), canSeeAll: ctx.permissions.can(TEAM_PERM),
       quota: { used: usedBytes, limit: quota },
       domains: domains.map((d) => this.domainJson(d)),
-      mailboxes: boxes.map((b) => ({ id: b.id, address: b.address, name: b.name, kind: b.kind, userId: b.userId, active: b.active, mine: b.userId === this.me(ctx), accessUserIds: b.access.map((a) => a.userId), unread: unreadOf.get(b.id) ?? 0 })),
+      mailboxes: boxes.map((b) => ({ id: b.id, address: b.address, name: b.name, kind: b.kind, userId: b.userId, active: b.active, mine: b.userId === this.me(ctx), accessUserIds: b.access.map((a) => a.userId), unread: unreadOf.get(b.id) ?? 0, webmail: !!(b as { webPasswordHash?: string | null }).webPasswordHash })),
     };
   }
 
@@ -259,6 +259,23 @@ export class MailService extends BaseService<BusinessEntity, never, never> {
     if (confirm.trim().toLowerCase() !== box.address) throw badRequest("Type the full address to confirm. All its mail will be deleted.");
     await this.write(ctx, (tx) => this.mail.removeBox(tx, box.id), () => ({ audit: { action: "mail.mailbox_removed", target: box.address }, event: { name: "workspace.mailbox.removed", payload: { id: box.id } } }));
     return { status: 200, message: `${box.address} and its mail were deleted.` };
+  }
+
+  // ───── Webmail (sheetalproperty.com/mail): an owner or manager sets the mailbox's own password, or turns webmail off ─────
+  async setWebPassword(ctx: BusinessContext, id: string, raw: unknown) {
+    this.refuseReadOnly(ctx);
+    await this.manage(ctx);
+    const b = z.object({ password: z.string().min(10, "Use at least 10 characters.").max(200).nullable() }).parse(raw);
+    const box = await this.mail.box(ctx, id);
+    if (!box) throw notFound("Mailbox not found.");
+    const db = (ctx.tx ?? ctx.db) as unknown as Tx;
+    const hash = b.password ? await hashPassword(b.password) : null;
+    await this.write(ctx, async () => {
+      await db.mailbox.update({ where: { id: box.id }, data: { webPasswordHash: hash, webPasswordSetAt: hash ? new Date() : null, webFails: 0, webLockedUntil: null } });
+      // A new password (or webmail off) signs out every open webmail session of this mailbox.
+      await db.webmailSession.deleteMany({ where: { mailboxId: box.id } });
+    }, () => ({ audit: { action: hash ? "mail.webmail_password_set" : "mail.webmail_off", target: box.address }, event: { name: "workspace.mailbox.updated", payload: { id: box.id } } }));
+    return { status: 200, message: hash ? `Webmail is on for ${box.address}. Open sheetalproperty.com/mail and sign in with this password.` : `Webmail is off for ${box.address}.` };
   }
 
   // ───── Reading ─────
