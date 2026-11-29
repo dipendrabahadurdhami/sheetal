@@ -63,8 +63,8 @@ button:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
 
   <section class="plan" aria-labelledby="plan-h">
     <h2 id="plan-h">The way to finish, in order</h2>
-    <div class="step now"><div class="n">1</div><div><h3>Stop adding, start checking (this week)</h3><p>No new features. You use each "Works" feature on the live site with a short checklist; I fix anything that fails. The two sample-only screens get a "Coming soon" label so nothing pretends to work.</p></div></div>
-    <div class="step"><div class="n">2</div><div><h3>Fill the gaps your four businesses need</h3><p>Accounting (ledger, VAT 13 %, profit and loss, balance sheet, Nepali fiscal year), then HRM payroll and payslips, then the guided setup after sign-in.</p></div></div>
+    <div class="step now"><div class="n">1</div><div><h3>Stop adding, start checking (mostly done 30 Nov: Claude checked 40 of 56)</h3><p>No new features. You use each "Works" feature on the live site with a short checklist; I fix anything that fails. The two sample-only screens get a "Coming soon" label so nothing pretends to work.</p></div></div>
+    <div class="step"><div class="n">2</div><div><h3>Fill the gaps your four businesses need</h3><p>Online booking for your hotel and stays (guests book and pay by Fonepay QR from the listing), then Accounting (ledger, VAT 13 %, profit and loss, balance sheet, Nepali fiscal year), then HRM payroll and payslips, then the guided setup after sign-in.</p></div></div>
     <div class="step"><div class="n">3</div><div><h3>The new look and speed</h3><p>Home screen, apps in windows on computers and full screen on phones, one app at a time, fast loading with cache, as in the design preview.</p></div></div>
     <div class="step"><div class="n">4</div><div><h3>Sheetal SMS</h3><p>After you decide the provider and we check the licence rules.</p></div></div>
     <div class="step"><div class="n">5</div><div><h3>Phone and computer apps</h3><p>Rebuilt on the new look, with push notifications.</p></div></div>
@@ -85,8 +85,11 @@ button:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
 const S = { ok: "Works", part: "Partly done", sample: "Sample screen only", no: "Not built", wait: "Waiting on you" };
 const AREAS = [
   { name: "Public website", where: "sheetalproperty.com", items: [
-    ["Home, search, map, listing pages", "ok"], ["Stays: browse and book", "ok"], ["Projects: view units and reserve", "ok"], ["Investments: view and invest", "ok"],
-    ["Requirement form with Fonepay fee", "ok"], ["Pay rent online (Fonepay QR + screenshot)", "ok"], ["Business mini-sites and partners", "ok"], ["Post a listing (free)", "ok"],
+    ["Home, search, map, listing pages", "ok", "Small fix for later: cards beside the map squeeze their text at medium window width."],
+    ["Stays: browse and enquire", "ok"], ["Stays: book and pay online", "part", "Real hotel listings show Enquire only; the Book now flow exists only in old sample screens (found 30 Nov)."],
+    ["Projects: view and enquire", "ok"], ["Projects: reserve and pay online", "part", "Same as stays: not connected for real listings yet."],
+    ["Investments: view and enquire", "ok"], ["Investments: invest and pay online", "part", "Same as stays: not connected for real listings yet."],
+    ["Requirement form", "ok", "The fee is switched off on live, so it is free."], ["Pay rent online (Fonepay QR + screenshot)", "ok"], ["Business mini-sites and partners", "ok"], ["Post a listing (free)", "ok"],
     ["Technology page and blog", "ok"], ["Sign in with Google", "wait", "Paste the Google Client ID and secret in Setup center → Google, then Test and switch on."],
     ["Ask AI on listings", "wait", "Needs an AI account connected in Admin → Setup. The site answered 'not available' twice this week."],
     ["Old posts spelled 'Swoyambhu'", "wait", "Fix to 'Swayambhu' when you say yes."],
