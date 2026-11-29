@@ -12,7 +12,7 @@ import { dbOf } from "@sheetal/platform/db/client";
 import { forbidden, notFound } from "@sheetal/platform/core/errors";
 import { readPrivateFile } from "@sheetal/backend-core/lib/files";
 import { sanitizeHtml } from "@sheetal/backend-core/lib/html";
-import { notifyStaff } from "@sheetal/platform/notify/index";
+import { STAFF_FOR, notifyStaff } from "@sheetal/platform/notify/index";
 import { workspaceOf, type Workspace } from "../access.js";
 
 export const HIRING_PERM = "workspace.team.invite";
@@ -56,7 +56,7 @@ export async function hiringRoutes(app: FastifyInstance) {
   const reviewAfter = (verified: boolean, open: boolean, before?: { review: string }, contentChanged = true) =>
     verified ? "approved" : before && before.review === "approved" && !contentChanged ? "approved" : open ? "pending" : before?.review === "rejected" ? "rejected" : "pending";
   const ask = (company: string, title: string) =>
-    notifyStaff(db(), "platform.content.update", { type: "job_review", title: "Job to check", message: `${company}: ${title}`, link: "/admin/careers" });
+    notifyStaff(db(), STAFF_FOR.jobReview, { type: "job_review", title: "Job to check", message: `${company}: ${title}`, link: "/admin/careers" });
   const tenantOf = (ws: Workspace) => db().tenant.findUniqueOrThrow({ where: { id: ws.tenantId }, select: { name: true, verification: true } });
   const view = (j: Awaited<ReturnType<typeof mine>> & { _count?: { applications: number } }, fresh = 0) => ({
     id: j.id, title: j.title, slug: j.slug, department: j.department, jobType: j.jobType, location: j.location, remote: j.remote,

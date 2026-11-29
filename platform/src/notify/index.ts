@@ -40,6 +40,8 @@ export const STAFF_FOR = {
   plans: "platform.plan.read+platform.plan.create+platform.plan.update+platform.plan.delete",
   /** Messages a business sends to Sheetal's support. */
   support: "platform.business.read",
+  /** Job posts for the Careers page waiting for a check. */
+  jobReview: "platform.content.update",
 } as const;
 
 /** Sheetal staff whose platform role covers `perm` (super admins always). */

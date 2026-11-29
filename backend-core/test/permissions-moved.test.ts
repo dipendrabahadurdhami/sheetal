@@ -46,7 +46,7 @@ describe("the new names give every built-in role exactly what the old names gave
   });
 
   it("staff roles: same keys in the same order, and the same answer for every old name", () => {
-    const ADDED_STAFF = ["it_admin", "moderator"]; // added on purpose (18 Nov 2026), no old twin
+    const ADDED_STAFF = ["it_admin", "moderator", "website_admin"]; // added on purpose (18 and 30 Nov 2026), no old twin
     expect(Object.keys(api.PLATFORM_ROLES).filter((k) => !ADDED_STAFF.includes(k))).toEqual(Object.keys(oldApi.PLATFORM_ROLES));
     expect(ui.PLATFORM_ROLE_TEMPLATES.map((r: { key: string }) => r.key).filter((k: string) => !ADDED_STAFF.includes(k))).toEqual(Object.keys(oldApi.PLATFORM_ROLES));
     for (const [key, oldPerms] of Object.entries(oldApi.PLATFORM_ROLES) as [string, string[]][]) {

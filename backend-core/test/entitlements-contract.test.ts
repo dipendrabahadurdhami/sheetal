@@ -53,12 +53,13 @@ describe("v3 from the mapping never gives less than v1", () => {
     expect(diffs.filter((d) => d.kind === "less")).toEqual([]);
   });
 
-  it("a starter hotel keeps its 10 rooms (more than the new free 5) through a grant; Business keeps 10 seats; Pro keeps unlimited listings", () => {
+  it("a starter hotel keeps its 10 rooms (more than the new free 5) through a grant; Business has unlimited seats; Pro keeps unlimited listings", () => {
     const by = (n: string) => v3For(P3_BUSINESSES.find((b) => b.name === n)!);
     expect(by("hotel Starter").limit("hotel", "rooms")).toBe(10);
     expect(by("hotel Starter").edition("hotel")).toBe("free");
-    expect(by("hotel Business").seats().limit).toBe(10);
-    expect(by("hotel Business with 5 more seats and 10 more rooms").seats().limit).toBe(15);
+    // Team members have no limit for anyone (owner, 27 Nov 2026): seats are unlimited, extra seats change nothing.
+    expect(by("hotel Business").seats().limit).toBe(null);
+    expect(by("hotel Business with 5 more seats and 10 more rooms").seats().limit).toBe(null);
     expect(by("hotel Business with 5 more seats and 10 more rooms").limit("hotel", "rooms")).toBe(50);
     expect(by("agency Pro").limit("listings", "listings")).toBe(null);
     expect(by("agency Pro").limit("promote", "featured_slots")).toBe(20);
