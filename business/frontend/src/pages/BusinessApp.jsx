@@ -40,7 +40,7 @@ import { GettingStarted } from "./GettingStarted";
 import { MyProfile, NotificationsPage, useServerNotifs } from "@sheetal/shared/components/Me";
 import { Domains } from "./Domains";
 import { Mail } from "./Mail";
-import { canAddBusiness, isLive, useBrand, useLiveWorkspace, useWorkspaceState, workRefresh, workspacesReload } from "../live";
+import { canAddBusiness, isLive, staffRoleOf, useBrand, useLiveWorkspace, useWorkspaceState, workRefresh, workspacesReload } from "../live";
 import { useLiveSettings } from "../liveSettings";
 import { bizApi, bizApiReady, setActiveBranch, signedIn } from "../api";
 import { AddBusiness } from "./AddBusiness";
@@ -115,6 +115,15 @@ function SignedOut() {
 /** Signed in, but not in any business yet: add one (or accept an invitation from the email). */
 function FirstBusiness() {
   const [adding, setAdding] = React.useState(false);
+  const staff = staffRoleOf();
+  if (staff) {
+    const to = staff === "website_admin" ? "/web/admin/" : "/business/admin/";
+    return (
+      <Gatepage icon="shield-check" title="This is a Sheetal admin account" action={<a className="btn btn-primary" href={to}>Open {staff === "website_admin" ? "Website admin" : "Business admin"}</a>}>
+        This account manages Sheetal, not a business of its own. Use your admin panel.
+      </Gatepage>
+    );
+  }
   return (
     <>
       <Gatepage icon="building-2" title="Add your business" action={<Button icon="plus" onClick={() => setAdding(true)}>Add a business</Button>}>

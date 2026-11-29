@@ -100,7 +100,7 @@ const manifest = {
     { key: "moderator", types: "all", add: ["platform.dashboard.read", "platform.business.read", "platform.listing.moderate", "platform.verification.review"] },
     { key: "content_editor", types: "all", add: ["platform.content.update", "platform.content.publish", "platform.listing.moderate"] },
     // The public website's admin (owner, 30 Nov 2026): pages and posts, every listing, document checks; not businesses' billing, staff or settings.
-    { key: "website_admin", types: "all", add: ["platform.dashboard.read", "platform.business.read", "platform.content.update", "platform.content.publish", "platform.listing.moderate", "platform.verification.review"] },
+    { key: "website_admin", types: "all", add: ["platform.dashboard.read", "platform.content.update", "platform.content.publish", "platform.listing.moderate", "platform.verification.review"] },
     {
       key: "support",
       types: "all",

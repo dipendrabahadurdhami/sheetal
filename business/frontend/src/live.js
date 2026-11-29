@@ -21,6 +21,9 @@ const liveIds = new Set();
 let reload = null;
 // Where loading the person's businesses stands; the shell shows a sign-in, loading, "add a business" or error page until it is "ready".
 let wsState = "loading";
+/** The signed-in person's Sheetal staff role (super_admin, website_admin, ...) or null. */
+let staffRole = null;
+export const staffRoleOf = () => staffRole;
 const wsListeners = new Set();
 const setWsState = (v) => { wsState = v; wsListeners.forEach((fn) => fn(v)); };
 /** "loading" | "ready" | "empty" | "signed-out" | "error" for the person's businesses. */
@@ -59,6 +62,7 @@ export function useLiveWorkspace() {
   const loadWorkspaces = useCallback((open) => {
     if (!bizApiReady() || !signedIn()) { setWsState("signed-out"); return Promise.resolve(); }
     return bizApi("GET", "/workspaces").then(({ data }) => {
+      staffRole = data.user?.platformRole || null;
       if (!data.workspaces.length) { setWsState("empty"); return; }
       data.workspaces.forEach((w) => liveIds.add(w.id));
       setKnown((n) => n + 1);

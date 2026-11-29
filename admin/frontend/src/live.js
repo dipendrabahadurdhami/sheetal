@@ -52,7 +52,13 @@ export function useLiveStaff() {
     if (!adminApiReady() || !signedIn()) return;
     adminApi("GET", "/admin/me").then(({ data }) => {
       staffLive = true;
-      update((d) => { d.session = { ...d.session, platformRoleId: `p-${data.role}`, userName: data.name, userEmail: data.email }; });
+      update((d) => {
+        // The server's answer is the truth: add or correct this role in the list (a saved list may be older than the role).
+        const id = `p-${data.role}`, row = { id, key: data.role, name: data.role, perms: data.perms || [] };
+        const i = d.platformRoles.findIndex((r) => r.id === id);
+        if (i < 0) d.platformRoles = [...d.platformRoles, row]; else d.platformRoles[i] = { ...d.platformRoles[i], key: data.role, perms: row.perms };
+        d.session = { ...d.session, platformRoleId: id, userName: data.name, userEmail: data.email };
+      });
       setMe(data);
     }).catch(() => { /* not staff, or the API is off: the panel keeps working on its own data */ });
   }, []);

@@ -50,13 +50,14 @@ const PREVIEW = ["/admin/voice", "/admin/social"];
 
 /** Which admin panel a page belongs to: "web" (/web/admin), "business" (/business/admin) or "both". */
 const WEB_PAGES = ["/admin/analytics", "/admin/moderation", "/admin/content", "/admin/catalog", "/admin/legal"];
-const BOTH_PAGES = ["/admin", "/admin/inbox", "/business/mail"];
+const BOTH_PAGES = ["/business/mail"];
 export const PANEL_OF = (to) => (BOTH_PAGES.includes(to) ? "both" : WEB_PAGES.includes(to) ? "web" : "business");
 
 export default function AdminApp() {
   const t = useT();
   const { db, update, reset } = useStore();
-  const role = db.platformRoles.find((r) => r.id === db.session.platformRoleId) || db.platformRoles[0];
+  // Signed-in staff: only the role the server named (no access until it is known). The sample panel keeps its first role.
+  const role = db.platformRoles.find((r) => r.id === db.session.platformRoleId) || (isStaffLive() ? { id: "none", key: "none", perms: [] } : db.platformRoles[0]);
   useLiveStaff(); // the real staff role when signed in (../live.js)
   const liveQueue = useReviewQueue(isStaffLive() && can(role, "platform.listing.moderate"));
   const queue = isStaffLive() && can(role, "platform.listing.moderate") ? liveQueue : null;
@@ -65,11 +66,11 @@ export default function AdminApp() {
 
   // Two panels, one app: /web/admin (the public website) and /business/admin (the business software). Each menu has only its own pages.
   const web = config.adminPanel === "web";
-  const inPanel = (groups) => groups.map((g) => ({ ...g, items: g.items.filter((it) => { const p = PANEL_OF(it.to); return p === "both" || p === (web ? "web" : "business"); }) }));
+  const inPanel = (groups) => groups.map((g) => ({ ...g, items: g.items.filter((it) => { const p = it.panel || PANEL_OF(it.to); return p === "both" || p === (web ? "web" : "business"); }) }));
   // A website admin belongs on /web/admin.
   useEffect(() => { if (isStaffLive() && role?.key === "website_admin" && !web) window.location.replace("/web/admin"); }, [role?.key, web]);
   const nav = filterNav(inPanel([
-    { items: [{ to: "/admin", exact: true, icon: "layout-grid", key: "nav.dashboard", perm: "platform.dashboard.read" }, { to: "/admin/analytics", icon: "chart-column", key: "nav.traffic", perm: "platform.dashboard.read" }] },
+    { items: [{ to: "/admin", exact: true, icon: "layout-grid", key: "nav.dashboard", perm: "platform.dashboard.read" }, { to: web ? "/admin" : "/admin/analytics", exact: web, icon: "chart-column", key: "nav.traffic", perm: "platform.dashboard.read", panel: "both" }] },
     // The menu in five short groups; pages set once or used rarely fold under "More" (they open by themselves when visited).
     { group: "group.businesses", items: [
       { to: "/admin/tenants", icon: "building-2", key: "nav.tenants", perm: "platform.business.read" },
@@ -164,7 +165,8 @@ export default function AdminApp() {
         <MenuButton icon="log-out" onClick={() => { try { localStorage.removeItem("sheetal_token"); } catch { /* storage off */ } window.location.href = "/"; }}>{t("menu.signOut")}</MenuButton>
       </>}>
       <Routes fallback={<Pending part={3} />} routes={[
-        { path: "/admin", render: () => guard("platform.dashboard.read", isStaffLive() ? <LiveDashboard /> : <AdminDashboard />) },
+        // The website admin's home is the website's traffic; the business admin's is the businesses-and-money dashboard.
+        { path: "/admin", render: () => guard("platform.dashboard.read", web ? analyticsHub() : isStaffLive() ? <LiveDashboard /> : <AdminDashboard />) },
         { path: "/admin/tenants", render: () => guard("platform.business.read", <AdminTenants />) },
         { path: "/admin/tenants/:id", render: ({ id }) => guard("platform.business.read", <TenantDetail id={id} role={role} />) },
         { path: "/admin/tenants/:id/subscriptions", render: ({ id }) => guard("platform.business.read", <BusinessSubscriptions key={id} id={id} />) },

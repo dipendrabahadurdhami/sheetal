@@ -1411,7 +1411,7 @@ export const PLATFORM_ROLE_TEMPLATES_V2: RoleTemplateV2[] = [
   },
   { key: "moderator", grants: ["platform.dashboard.read", "platform.business.read", "platform.listing.moderate", "platform.verification.review"] },
   { key: "content_editor", grants: ["platform.content.update", "platform.content.publish", "platform.listing.moderate"] },
-  { key: "website_admin", grants: ["platform.dashboard.read", "platform.business.read", "platform.content.update", "platform.content.publish", "platform.listing.moderate", "platform.verification.review"] },
+  { key: "website_admin", grants: ["platform.dashboard.read", "platform.content.update", "platform.content.publish", "platform.listing.moderate", "platform.verification.review"] },
   { key: "support", grants: ["platform.dashboard.read", "platform.business.read", "platform.business.impersonate", "platform.audit.read", "platform.integration.read"] },
 ];
 
