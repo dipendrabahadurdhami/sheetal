@@ -96,7 +96,7 @@ export default function PropertyDetail() {
           <div className="stack" style={{ gap: 10, flex: "1 1 520px", minWidth: 0 }}>
             <h1 className="detail-title" title={titleOf(p)}>{titleOf(p)}</h1>
             <div className="row-wrap" style={{ gap: 8 }}>
-              <span className="tag tag-red">{p.price_per === "night" ? "Stay" : p.kind === "invest" ? "Invest" : p.kind === "project" ? "Project" : `For ${purpose}`}</span>
+              <span className="tag tag-red">{p.price_per === "night" || String(p.kind || "").startsWith("stay") ? "Stay" : p.kind === "invest" ? "Invest" : p.kind === "project" ? "Project" : `For ${purpose}`}</span>
               {p.property_type && <span className="tag tag-line">{p.property_type}</span>}
               {isSold(p) && <span className="tag tag-line">{isRent ? "Rented out" : "Sold"}</span>}
             </div>
