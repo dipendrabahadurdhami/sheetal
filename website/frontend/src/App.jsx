@@ -22,6 +22,7 @@ import Partners from "./pages/Partners";
 import AgencyProfile from "./pages/AgencyProfile";
 import { AppDetailPage, AppsPage } from "./pages/Apps";
 import Profile from "./pages/Profile";
+import Login from "./pages/Login";
 import PostProperty from "./pages/PostProperty";
 import { Blog, BlogPost } from "./pages/Blog";
 import { Careers, JobDetail } from "./pages/Careers";
@@ -135,6 +136,7 @@ export default function App() {
           <Route path="/agency/:id" element={<AgencyProfile />} />
           <Route path="/agent/:id" element={<OldAgencyLink />} />
           <Route path="/my-profile" element={<Profile />} />
+          <Route path="/login" element={<Login />} />
           <Route path="/post-property" element={<PostProperty />} />
           <Route path="/blog" element={<Blog />} />
           <Route path="/blog/category/:slug" element={<Blog />} />
