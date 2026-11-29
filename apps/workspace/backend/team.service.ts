@@ -274,17 +274,23 @@ export class TeamService extends BaseService<BusinessEntity, never, never> {
   }
 
   // ───── Invitations ─────
-  private async sendInvite(ctx: BusinessContext, to: string, tok: string, roleName: string) {
+  private async sendInvite(ctx: BusinessContext, to: string, tok: string, roleName: string, alsoIn: string[] = []) {
     const link = `${this.x.siteUrl.replace(/\/$/, "")}/business/accept-invite?token=${tok}`;
     await this.x.mail({
       to, subject: `${ctx.actor.kind === "user" ? ctx.actor.name : "Sheetal Property"} invited you to ${ctx.business.name} on Sheetal Property`,
-      text: `${ctx.actor.kind === "user" ? ctx.actor.name : "Sheetal Property"} invited you to join ${ctx.business.name} as ${roleName.replace(/_/g, " ")}.\n\nAccept within ${INVITE_DAYS} days:\n${link}\n\nSign in (or create an account) with ${to} to accept. If you didn't expect this, ignore it.`,
+      text: `${ctx.actor.kind === "user" ? ctx.actor.name : "Sheetal Property"} invited you to join ${ctx.business.name}${alsoIn.length ? ` (and ${alsoIn.join(", ")})` : ""} as ${roleName.replace(/_/g, " ")}.\n\nAccept within ${INVITE_DAYS} days:\n${link}\n\nSign in (or create an account) with ${to} to accept. If you didn't expect this, ignore it.`,
     });
   }
   async invite(ctx: BusinessContext, raw: unknown) {
     this.refuseReadOnly(ctx);
     this.manage(ctx);
-    const b = z.object({ invites: z.array(z.object({ email, roleId: z.string(), scopes: scopes.optional(), branchIds: branchIds.optional() })).min(1).max(20) }).parse(raw);
+    const b = z.object({ invites: z.array(z.object({ email, roleId: z.string(), scopes: scopes.optional(), branchIds: branchIds.optional(), alsoIn: z.array(z.string()).max(20).optional() })).min(1).max(20) }).parse(raw);
+    // "Also in": the inviter's other businesses where they are an owner. The person gets the same role there (by its key, else Viewer),
+    // on every branch; one email covers all of them, and accepting it joins every one (acceptInvite).
+    const raw0 = this.x.db as Tx;
+    const otherIds = [...new Set(b.invites.flatMap((i) => i.alsoIn ?? []))].filter((id) => id !== ctx.business.id);
+    const others = otherIds.length ? await raw0.membership.findMany({ where: { userId: ctx.member.userId, tenantId: { in: otherIds }, status: "active", role: { key: "owner" }, tenant: { status: { not: "cancelled" } } }, select: { tenantId: true, tenant: { select: { name: true } } } }) : [];
+    if (others.length !== otherIds.length) throw forbidden("You can only add people to businesses you own.");
     const access: ResolvedAccess[] = [];
     for (const inv of b.invites) access.push((await resolveBranchAccess(ctx.db as never, ctx.business.id, { branchIds: inv.branchIds, scopes: inv.scopes })) ?? EVERY_BRANCH);
     await this.requireFreeSeat(ctx, b.invites.length);
@@ -301,7 +307,16 @@ export class TeamService extends BaseService<BusinessEntity, never, never> {
         await setLinks(tx.tx as never, "invite", row.id, access[n]!, ownerRole);
         return row;
       }, (row) => ({ audit: { action: "team.invited", target: inv.email, meta: { role: role.key } }, event: { name: "workspace.invite.sent", payload: { id: row.id } } }));
-      await this.sendInvite(ctx, inv.email, tok, role.name ?? role.key);
+      const extra: string[] = [];
+      for (const o of others.filter((x) => inv.alsoIn?.includes(x.tenantId))) {
+        if (await raw0.membership.findFirst({ where: { tenantId: o.tenantId, user: { email: inv.email }, status: "active" } })) continue;
+        const there = await raw0.role.findFirst({ where: { tenantId: o.tenantId, key: role.key } }) ?? await raw0.role.findFirst({ where: { tenantId: o.tenantId, key: "viewer" } });
+        if (!there || there.key === "owner") continue;
+        await raw0.invite.updateMany({ where: { tenantId: o.tenantId, email: inv.email, status: "pending" }, data: { status: "revoked" } });
+        await raw0.invite.create({ data: { tenantId: o.tenantId, email: inv.email, roleId: there.id, scopes: "all", allBranches: true, tokenHash: sha256(newToken()), invitedBy: ctx.member.userId, expiresAt: new Date(Date.now() + INVITE_DAYS * 864e5) } });
+        extra.push(o.tenant.name);
+      }
+      await this.sendInvite(ctx, inv.email, tok, role.name ?? role.key, extra);
       sent.push(inv.email);
     }
     return { status: 200, message: sent.length === 1 ? `Invitation sent to ${sent[0]}.` : `${sent.length} invitations sent.`, data: { sent } };
@@ -352,6 +367,14 @@ export class TeamService extends BaseService<BusinessEntity, never, never> {
       const m = await this.tokens.join(tx, { userId: user.id, tenantId: inv.tenantId, roleId: inv.roleId, scopes: (access.all ? inv.scopes : access.names) as Prisma.InputJsonValue, allBranches: access.all });
       await setLinks(tx, "membership", m.id, access, false);
       await this.tokens.accepted(tx, inv.id);
+      // Invited to several of the same owner's businesses at once: one accept joins them all (every branch, the role each invite names).
+      if (inv.invitedBy) {
+        const more = await tx.invite.findMany({ where: { email: inv.email, invitedBy: inv.invitedBy, status: "pending", expiresAt: { gt: new Date() }, id: { not: inv.id } } });
+        for (const o of more) {
+          await this.tokens.join(tx, { userId: user.id, tenantId: o.tenantId, roleId: o.roleId, scopes: "all", allBranches: true });
+          await this.tokens.accepted(tx, o.id);
+        }
+      }
       return { r: m, tenantId: inv.tenantId, line: { audit: { action: "team.joined", target: user.email }, event: { name: "workspace.member.joined", payload: { userId: user.id } } } };
     });
     return { status: 200, message: `Welcome to ${inv.tenant.name}.`, data: { tenantId: inv.tenantId } };

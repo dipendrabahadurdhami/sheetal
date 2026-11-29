@@ -35,6 +35,9 @@ export function TeamPage({ tenant, groups, planName, canManage, onChanged }) {
   const { branch, branchId } = useBranch() || {};
   const team = useApiGet("/team");
   const br = useApiGet("/branches");
+  const ws = useApiGet("/workspaces");
+  // The person's other businesses where they are an owner: the invite form can add the new person there too, in one go.
+  const ownOthers = (ws.data?.workspaces || []).filter((w) => w.id !== tenant?.id && w.role?.key === "owner").map((w) => ({ id: w.id, name: w.name }));
   useEffect(() => { if (team.error) toast(team.error.message); }, [team.error, toast]);
   const branches = br.data?.branches || [];
   const data = team.data;
@@ -47,9 +50,9 @@ export function TeamPage({ tenant, groups, planName, canManage, onChanged }) {
   return (
     <TeamPanel members={members} invites={data.invites.map(toInvite)} roles={data.roles.map(toRole)} groups={groups}
       scopes={{ label: t(`scope.${tenant.type}`), options: branches.filter((b) => b.status === "open").map((b) => b.name) }}
-      seats={{ limit: data.seats.limit, plan: planName }} canManage={canManage} dataKind="team"
+      seats={{ limit: data.seats.limit, plan: planName }} canManage={canManage} dataKind="team" otherBusinesses={ownOthers}
       activity={data.activity.map((a) => ({ id: a.id, who: a.who, what: activityText(a), at: a.at }))}
-      onInvite={(list) => run(bizApi("POST", "/team/invites", { invites: list.map((i) => ({ email: i.email, roleId: i.roleId, ...branchBody(i.scopes || "all", branches) })) }))}
+      onInvite={(list) => run(bizApi("POST", "/team/invites", { invites: list.map((i) => ({ email: i.email, roleId: i.roleId, ...branchBody(i.scopes || "all", branches), alsoIn: i.alsoIn?.length ? i.alsoIn : undefined })) }))}
       onUpdateMember={(id, patch) => { const body = memberBody(patch, branches); if (body) run(bizApi("PATCH", `/team/members/${id}`, body)); }}
       onRemoveMember={(id) => run(bizApi("DELETE", `/team/members/${id}`))}
       onRestoreMember={() => toast("Invite them again to bring them back.")}

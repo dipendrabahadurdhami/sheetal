@@ -13,7 +13,7 @@ import { Icon } from "../core/icons";
 import { DataActions } from "./DataIO";
 import { useUndo } from "./Crud";
 
-export function TeamPanel({ members, invites, roles, groups, scopes, seats, canManage, activity = [], onInvite, onUpdateMember, onRemoveMember, onRestoreMember, onResend, onRevoke, dataKind }) {
+export function TeamPanel({ members, invites, roles, groups, scopes, seats, canManage, activity = [], onInvite, onUpdateMember, onRemoveMember, onRestoreMember, onResend, onRevoke, dataKind, otherBusinesses = [] }) {
   const t = useT();
   const toast = useToast();
   const undo = useUndo();
@@ -109,7 +109,7 @@ export function TeamPanel({ members, invites, roles, groups, scopes, seats, canM
         ))}</ul> : <Empty icon="history" title={t("team.noActivity")} />
       )}
 
-      <InviteModal open={inviting} onClose={() => setInviting(false)} roles={roles} groups={groups} scopes={scopes} seatsLeft={seatsLeft}
+      <InviteModal open={inviting} onClose={() => setInviting(false)} roles={roles} groups={groups} scopes={scopes} seatsLeft={seatsLeft} otherBusinesses={otherBusinesses}
         existing={[...members.map((m) => m.email), ...pending.map((i) => i.email)]}
         onSubmit={(list) => { onInvite(list); setInviting(false); setTab("invites"); toast(t("team.toastInvited", { n: list.length })); }} />
 
@@ -165,7 +165,7 @@ function MemberActions({ m, onUpdate, onRemove }) {
   );
 }
 
-function InviteModal({ open, onClose, roles, groups, scopes, seatsLeft, existing, onSubmit }) {
+function InviteModal({ open, onClose, roles, groups, scopes, seatsLeft, existing, onSubmit, otherBusinesses = [] }) {
   const t = useT();
   const assignable = roles.filter((r) => !r.perms.includes("*"));
   const [emails, setEmails] = useState("");
@@ -173,6 +173,7 @@ function InviteModal({ open, onClose, roles, groups, scopes, seatsLeft, existing
   const [scope, setScope] = useState("all");
   const [lang, setLang] = useState("en");
   const [note, setNote] = useState("");
+  const [also, setAlso] = useState([]);
   const [err, setErr] = useState("");
   const role = roles.find((r) => r.id === roleId);
   const parsed = emails.split(/[\s,;]+/).map((s) => s.trim().toLowerCase()).filter(Boolean);
@@ -184,8 +185,8 @@ function InviteModal({ open, onClose, roles, groups, scopes, seatsLeft, existing
     const dup = parsed.find((e) => existing.includes(e));
     if (dup) return setErr(t("invite.errDup", { email: dup }));
     if (parsed.length > seatsLeft) return setErr(t("invite.errSeats", { n: seatsLeft }));
-    onSubmit(parsed.map((email) => ({ email, roleId, scopes: scope, lang, note })));
-    setEmails(""); setNote(""); setErr("");
+    onSubmit(parsed.map((email) => ({ email, roleId, scopes: scope, lang, note, alsoIn: also })));
+    setEmails(""); setNote(""); setErr(""); setAlso([]);
   };
 
   return (
@@ -213,6 +214,18 @@ function InviteModal({ open, onClose, roles, groups, scopes, seatsLeft, existing
                 return <button key={s} type="button" className={`chip ${on ? "active" : ""}`} aria-pressed={on}
                   onClick={() => { const next = scope === "all" ? [s] : on ? scope.filter((x) => x !== s) : [...scope, s]; setScope(next.length ? next : "all"); }}>{s}</button>;
               })}
+            </div>
+          </Field>
+        )}
+        {otherBusinesses.length > 0 && (
+          <Field label="Also add to your other businesses" hint="Same role there (or Viewer if that business has no such role), every branch. One email, one accept.">
+            <div className="pf-chip-row">
+              {otherBusinesses.map((b) => {
+                const on = also.includes(b.id);
+                return <button key={b.id} type="button" className={`chip ${on ? "active" : ""}`} aria-pressed={on}
+                  onClick={() => setAlso(on ? also.filter((x) => x !== b.id) : [...also, b.id])}>{on && <Icon name="check" size={13} />}{b.name}</button>;
+              })}
+              {otherBusinesses.length > 1 && <button type="button" className="chip" onClick={() => setAlso(also.length === otherBusinesses.length ? [] : otherBusinesses.map((b) => b.id))}>{also.length === otherBusinesses.length ? "None" : "All"}</button>}
             </div>
           </Field>
         )}
