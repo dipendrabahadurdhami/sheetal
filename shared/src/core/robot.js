@@ -30,34 +30,51 @@ export function loadTurnstile() {
   });
 }
 
-/** A fresh token for one form, or null when the check is off. A small card shows Cloudflare checking ("Verifying you are human"),
- *  as on other online apps; it closes by itself once passed, and says so plainly if the check fails or takes too long. */
+/** Where the Cloudflare widget goes: inside the form being sent, just above its button (the button that was pressed, or the form's
+ *  submit button). Null when no form can be found; then a small card in the middle of the screen is used. */
+function slotInForm() {
+  const el = document.activeElement;
+  const form = el?.closest?.("form, [role=dialog], .modal, .cform") || null;
+  if (!form) return null;
+  const btn = (el && el.tagName === "BUTTON" && form.contains(el) ? el : form.querySelector("button[type=submit], .btn-primary")) || null;
+  const box = document.createElement("div");
+  box.className = "robot-inline";
+  Object.assign(box.style, { display: "flex", flexDirection: "column", alignItems: "center", gap: "4px", margin: "8px 0", width: "100%" });
+  const anchor = btn?.parentElement && form.contains(btn.parentElement) && btn.parentElement !== form && btn.parentElement.children.length > 1 ? btn.parentElement : btn;
+  if (anchor && anchor.parentElement) anchor.parentElement.insertBefore(box, anchor); else form.appendChild(box);
+  return box;
+}
+
+/** A fresh token for one form, or null when the check is off. Cloudflare's own widget shows inside the form ("Verifying...", then
+ *  "Success!"), as on other online apps; it goes away once passed, and failures or slowness are said plainly (never a silent wait). */
 export async function robotToken(apiBase) {
   const key = await siteKey(apiBase);
   if (!key) return null;
-  const card = document.createElement("div");
-  card.setAttribute("role", "dialog");
-  card.setAttribute("aria-label", "Robot check");
-  Object.assign(card.style, { position: "fixed", left: "50%", top: "50%", transform: "translate(-50%,-50%)", zIndex: 2147483000, background: "#fff", color: "#1f1f1f",
-    padding: "18px 18px 14px", borderRadius: "14px", boxShadow: "0 12px 40px rgba(0,0,0,.28)", display: "flex", flexDirection: "column", alignItems: "center", gap: "10px",
-    width: "min(340px, calc(100vw - 32px))", fontFamily: "inherit", textAlign: "center" });
-  const title = document.createElement("b"); title.textContent = "Verifying you are human"; title.style.fontSize = "16px";
-  const sub = document.createElement("span"); sub.textContent = "A quick security check by Cloudflare. This takes a few seconds."; Object.assign(sub.style, { fontSize: "13px", color: "#666" });
-  const slot = document.createElement("div"); slot.style.minHeight = "65px";
-  const cancel = document.createElement("button"); cancel.type = "button"; cancel.textContent = "Cancel";
-  Object.assign(cancel.style, { border: "0", background: "transparent", color: "#9D1D21", fontWeight: "600", cursor: "pointer", padding: "4px 8px" });
-  card.append(title, sub, slot, cancel);
-  document.body.appendChild(card);
+  let holder = slotInForm(), card = null;
+  if (!holder) {
+    card = document.createElement("div");
+    card.setAttribute("role", "dialog");
+    card.setAttribute("aria-label", "Robot check");
+    Object.assign(card.style, { position: "fixed", left: "50%", top: "50%", transform: "translate(-50%,-50%)", zIndex: 2147483000, background: "#fff", color: "#1f1f1f",
+      padding: "16px", borderRadius: "14px", boxShadow: "0 12px 40px rgba(0,0,0,.28)", display: "flex", flexDirection: "column", alignItems: "center", gap: "8px",
+      width: "min(340px, calc(100vw - 32px))", textAlign: "center" });
+    const title = document.createElement("b"); title.textContent = "Verifying you are human"; card.appendChild(title);
+    holder = document.createElement("div"); card.appendChild(holder);
+    document.body.appendChild(card);
+  }
+  const slot = document.createElement("div"); slot.style.minHeight = "65px"; holder.appendChild(slot);
+  const note = document.createElement("small"); note.textContent = "Security check by Cloudflare"; Object.assign(note.style, { color: "#777", fontSize: "11px" });
+  holder.appendChild(note);
+  const clear = () => { (card || holder).remove(); };
   let ts;
-  try { ts = await loadTurnstile(); } catch (e) { card.remove(); throw e; }
+  try { ts = await loadTurnstile(); } catch (e) { clear(); throw e; }
   return new Promise((ok, fail) => {
     let id = null, over = false;
-    const done = (fn, v) => { if (over) return; over = true; clearTimeout(timer); try { if (id != null) ts.remove(id); } catch { /* gone */ } card.remove(); fn(v); };
+    const done = (fn, v) => { if (over) return; over = true; clearTimeout(timer); try { if (id != null) ts.remove(id); } catch { /* gone */ } clear(); fn(v); };
     const timer = setTimeout(() => done(fail, new Error("The security check took too long. Check your internet and try again.")), 45_000);
-    cancel.onclick = () => done(fail, new Error("Security check cancelled."));
     id = ts.render(slot, {
-      sitekey: key, appearance: "always", theme: "light", size: "normal",
-      callback: (t) => { title.textContent = "Verified"; setTimeout(() => done(ok, t), 250); },
+      sitekey: key, appearance: "always", theme: "light", size: "flexible",
+      callback: (t) => setTimeout(() => done(ok, t), 600),
       "error-callback": () => done(fail, new Error("The security check didn't pass. Please try again.")),
       "timeout-callback": () => done(fail, new Error("The security check timed out. Please try again.")),
       "expired-callback": () => done(fail, new Error("The security check expired. Please try again.")),
