@@ -17,7 +17,7 @@ const today = () => new Date(Date.now() + 5.75 * 3600_000).toISOString().slice(0
 const readBase64 = (file) => new Promise((ok, fail) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = () => fail(new Error("Couldn't read that picture.")); r.readAsDataURL(file); });
 
 export function PayRentLive() {
-  useSEO("Pay rent online", "Pay rent by Fonepay, eSewa, Khalti or bank transfer, with your property code.");
+  useSEO("Pay rent online", "Pay rent by Fonepay QR with your property code.");
   const { toast, user } = useApp();
   const [params] = useSearchParams();
   const [find, setFind] = useState({ code: "", phone: "" });

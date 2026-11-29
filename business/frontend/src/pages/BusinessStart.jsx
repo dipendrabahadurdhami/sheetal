@@ -78,7 +78,7 @@ export function BusinessStart() {
           )}
           <div className="bs-under">
             <button type="button" className="link" onClick={() => choose("free")}>Only want to post listings? Start free, no plan needed</button>
-            <span className="muted small">Prices include 13% VAT. Pay with eSewa, Khalti, Fonepay or bank transfer.</span>
+            <span className="muted small">Prices include 13% VAT. Pay by Fonepay QR with any bank or wallet app.</span>
             <a className="link small" href="/technology#demo">Want to see it first? Request a demo</a>
           </div>
         </main>

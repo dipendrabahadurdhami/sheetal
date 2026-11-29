@@ -35,7 +35,7 @@ const FAQ = [
   ["Is posting on the website really free?", "Yes. Any business or person can post property for sale or rent, hotels, apartments, projects, blogs and jobs on sheetalproperty.com without paying. The plans are for the business software."],
   ["Can I change plan later?", "Yes. Start with any plan and move up when you need more. Your data stays the same."],
   ["What does 6 months or 1 year save?", "Paying for 6 months saves about 10% and paying for a year about 20% against paying every month."],
-  ["How do I pay?", "With eSewa, Khalti, Fonepay or a bank transfer. Every payment gets a VAT invoice."],
+  ["How do I pay?", "By Fonepay QR: scan it with any bank or wallet app and upload the screenshot. Every payment gets a VAT invoice."],
   ["Do you help us start?", "Yes. Our team helps you set up your branches, team and first records."],
 ];
 

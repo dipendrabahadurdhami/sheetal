@@ -40,7 +40,7 @@ export const TEMPLATE_DEFS: TemplateDef[] = [
   { key: "payment_boost", name: "Payment received (boost)", when: "A boost is paid", subject: "Payment received: {{number}}", vars: pick("name", "amount", "number", "link"),
     body: `Namaste {{name}},\n\nWe received Rs. {{amount}} for your boost. It runs on its dates by itself; see how it does in Business → Promote.\n\n{{link}}${sign}` },
   { key: "plan_renews", name: "Plan renews soon (billing)", when: "Billing reminder days before the plan ends", subject: "{{business}}: {{plan}} renews in {{in}}", vars: pick("name", "business", "plan", "in", "until", "link"),
-    body: `Namaste {{name}},\n\n{{business}}'s {{plan}} plan is paid until {{until}}. The renewal invoice is ready; pay it by eSewa, Khalti, Fonepay or bank transfer to keep everything running.\n\n{{link}}${sign}` },
+    body: `Namaste {{name}},\n\n{{business}}'s {{plan}} plan is paid until {{until}}. The renewal invoice is ready; pay it by Fonepay QR to keep everything running.\n\n{{link}}${sign}` },
   { key: "plan_past_due", name: "Plan payment due", when: "The plan ended; grace days start", subject: "{{business}}: payment due", vars: pick("name", "business", "plan", "until", "date", "link"),
     body: `Namaste {{name}},\n\n{{business}}'s {{plan}} plan ended on {{until}}. Everything keeps working until {{date}}; after that the business moves to the free Starter plan.\n\n{{link}}${sign}` },
   { key: "plan_to_starter", name: "Moved to Starter", when: "Grace days ended without payment", subject: "{{business}} is now on Starter", vars: pick("name", "business", "plan", "link"),

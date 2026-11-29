@@ -32,7 +32,7 @@ describe("built-in wording", () => {
     }
     expect(builtIn("plan_renews", { name: "Sita", business: "Lakeside", plan: "Business", in: "3 days", until: "12 Magh 2083", link: "https://s.test/business/billing" })).toEqual({
       subject: "Lakeside: Business renews in 3 days",
-      text: "Namaste Sita,\n\nLakeside's Business plan is paid until 12 Magh 2083. The renewal invoice is ready; pay it by eSewa, Khalti, Fonepay or bank transfer to keep everything running.\n\nhttps://s.test/business/billing\n\nSheetal Property",
+      text: "Namaste Sita,\n\nLakeside's Business plan is paid until 12 Magh 2083. The renewal invoice is ready; pay it by Fonepay QR to keep everything running.\n\nhttps://s.test/business/billing\n\nSheetal Property",
     });
     expect(builtIn("payment_plan", { name: "Sita", amount: "1,695", what: "Business (1 month)", business: "Lakeside", until: "12 Magh 2083", number: "INV-1", link: "https://s.test/business/billing" }).text)
       .toBe("Namaste Sita,\n\nWe received Rs. 1,695 for Business (1 month). Lakeside is paid until 12 Magh 2083.\n\nInvoice INV-1: https://s.test/business/billing\n\nSheetal Property");

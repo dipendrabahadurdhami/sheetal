@@ -278,7 +278,7 @@ export async function runBillingCycle(db: Db, mailer: Mailer, o: { siteUrl: stri
         if (!open) await createInvoice(db, { tenant: t, plan: t.plan, months: t.period, vatRate: s.vatRate, dueInDays: daysLeft, now });
         await db.tenant.update({ where: { id: t.id }, data: { remindedFor: key } });
         await tell(`${t.name}: ${t.plan.name} renews in ${daysLeft} day${daysLeft > 1 ? "s" : ""}`,
-          `${t.name}'s ${t.plan.name} plan is paid until ${day(renews)}. The renewal invoice is ready; pay it by eSewa, Khalti, Fonepay or bank transfer to keep everything running.`,
+          `${t.name}'s ${t.plan.name} plan is paid until ${day(renews)}. The renewal invoice is ready; pay it by Fonepay QR to keep everything running.`,
           `${t.plan.name} renews in ${daysLeft} day${daysLeft > 1 ? "s" : ""}`, { key: "plan_renews", vars: { plan: t.plan.name, in: `${daysLeft} day${daysLeft > 1 ? "s" : ""}`, until: day(renews) } });
         out.reminded++;
       }

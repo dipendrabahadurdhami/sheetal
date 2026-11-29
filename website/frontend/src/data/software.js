@@ -115,7 +115,7 @@ export const SOFTWARE_INFO = {
       ["A new project needs attention now", "Home page banners for the days you pick."],
     ],
     features: [
-      ["Promotion", ["Feature a listing at the top of search for the days you choose", "Home page banners with your picture", "Free featured spots included in some plans", "Move a boost to another listing for the days left", "Pay with eSewa, Khalti, Fonepay or bank transfer"]],
+      ["Promotion", ["Feature a listing at the top of search for the days you choose", "Home page banners with your picture", "Free featured spots included in some plans", "Move a boost to another listing for the days left", "Pay by Fonepay QR"]],
     ],
   },
 };
