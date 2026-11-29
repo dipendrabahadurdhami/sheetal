@@ -1,6 +1,6 @@
 // Posts a Shetal Living (Sheetal's serviced apartments) location as a stay on the website (the owner's photos and rate card of 27 Nov 2026).
 // Run:   npx tsx scripts/post-sheetal-apartments.ts --place=hattigauda --dir=<photos folder> [--tenant=<id>] [--apply]
-//        add --update to rewrite an existing post of that place (title, words, rooms, prices; the photos stay).
+//        add --update to rewrite an existing post of that place (title, words, rooms, prices; the photos stay); --code=SP-0000 names the post.
 // Without --apply it only says what it would do. Safe to run twice: a listing with the same title for the business is left alone.
 // Each place is one stay listing with its apartment types as rooms (price per night), the long-stay rates, facilities, house rules and
 // what is nearby. Boudha is added here when its photos come. Distances are approximate ("about"); the business can edit them later.
@@ -71,6 +71,27 @@ terrace with a view of the mountains. Ready to move in, for short and extended s
       "Living room with sofa", "Attached bathroom", "Hot shower", "Towels and toiletries", "Rooftop terrace", "Mountain view", "24-hour electricity", "Fully furnished"],
     kitchen: ["Stove", "Chimney hood", "Refrigerator", "Microwave", "Electric kettle", "Dining table", "Cooking basics"],
   },
+  // Swayambhu (owner, 30 Nov 2026): "like the Boudha apartment", so the Boudha units and rates until the owner says otherwise.
+  swayambhu: {
+    title: "Shetal Living Swayambhu: furnished 1BK and 2BHK serviced apartments with garden, Kathmandu",
+    area: "Swayambhu", city: "Kathmandu", district: "Kathmandu",
+    intro: `<b>Shetal Living</b>: fully furnished serviced apartments in <b>Swayambhu, Kathmandu</b>, close to Swayambhunath Stupa, for a night, a
+week or a month. A quiet, green place with a large lawn under a big shade tree, terraces and steps up to the houses: a classic red-brick house
+and a modern cream house with bright corner windows. Ready to move in, for short and extended stays.`,
+    units: [
+      { type: "1BK apartment", beds: "1 bedroom", bedrooms: 1, guests: 2, night: 4000, n3: 3800, n7: 3500, n15: 45000, n30: 75000, about: "Bedroom with a double bed, kitchen and bathroom" },
+      { type: "2BHK apartment", beds: "2 bedrooms", bedrooms: 2, guests: 4, night: 8000, n3: 7800, n7: 7500, n15: 65000, n30: 100000, about: "Two bedrooms, living room, kitchen and bathroom" },
+    ],
+    nearby: [
+      ["Swayambhunath Stupa", "about 1 km"],
+      ["Ring Road", "about 1 km"],
+      ["Thamel", "about 3 km"],
+      ["Kathmandu Durbar Square", "about 3 km"],
+      ["Tribhuvan International Airport", "about 8 km"],
+    ],
+    facilities: ["Free Wi-Fi", "Fully furnished", "Equipped kitchen", "Refrigerator", "Dining table", "Living room", "Attached bathroom", "Hot shower",
+      "Towels and toiletries", "Garden and lawn", "Terrace", "Parking", "24-hour electricity"],
+  },
 };
 
 async function main() {
@@ -87,7 +108,7 @@ async function main() {
   const head = await db.branch.findFirstOrThrow({ where: { tenantId: tenant.id }, orderBy: { createdAt: "asc" } });
   const owner = await db.membership.findFirst({ where: { tenantId: tenant.id, status: "active", role: { key: "owner" } }, select: { userId: true } });
   console.log(`Business: ${tenant.name}. ${apply ? "APPLYING" : "dry run"}. ${P.title} (${photos.length} photos: ${photos.join(", ")})`);
-  const had = await db.listing.findFirst({ where: { tenantId: tenant.id, deletedAt: null, OR: [{ title: P.title }, { title: { startsWith: `Sheetal Apartments ${P.area}` } }] }, select: { id: true, code: true, title: true } });
+  const had = await db.listing.findFirst({ where: { tenantId: tenant.id, deletedAt: null, OR: [{ title: P.title }, { title: { startsWith: `Sheetal Apartments ${P.area}` } }, ...(arg("code") ? [{ code: arg("code")! }] : [])] }, select: { id: true, code: true, title: true } });
   const update = args.includes("--update");
   if (had && !update) { console.log(`= ${had.code} already there (${had.title}); add --update to rewrite it`); return; }
   if (had) console.log(`~ ${had.code}: "${had.title}" becomes "${P.title}"`);
@@ -98,9 +119,9 @@ async function main() {
 <p><b>Apartments and prices</b> (per night, the more nights the lower the price):</p>
 <ul>${P.units.map((u) => `<li><b>${u.type}</b>: ${u.about}; up to ${u.guests} guests. ${rs(u.night)} a night; ${rs(u.n3)} a night for 3+ nights; ${rs(u.n7)} a night for 7+ nights; ${rs(u.n15)} for 15 nights; ${rs(u.n30)} for 30 nights.</li>`).join("")}</ul>
 <p><b>In every apartment:</b> ${(P.facilities ?? FACILITIES).join(", ")}.</p>
-<p><b>To book:</b> call, WhatsApp or send an enquiry with your preferred location (Boudha or Hattigauda), check-in date, number of
+<p><b>To book:</b> call, WhatsApp or send an enquiry with your preferred location (Boudha, Hattigauda or Swayambhu), check-in date, number of
 nights and number of guests. We check availability and send you the best option with photos and videos. Long stays (15 and 30 nights) are welcome.</p>
-<p>Shetal Living also has apartments in ${P.area === "Boudha" ? "Hattigauda, Budhanilkantha" : "Boudha, near Boudhanath"}.</p>`;
+<p>Shetal Living also has apartments in ${Object.values(PLACES).filter((x) => x.area !== P.area).map((x) => x.area === "Hattigauda" ? "Hattigauda, Budhanilkantha" : x.area === "Boudha" ? "Boudha, near Boudhanath" : `${x.area}, ${x.city}`).join(" and ")}.</p>`;
   const more: [string, string][] = [
     ["Location", `${P.area}, ${P.city}, ${P.district}`],
     ...P.units.flatMap((u): [string, string][] => [
