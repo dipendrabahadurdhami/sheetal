@@ -49,6 +49,7 @@ textarea { width: 100%; box-sizing: border-box; min-height: 64px; border: 1px so
   <header>
     <h1>Sheetal test checklist</h1>
     <p class="lead">Step 1 of the finish plan. Try each feature on the live site and tap <b>Works</b>, <b>Problem</b> or <b>Skip</b>. For a problem, write one line about what happened. Your answers are saved and I read them to fix things.</p>
+    <p class="lead"><b>Claude has already checked most of these on 30 Nov</b> (marked Works, with a note). What is left for you needs your own sign-in, your real email or your phone.</p>
   </header>
 
   <div class="bar" aria-live="polite">
@@ -176,11 +177,12 @@ function renderItems() {
   $("areas").replaceChildren(...AREAS.map(([name, items]) => el("section", { class: "area" }, el("h2", {}, name),
     ...items.map(([id, title, doText, seeText]) => {
       const a = answers[id] || {};
-      const pick = (status) => save(id, { status, note: status === "fail" ? (a.note || "") : "" });
+      const pick = (status) => save(id, { status, note: status === "fail" ? "" : (a.note || "") });
       const box = el("div", { class: `item st-${a.status || "none"}` },
         el("div", { class: "t" }, title),
         el("p", { class: "do" }, el("span", { class: "lbl" }, "Do: "), doText),
         el("p", { class: "see" }, el("span", { class: "lbl" }, "You should see: "), seeText),
+        a.note && a.status !== "fail" ? el("p", { class: "see" }, el("span", { class: "lbl" }, "Note: "), a.note) : "",
         el("div", { class: "btns" },
           el("button", { type: "button", class: "b-pass", "aria-pressed": String(a.status === "pass"), onclick: () => pick("pass") }, "Works"),
           el("button", { type: "button", class: "b-fail", "aria-pressed": String(a.status === "fail"), onclick: () => pick("fail") }, "Problem"),
@@ -218,7 +220,7 @@ render();
   db.collection("checks").onSnapshot((snap) => {
     clearTimeout(fallback); mode = "db";
     const next = {};
-    snap.docs.forEach((d) => { const v = d.data() || {}; if (["pass", "fail", "skip"].includes(v.status)) next[d.id] = { status: v.status, note: typeof v.note === "string" ? v.note : "" }; });
+    snap.docs.forEach((d) => { const v = d.data() || {}; if (["pass", "fail", "skip", "todo"].includes(v.status)) next[d.id] = { status: v.status === "todo" ? undefined : v.status, note: typeof v.note === "string" ? v.note : "" }; });
     answers = next; render();
   }, () => { clearTimeout(fallback); db = null; loadLocal(); });
 })();
