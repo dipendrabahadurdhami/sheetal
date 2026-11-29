@@ -4,7 +4,7 @@
 // (2) A string that merely LOOKS like an old permission (an audit action such as "settings.platform", a translation key such as t("pos.restaurant"),
 // a comment) is allowed only in the files listed below with that exact count, so a new one is noticed and looked at by a person.
 // (3) Nothing imports the alias layer, and the resolvers do not read the legacy tables.
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,7 +12,8 @@ import { describe, expect, it } from "vitest";
 import { isSkipped, kindOf, leftIn, rewrite } from "../../../scripts/perm-names.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
-const files = execSync("git ls-files '*.ts' '*.tsx' '*.js' '*.jsx' '*.mjs'", { cwd: root, encoding: "utf8" }).split("\n").filter((f) => f && !isSkipped(f) && existsSync(join(root, f)));
+// execFileSync passes the patterns straight to git, so they work the same in Windows and Linux shells.
+const files = execFileSync("git", ["ls-files", "*.ts", "*.tsx", "*.js", "*.jsx", "*.mjs"], { cwd: root, encoding: "utf8" }).split("\n").filter((f) => f && !isSkipped(f) && existsSync(join(root, f)));
 const read = (f) => readFileSync(join(root, f), "utf8");
 
 // Strings that look like an old permission name but are something else. file -> how many.

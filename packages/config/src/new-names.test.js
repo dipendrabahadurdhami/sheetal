@@ -20,7 +20,7 @@ const held = (perms, old) => perms.includes("*") || perms.includes(old);
 
 // Roles added on purpose after the permission move (18 Nov 2026): they have no old twin, so they are not compared with one.
 const ADDED_ROLES = ["manager", "customer_care", "viewer", "it_support"];
-const ADDED_STAFF = ["it_admin", "moderator"];
+const ADDED_STAFF = ["it_admin", "moderator", "website_admin"]; // website_admin: the /web/admin panel (Nov 2026), no old role to compare with
 
 describe("new permission names give the same answers as the old ones did", () => {
   it("joins names with + as 'all of them', and understands only the manifests' names", () => {

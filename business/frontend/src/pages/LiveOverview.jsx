@@ -31,11 +31,12 @@ export function LiveOverview({ tenant, role }) {
 
   const quick = [
     can(role, "listings.listing.read+listings.listing.create+listings.listing.update+listings.listing.delete+listings.listing.publish") || can(role, "projects.project.read+projects.project.create+projects.project.update+projects.project.delete") || can(role, "investments.offering.read+investments.offering.create+investments.offering.update+investments.offering.delete") || can(role, "hotel.calendar.update") || role.perms.includes("*") ? { icon: "house-plus", label: t("listings.new"), to: "/business/listings/new" } : null,
-    { icon: "file-pen-line", label: t("ag.new"), to: "/business/agreements" },
+    // Each shortcut shows only when this role may open its page (the same check as the page itself), so no shortcut ends in "You don't have access".
+    can(role, "agreements.agreement.read+agreements.agreement.create+agreements.agreement.update+agreements.agreement.delete") && { icon: "file-pen-line", label: t("ag.new"), to: "/business/agreements" },
     can(role, "workspace.team.read+workspace.team.invite+workspace.team.update+workspace.team.remove") ? { icon: "user-plus", label: t("team.invite"), to: "/business/team" } : null,
-    { icon: "messages-square", label: t("nav.inbox"), to: "/business/inbox" },
-    (tenant.type === "hotel" || tenant.type === "host") && { icon: "calendar-days", label: t("nav.calendar"), to: "/business/calendar" },
-    { icon: "git-branch", label: t("nav.branches"), to: "/business/branches" },
+    (can(role, "crm.message.reply") || can(role, "crm.lead.read")) && { icon: "messages-square", label: t("nav.inbox"), to: "/business/inbox" },
+    (tenant.type === "hotel" || tenant.type === "host") && can(role, "hotel.calendar.read") && { icon: "calendar-days", label: t("nav.calendar"), to: "/business/calendar" },
+    can(role, "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete") && { icon: "git-branch", label: t("nav.branches"), to: "/business/branches" },
   ].filter(Boolean).slice(0, 6);
 
   const head = <PageHead title={t("bdash.hello", { name: db.session.userName.split(" ")[0] })} sub={`${tenant.name} · ${t(`type.${tenant.type}`)}${d?.plan && !onApps ? ` · ${d.plan.name} ${t("bdash.plan")}` : ""}`} />;
