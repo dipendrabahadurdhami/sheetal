@@ -1035,6 +1035,11 @@ export const APPS: readonly AppManifest[] = [
       },
       { key: "moderator", types: "all", add: ["platform.dashboard.read", "platform.business.read", "platform.listing.moderate", "platform.verification.review"] },
       { key: "content_editor", types: "all", add: ["platform.content.update", "platform.content.publish", "platform.listing.moderate"] },
+      {
+        key: "website_admin",
+        types: "all",
+        add: ["platform.dashboard.read", "platform.business.read", "platform.content.update", "platform.content.publish", "platform.listing.moderate", "platform.verification.review"],
+      },
       { key: "support", types: "all", add: ["platform.dashboard.read", "platform.business.read", "platform.business.impersonate", "platform.audit.read", "platform.integration.read"] },
     ],
     approvals: [{ action: "platform.billing.refund", label: { en: "Issue a refund above a limit" }, money: true, enabledByDefault: false, approverPermission: "platform.billing.refund" }],
