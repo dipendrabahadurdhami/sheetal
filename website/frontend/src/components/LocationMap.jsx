@@ -1,5 +1,5 @@
 // Where a listing is, on a map.
-// How it works: AreaMap (sale and rent) shows a shaded circle around a shifted centre, never the exact spot; ExactMap
+// How it works: AreaMap (sale and rent) shows the area around a shifted centre, with no circle or pin (the owner asked), never the exact spot; ExactMap
 // (stays, which guests travel to) shows the exact pin with Google Maps and directions links.
 
 import { useEffect, useRef } from "react";
@@ -11,7 +11,6 @@ import { approx, directionsUrl, googleMapsUrl, validLatLng } from "@sheetal/shar
 export { approx, validLatLng };
 
 const TILES = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
-const AREA_RADIUS = 500; // metres
 
 const pin = L.divIcon({ className: "loc-pin", iconSize: [30, 40], iconAnchor: [15, 40],
   html: '<svg width="30" height="40" viewBox="0 0 30 40" aria-hidden="true"><path d="M15 0C6.7 0 0 6.7 0 15c0 11 15 25 15 25s15-14 15-25C30 6.7 23.3 0 15 0z"/><circle cx="15" cy="15" r="6"/></svg>' });
@@ -38,7 +37,7 @@ export function AreaMap({ lat, lng, seed, area, shifted = false }) {
   return (
     <div className="loc-map">
       <LeafletBox at={centre} zoom={15} label={`Map of the area around ${area || "this property"}`}
-        draw={(map) => L.circle(centre, { radius: AREA_RADIUS, className: "loc-area" }).addTo(map)} />
+        draw={() => {}} />
       <p className="small muted loc-note"><MapPin size={14} /> Approximate area{area ? ` in ${area}` : ""}. The exact location is shared after you contact the agent.</p>
     </div>
   );
