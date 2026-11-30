@@ -295,7 +295,8 @@ export function summaryOf(kind, v, C) {
     parking: v.parking ? `${v.parking} car${v.parking > 1 ? "s" : ""}` : undefined,
     landArea: land, landSqft: sqft || undefined, builtArea: v.builtUp ? `${v.builtUp} sq ft` : v.size ? `${v.size} sq ft` : undefined,
     roadAccess: en(v.roadWidth, "roadWidth"), roadType: en(v.roadType, "roadType"), facing: en(v.facing, "facing"), furnishing: en(v.furnishing, "furnishing"),
-    facilities: [...ens(v.facilities, "facilities"), ...ens(v.amenities, stay ? "stayAmenities" : "projectAmenities")].slice(0, 80),
+    // otherFacilities: an imported listing's facilities that are not in the tick lists, kept as they were.
+    facilities: [...new Set([...ens(v.facilities, "facilities"), ...ens(v.amenities, stay ? "stayAmenities" : "projectAmenities"), ...(v.otherFacilities || [])])].slice(0, 80),
     highlights: (v.highlights || []).join(", ") || undefined,
     // Formatted text from the Description box (the server keeps only safe formatting). Not sent when the form never had it.
     ...(v.description !== undefined ? { description: v.description || undefined } : {}),
@@ -383,6 +384,9 @@ export function formFromSaved(kind, v, C) {
     out.facilities = out.facilities ?? idsOf("facilities", facilities);
   }
   out.nearby = out.nearby ?? idsOf("nearby", details.nearby);
+  // Facilities the tick lists do not have (e.g. "Infinity swimming pool") stay on the listing.
+  const ticked = stay ? "stayAmenities" : kind === "project" || kind === "invest" ? "projectAmenities" : "facilities";
+  if (!out.otherFacilities) out.otherFacilities = facilities.filter((x) => !idOf(ticked, x));
   if (!out.highlights && highlights) out.highlights = String(highlights).split(/,\s*/).filter(Boolean);
   return out;
 }

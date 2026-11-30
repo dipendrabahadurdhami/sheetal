@@ -22,12 +22,13 @@ describe("editing a listing", () => {
     expect(keepUnsent(imported, true, cols)).toHaveProperty("description");
   });
   it("fills an imported stay's form from its saved facts", () => {
-    const v = formFromSaved("stay_hotel", { title: "Kasturi", __saved: { details: { stars: "3 star", check_in: "14:00", rooms: [{ type: "Kasturi Deluxe Twin", bed: "Twin", price: 5000, count: 4 }] }, facilities: [], highlights: "Garden, Parking" } }, CATALOG);
+    const v = formFromSaved("stay_hotel", { title: "Kasturi", __saved: { details: { stars: "3 star", check_in: "14:00", rooms: [{ type: "Kasturi Deluxe Twin", bed: "Twin", price: 5000, count: 4 }] }, facilities: ["Infinity swimming pool"], highlights: "Garden, Parking" } }, CATALOG);
     expect(v).not.toHaveProperty("__saved");
     expect(v.stars).toBe("s3");
     expect(v.checkIn).toBe("14");
     expect(v.rooms[0]).toMatchObject({ name: "Kasturi Deluxe Twin", type: "deluxe", bed: "twin", price: 5000, count: 4 });
     expect(v.highlights).toEqual(["Garden", "Parking"]);
     expect(summaryOf("stay_hotel", v, CATALOG).details.rooms[0].type).toBe("Kasturi Deluxe Twin");
+    expect(summaryOf("stay_hotel", v, CATALOG).facilities).toContain("Infinity swimming pool");
   });
 });
