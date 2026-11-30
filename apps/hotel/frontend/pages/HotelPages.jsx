@@ -114,6 +114,10 @@ export function BookingsPage({ tenant, role }) {
   const [form, setForm] = useState(null);
   const [avail, setAvail] = useState(null);
   const [proof, setProof] = useState(null); // a website booking's payment screenshot being looked at
+  // The online booking switch (off until the business turns it on, so rooms set up for testing never sell).
+  const [online, setOnline] = useState(null);
+  useEffect(() => { bizApi("GET", "/hotel/online-booking").then((r) => setOnline(r.data)).catch(() => setOnline(null)); }, []);
+  const switchOnline = (on) => run(toast, bizApi("PUT", "/hotel/online-booking", { on }), () => setOnline((o) => ({ ...o, on }))).catch(() => {});
   const groups = { upcoming: ["requested", "confirmed"], inhouse: ["checked_in"], past: ["completed"], cancelled: ["cancelled"] };
   const types = [...new Set((rooms || []).map((r) => r.type))];
   useEffect(() => { if (form?.from && form?.to && form.to > form.from) bizApi("GET", `/availability?from=${form.from}&to=${form.to}`).then((r) => setAvail(r.data)).catch(() => setAvail(null)); }, [form?.from, form?.to]);
@@ -121,6 +125,7 @@ export function BookingsPage({ tenant, role }) {
   return (
     <>
       <PageHead title="Bookings" sub="Every stay, from the website, other sites, phone and walk-ins." actions={can(role, "hotel.booking.create") && <Button icon="plus" onClick={() => setForm({ type: types[0] || "", guest: "", phone: "", from: today(), to: plusDays(1), adults: 2, source: "direct" })}>New booking</Button>} />
+      {online && <section className="card pf-panel pf-pad"><ToggleRow title="Online booking on your listings" sub={online.on ? "On: guests book and pay your Fonepay QR on your website listings; requests appear here as Requested." : "Off: your listings show Enquire only. Add your real rooms and prices first, then switch this on."} checked={!!online.on} disabled={!online.canChange} onChange={switchOnline} /></section>}
       <section className="card pf-panel">
         <div className="pf-pad-x"><Tabs value={tab} onChange={setTab} tabs={Object.keys(groups).map((g) => ({ id: g, label: { upcoming: "Upcoming", inhouse: "In house", past: "Past", cancelled: "Cancelled" }[g], count: (rows || []).filter((b) => groups[g].includes(b.status)).length }))} /></div>
         {!rows ? <p className="muted pf-pad">Loading…</p> : <Table rows={list} onRowClick={(b) => setOpen(b.id)} minWidth={820} empty={<Empty icon="clipboard-list" title="No bookings here" />} columns={[

@@ -12,8 +12,8 @@
 
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
-import type { BusinessContext } from "@sheetal/platform/core/context";
-import { badRequest, notFound } from "@sheetal/platform/core/errors";
+import { actorIdOf, type BusinessContext } from "@sheetal/platform/core/context";
+import { badRequest, forbidden, notFound } from "@sheetal/platform/core/errors";
 import { busOf } from "@sheetal/platform/core/host";
 import { capContext } from "@sheetal/platform/core/scope-cap";
 import { dbOf } from "@sheetal/platform/db/client";
@@ -27,7 +27,11 @@ export interface PublicStayOptions {
 }
 
 const STAY_KINDS = ["stay_hotel", "stay_unit"];
+const SETTINGS = "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete";
 const SHEETAL_QR = { qr: "/pay/fonepay-qr.png", name: "SHETAL REAL ESTATE PVT LTD", detail: "Terminal 2222410020190905 · NMB Bank, Budhanilkantha" };
+
+/** A business takes bookings on the website only after it switches this on (Bookings → Online booking), so rooms set up for testing never sell. */
+export const onlineOn = (settings: unknown) => (settings as { onlineBooking?: boolean } | null)?.onlineBooking === true;
 
 /** How a guest pays this business: its own Fonepay QR when it collects its own money, else Sheetal's. */
 export function payTo(settings: unknown, businessName: string) {
@@ -61,16 +65,18 @@ export async function publicStayRoutes(app: FastifyInstance, opts: PublicStayOpt
     const today = new Date(), tomorrow = new Date(Date.now() + 864e5);
     const ymd = (d: Date) => d.toISOString().slice(0, 10);
     const types = await service.publicOptions(ctx, ref, { from: ymd(today), to: ymd(tomorrow), adults: 1, children: 0 }).catch(() => []);
-    return { data: { listingId: l.id, title: l.title, business: t.name, bookable: types.length > 0, types: types.map((x) => ({ type: x.type, maxGuests: x.maxGuests })), pay: payTo(t.settings, t.name) } };
+    return { data: { listingId: l.id, title: l.title, business: t.name, bookable: onlineOn(t.settings) && types.length > 0, types: types.map((x) => ({ type: x.type, maxGuests: x.maxGuests })), pay: payTo(t.settings, t.name) } };
   });
 
   app.get<{ Params: { listingId: string } }>("/public/stays/:listingId/options", { config: { rateLimit: { max: 60, timeWindow: "1 minute" } } }, async (req) => {
-    const { ctx, ref } = await stayOf(req);
+    const { t, ctx, ref } = await stayOf(req);
+    if (!onlineOn(t.settings)) throw notFound("This place doesn't take online bookings yet. Send a message instead.");
     return { data: await service.publicOptions(ctx, ref, req.query) };
   });
 
   app.post<{ Params: { listingId: string } }>("/public/stays/:listingId/book", { bodyLimit: 12 * 1024 * 1024, config: { rateLimit: { max: 6, timeWindow: "1 hour" } } }, async (req) => {
     const { l, t, ctx, ref } = await stayOf(req);
+    if (!onlineOn(t.settings)) throw notFound("This place doesn't take online bookings yet. Send a message instead.");
     const body = (req.body ?? {}) as Record<string, unknown>;
     const proof = z.string().min(16, "Upload the payment screenshot.").max(11 * 1024 * 1024).safeParse(body.proof);
     if (!proof.success) throw badRequest("Upload the payment screenshot.", { proof: ["Upload the payment screenshot."] });
@@ -83,6 +89,22 @@ export async function publicStayRoutes(app: FastifyInstance, opts: PublicStayOpt
     const team = await teamWith(db(), t.id, ["hotel.booking.update"], (body.branchId as string) ?? null).catch(() => [] as string[]);
     await notify(db(), team as string[], { type: "booking", tenantId: t.id, title: `New online booking ${done.code}: payment to check`, message: `${done.name} · ${done.type} · ${done.from} to ${done.to} · ${rs(done.total)}`, link: "/business/bookings" }).catch(() => undefined);
     return { message: `Request sent. Your booking code is ${done.code}. ${t.name} confirms it after checking your payment.`, data: done };
+  });
+
+  /** The business's online booking switch: read by anyone who sees bookings, changed only by people who manage the business's settings. */
+  app.get("/hotel/online-booking", async (req) => {
+    const ctx = capContext(await opts.contextOf(req), "hotel");
+    const t = await db().tenant.findUniqueOrThrow({ where: { id: ctx.business.id }, select: { settings: true } });
+    return { data: { on: onlineOn(t.settings), canChange: ctx.permissions.can(SETTINGS) } };
+  });
+  app.put("/hotel/online-booking", async (req) => {
+    const ctx = capContext(await opts.contextOf(req), "hotel");
+    if (!ctx.permissions.can(SETTINGS)) throw forbidden("Only people who manage the business's settings can switch online booking.");
+    const { on } = z.object({ on: z.boolean() }).parse(req.body ?? {});
+    const t = await db().tenant.findUniqueOrThrow({ where: { id: ctx.business.id }, select: { settings: true } });
+    await db().tenant.update({ where: { id: ctx.business.id }, data: { settings: { ...((t.settings as object | null) ?? {}), onlineBooking: on } } });
+    await db().auditLog.create({ data: { actorId: actorIdOf(ctx), tenantId: ctx.business.id, action: on ? "hotel.online_booking.on" : "hotel.online_booking.off", target: ctx.business.name, ip: req.ip } }).catch(() => undefined);
+    return { message: on ? "Online booking is on. Guests can book your rooms on your listings." : "Online booking is off. Your listings show Enquire only.", data: { on } };
   });
 
   /** Front desk's answer to an online booking: confirm (payment seen) or reject (with a reason the guest reads). The guest is emailed either way. */

@@ -22,7 +22,7 @@ const tok: Record<string, string> = {};
 const ids: Record<string, string> = {};
 let listingId = 0;
 const day = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
-const staff = (who: string, method: "GET" | "POST", url: string, body: object | undefined, tenant: string) =>
+const staff = (who: string, method: "GET" | "POST" | "PUT", url: string, body: object | undefined, tenant: string) =>
   app.inject({ method, url: `/v1${url}`, payload: body, headers: { authorization: `Bearer ${tok[who]}`, "x-tenant-id": tenant } });
 const pub = (method: "GET" | "POST", url: string, body?: object) => app.inject({ method, url: `/v1/public/stays/${listingId}${url}`, payload: body });
 // A tiny real PNG, the "screenshot".
@@ -55,6 +55,16 @@ beforeAll(async () => {
 afterAll(async () => { await app.close(); });
 
 describe("Booking a stay on the website", () => {
+  it("stays off until the business switches online booking on (owners only)", async () => {
+    expect((await pub("GET", "")).json().data.bookable).toBe(false);
+    expect((await pub("GET", `/options?from=${day(10)}&to=${day(12)}&adults=2`)).statusCode).toBe(404);
+    expect((await pub("POST", "/book", request())).statusCode).toBe(404);
+    expect((await staff("owner", "GET", "/hotel/online-booking", undefined, ids.hotel!)).json().data).toEqual({ on: false, canChange: true });
+    expect((await staff("other", "PUT", "/hotel/online-booking", { on: true }, ids.hotel!)).statusCode).not.toBe(200);
+    expect((await staff("owner", "PUT", "/hotel/online-booking", { on: true }, ids.hotel!)).statusCode).toBe(200);
+    expect((await pub("GET", "")).json().data.bookable).toBe(true);
+  });
+
   it("shows the business, its own Fonepay QR and the free rooms with the calendar price", async () => {
     const info = (await pub("GET", "")).json().data;
     expect(info).toMatchObject({ bookable: true, business: "Lakeside Inn", pay: { qr: "https://sheetal.test/qr.png", name: "Lakeside Inn" } });
