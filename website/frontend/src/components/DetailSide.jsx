@@ -41,13 +41,19 @@ const TITLES = {
   invest: ["Invest in this project", "No payment now. The sponsor sends the agreement and how to pay."],
 };
 
-export function DetailSide({ p, price, unit, open, setOpen, InvestForm }) {
+export function DetailSide({ p, price: listed, unit: per, open, setOpen, InvestForm }) {
   const kind = kindOf(p);
+  // A project with no single price shows its cheapest unit ("from").
+  const unitPrices = (Array.isArray(p.units) ? p.units : []).map((u) => Number(u?.price)).filter((x) => x > 0);
+  const from = !(Number(listed) > 0) && kind === "project" && unitPrices.length ? Math.min(...unitPrices) : 0;
+  const price = from || listed;
+  const unit = from ? "onwards" : per;
   const stay = useStayInfo(kind === "stay" ? p.id : null);
   const agent = p.agent || {};
   const acts = actionsFor(kind, p, !!stay?.bookable);
   const [main, ...rest] = acts;
-  const type = BUSINESS_TYPE[agent.business_type] || (kind === "stay" ? (p.kind === "stay_hotel" ? "Hotel or resort" : "Serviced apartments and stays") : agent.tier ? `${agencyTier(agent.tier)} agency` : "Listing business");
+  const type = BUSINESS_TYPE[agent.business_type] || (kind === "stay" ? (p.kind === "stay_hotel" ? "Hotel or resort" : "Serviced apartments and stays")
+    : kind === "project" ? "Developer" : kind === "invest" ? "Investment sponsor" : agent.tier ? `${agencyTier(agent.tier)} agency` : "Real estate agency");
   const tag = { sale: "For sale", rent: "For rent", stay: p.property_type || "Stay", project: "Project", invest: "Investment" }[kind];
   return (
     <div id="enquire" className="card ds" aria-label="Price and contact">
@@ -94,7 +100,7 @@ function ActionWindow({ open, onClose, p, stay, kind, InvestForm }) {
     <Modal open onClose={onClose}>
       <div className="aw">
         <div className="aw-head">
-          {cover ? <img src={cover} alt="" className="aw-thumb" /> : null}
+          {cover ? <img src={cover} alt="" className="aw-thumb" onError={(e) => { e.currentTarget.style.display = "none"; }} /> : null}
           <div className="aw-head-text"><h3>{title}</h3><span className="small muted aw-prop">{titleOf(p)}</span></div>
         </div>
         <p className="small muted aw-sub">{sub}</p>
