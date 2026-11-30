@@ -69,17 +69,29 @@ export default function AdminApp() {
   const inPanel = (groups) => groups.map((g) => ({ ...g, items: g.items.filter((it) => { const p = it.panel || PANEL_OF(it.to); return p === "both" || p === (web ? "web" : "business"); }) }));
   // A website admin belongs on /web/admin.
   useEffect(() => { if (isStaffLive() && role?.key === "website_admin" && !web) window.location.replace("/web/admin"); }, [role?.key, web]);
+  // The menu as areas (the "Areas" look, 30 Nov 2026): one home per page, nothing folded away under "More".
+  // Pages set once (platform settings, setup center, email, AI, staff) are the Settings area at the bottom of the rail.
   const nav = filterNav(inPanel([
-    { items: [{ to: "/admin", exact: true, icon: "layout-grid", key: "nav.dashboard", perm: "platform.dashboard.read" }, { to: web ? "/admin" : "/admin/analytics", exact: web, icon: "chart-column", key: "nav.traffic", perm: "platform.dashboard.read", panel: "both" }] },
-    // The menu in five short groups; pages set once or used rarely fold under "More" (they open by themselves when visited).
-    { group: "group.businesses", items: [
-      { to: "/admin/tenants", icon: "building-2", key: "nav.tenants", perm: "platform.business.read" },
-      { to: "/admin/moderation", icon: "shield-check", key: "nav.moderation", permAny: ["platform.listing.moderate", "platform.verification.review"], count: pending, countTone: "action" },
-      { to: "/admin/inbox", icon: "messages-square", key: "nav.inbox", perm: "platform.business.read" },
+    { id: "home", label: "Home", icon: "layout-grid", items: [
+      { to: "/admin", exact: true, icon: web ? "chart-column" : "layout-grid", key: web ? "nav.traffic" : "nav.dashboard", perm: "platform.dashboard.read", panel: "both" },
+      ...(web ? [] : [{ to: "/admin/analytics", icon: "chart-column", key: "nav.traffic", perm: "platform.dashboard.read", panel: "both" }]),
+      ...(isStaffLive() ? [
+        { to: "/admin/sales", icon: "receipt", key: "nav.appSales", perm: "platform.revenue.read" },
+        { to: "/admin/revenue", icon: "chart-column", key: "nav.appRevenue", perm: "platform.revenue.read" },
+      ] : []),
+      { to: "/business/mail", icon: "inbox", key: "nav.mailbox", perm: "platform.settings.read+platform.settings.update" },
     ] },
-    { group: "group.money", items: [
+    { id: "biz", label: "Businesses", icon: "building-2", items: [
+      { to: "/admin/tenants", icon: "building-2", key: "nav.tenants", perm: "platform.business.read" },
+      { to: "/admin/inbox", icon: "messages-square", key: "nav.inbox", perm: "platform.business.read", match: ["/admin/leads", "/admin/demand"] },
+      { to: "/admin/channels", icon: "network", key: "nav.channels", perm: "platform.business.read", count: (isStaffLive() ? otaWaiting : otaOf(db).requests.filter((r) => r.status === "requested").length) || undefined, countTone: "action" },
+    ] },
+    { id: "review", label: "Review", icon: "shield-check", items: [
+      { to: "/admin/moderation", icon: "shield-check", key: "nav.moderation", permAny: ["platform.listing.moderate", "platform.verification.review"], count: pending, countTone: "action" },
+    ] },
+    { id: "money", label: "Money", icon: "receipt", items: [
       ...(isStaffLive() ? [{ to: "/admin/pricing", icon: "tag", key: "nav.pricingPacks", perm: "platform.billing.read" }] : []),
-      { to: "/admin/billing", icon: "receipt", key: "nav.billing", perm: "platform.billing.read" },
+      { to: "/admin/billing", icon: "receipt", key: "nav.billing", perm: "platform.billing.read", match: ["/admin/earnings"] },
       ...(isStaffLive() ? [
         { to: "/admin/billing-apps", icon: "landmark", key: "nav.appBilling", perm: "platform.billing.read" },
         { to: "/admin/coupons", icon: "ticket", key: "nav.coupons", perm: "platform.billing.read" },
@@ -87,29 +99,26 @@ export default function AdminApp() {
       ] : []),
       { to: "/admin/promote", icon: "trending-up", key: "nav.promote", perm: "platform.billing.read" },
     ] },
-    { group: "group.website", items: [
-      { to: "/admin/content", icon: "newspaper", key: "nav.content", perm: "platform.content.update" },
+    { id: "site", label: "Website", icon: "newspaper", items: [
+      { to: "/admin/content", icon: "newspaper", key: "nav.content", perm: "platform.content.update", match: ["/admin/careers", "/admin/social"] },
       { to: "/admin/catalog", icon: "list-checks", key: "nav.catalog", perm: "platform.content.update" },
+      ...(isStaffLive() ? [{ to: "/admin/legal", icon: "file-text", key: "nav.legal", perm: "platform.settings.read" }] : []),
     ] },
-    { group: "group.system", items: [
-      { to: "/admin/integrations", icon: "plug", key: "nav.setup", perm: "platform.settings.read+platform.settings.update" },
-      { to: "/admin/email", icon: "mail", key: "nav.email", perm: "platform.settings.read+platform.settings.update" },
-      { to: "/admin/staff", icon: "user-round-cog", key: "nav.staff", perm: "platform.staff.read" },
-      { to: "/admin/settings", icon: "settings", key: "nav.settings", perm: "platform.settings.read+platform.settings.update" },
-    ] },
-    { group: "group.more", fold: true, items: [
-      ...(isStaffLive() ? [
-        { to: "/admin/sales", icon: "receipt", key: "nav.appSales", perm: "platform.revenue.read" },
-        { to: "/admin/revenue", icon: "chart-column", key: "nav.appRevenue", perm: "platform.revenue.read" },
-        { to: "/admin/legal", icon: "file-text", key: "nav.legal", perm: "platform.settings.read" },
-      ] : []),
-      { to: "/business/mail", icon: "inbox", key: "nav.mailbox", perm: "platform.settings.read+platform.settings.update" },
-      { to: "/admin/channels", icon: "network", key: "nav.channels", perm: "platform.business.read", count: (isStaffLive() ? otaWaiting : otaOf(db).requests.filter((r) => r.status === "requested").length) || undefined, countTone: "action" },
-      { to: "/admin/ai", icon: "sparkles", key: "nav.aiAdmin", perm: "platform.settings.read+platform.settings.update" },
+    { id: "health", label: "Health", icon: "radar", items: [
       { to: "/admin/status", icon: "radar", key: "nav.status", perm: "platform.settings.read+platform.settings.update" },
       { to: "/admin/audit", icon: "scroll-text", key: "nav.audit", perm: "platform.audit.read" },
     ] },
   ]), role);
+  const setGroups = filterNav(inPanel([
+    { group: "Platform", items: [
+      { to: "/admin/settings", icon: "settings", key: "nav.settings", label: t("nav.settings"), perm: "platform.settings.read+platform.settings.update" },
+      { to: "/admin/integrations", icon: "plug", key: "nav.setup", label: t("nav.setup"), perm: "platform.settings.read+platform.settings.update" },
+      { to: "/admin/email", icon: "mail", key: "nav.email", label: t("nav.email"), perm: "platform.settings.read+platform.settings.update" },
+      { to: "/admin/ai", icon: "sparkles", key: "nav.aiAdmin", label: t("nav.aiAdmin"), perm: "platform.settings.read+platform.settings.update", match: ["/admin/voice", "/admin/messages"] },
+    ] },
+    { group: "Team", items: [{ to: "/admin/staff", icon: "user-round-cog", key: "nav.staff", label: t("nav.staff"), perm: "platform.staff.read" }] },
+  ]), role);
+  const settingsArea = setGroups.length ? { to: setGroups[0].items[0].to, groups: setGroups } : null;
 
 
   const inboxHub = (start) => <Hub key={"inbox-" + (start || "")} start={start} title={t("nav.inbox")} sub={t("hub.inboxSub")} tabs={[
@@ -144,11 +153,12 @@ export default function AdminApp() {
   const serverNotifs = useServerNotifs(adminApi, "/admin/notifications", isStaffLive());
   const notifs = isStaffLive() ? serverNotifs : sampleNotifs;
   return (
-    <Shell sub={web ? "Website admin" : "Business admin"} nav={nav} preview={isStaffLive() ? PREVIEW : []} notifications={notifs.list.slice(0, 6).map((n) => ({ ...n, onOpen: () => notifs.read(n.id) }))} notifTo="/admin/notifications" onReadAll={notifs.readAll}
+    <Shell sub={web ? "Website admin" : "Business admin"} nav={nav} settings={settingsArea} mark="S" preview={isStaffLive() ? PREVIEW : []} notifications={notifs.list.slice(0, 6).map((n) => ({ ...n, onOpen: () => notifs.read(n.id) }))} notifTo="/admin/notifications" onReadAll={notifs.readAll}
       quickCreate={web ? [{ icon: "newspaper", label: t("content.newPost"), to: "/admin/content" }]
         : [{ icon: "building-2", label: t("tenants.add"), to: "/admin/tenants" }, { icon: "layers", label: t("nav.pricingPacks"), to: "/admin/pricing" }, { icon: "user-plus", label: t("team.invite"), to: "/admin/staff" }]}
       records={db.tenants.map((x) => ({ icon: "building-2", label: x.name, sub: `${x.city} · ${x.owner}`, to: `/admin/tenants/${x.id}` }))}
-      topLeft={<div className="pf-top-title"><b>{web ? "Website admin" : "Business admin"}</b><span className="small muted">{db.platformSettings.mainDomain}{web ? "/web/admin" : "/business/admin"}</span></div>}
+      // The panel name sits at the foot of the page column (the top bar keeps search and the person).
+      brandSlot={<div className="sh-panel-id"><span className="sh-mark" aria-hidden="true">S</span><span><b>{web ? "Website admin" : "Business admin"}</b><small>{db.platformSettings.mainDomain}{web ? "/web/admin" : "/business/admin"}</small></span></div>}
       sideFooter={config.demo && <div className="pf-side-foot"><span className="small muted">{t("preview.signedInAs")}</span>
         <Select value={role.id} onChange={(v) => update((d) => { d.session.platformRoleId = v; })} options={db.platformRoles.map((r) => ({ id: r.id, label: roleName(r, t) }))} aria-label={t("preview.role")} />
         <span className="tiny muted">{t("preview.roleHint")}</span></div>}

@@ -7,7 +7,6 @@
 // built yet (shown as previews). Each route keeps its permission guard.
 
 import { inkFor, btnInkFor } from "@sheetal/shared/core/contrast";
-import { SetupChip } from "./Setup";
 import React from "react";
 import { PANEL_THEMES, THEMES } from "@sheetal/shared/core/theme";
 import { BranchPicker } from "@sheetal/shared/layout/BranchPicker";
@@ -208,48 +207,66 @@ function Workspace() {
   const ck = checkupsOf(db, tenant.id);
   const toCheck = todaysList(db.listings.filter((l) => l.tenantId === tenant.id), ck.settings, ck.log, TODAY.slice(0, 10)).length;
 
-  // The apps on the kernel (Expenses, Reviews, Rentals) get their entry from their manifest (@sheetal/config/menu); the rest stay written here until Phase 2.
+  // The menu is a set of areas (the "Areas" look, 30 Nov 2026): one home per feature. Daily work is in an area, things set once are in
+  // Settings (the rail's bottom button), things about the person are in the profile menu. Every item keeps its permission check.
+  // The apps on the kernel (Expenses, Reviews, Rentals) get their entry from their manifest (@sheetal/config/menu).
+  const stayOnly = types.every((x) => x === "hotel" || x === "host");
+  const workLabel = types.length > 1 && !stayOnly ? "Operations" : { hotel: "Front office", host: "Stays", developer: "Projects", agency: "Rentals", sponsor: "Investments" }[T] || "Operations";
+  const workIcon = stayOnly ? "bed-double" : { developer: "building-2", agency: "key-round", sponsor: "hand-coins" }[T] || "briefcase";
   const nav = byApps(onApps, ent, withoutPaid(free, filterNav(fromManifests([
-    { items: [{ to: "/business", exact: true, icon: "layout-grid", key: "nav.overview", perm: "workspace.overview.read" }, { to: "/business/analytics", icon: "chart-column", key: "nav.analytics", perm: "workspace.overview.read" }] },
+    { id: "home", label: "Home", icon: "layout-grid", items: [
+      { to: "/business", exact: true, icon: "layout-grid", key: "nav.overview", perm: "workspace.overview.read" },
+      { to: "/business/analytics", icon: "chart-column", key: "nav.analytics", label: "Reports", perm: "workspace.overview.read" },
+      { to: "/business/approvals", icon: "shield-check", key: "nav.approvals", label: "Approvals" },
+      { to: "/business/start", icon: "list-checks", key: "nav.start", label: "Setup guide" },
+    ] },
     // Listings first (what every business does), then the people who answer them, then day-to-day operations.
-    { group: "group.listings", items: [
+    { id: "sales", label: "Sales", icon: "house", items: [
       { to: "/business/listings", icon: "house", key: "nav.listings", permAny: ["listings.listing.read+listings.listing.create+listings.listing.update+listings.listing.delete+listings.listing.publish", "projects.project.read+projects.project.create+projects.project.update+projects.project.delete", "investments.offering.read+investments.offering.create+investments.offering.update+investments.offering.delete", "hotel.calendar.update", "workspace.overview.read"], count: drafts },
       { to: "/business/checkups", icon: "list-checks", key: "nav.checkups", permAny: ["listings.listing.read+listings.listing.create+listings.listing.update+listings.listing.delete+listings.listing.publish", "projects.project.read+projects.project.create+projects.project.update+projects.project.delete", "investments.offering.read+investments.offering.create+investments.offering.update+investments.offering.delete", "hotel.calendar.update"], count: toCheck || undefined, countTone: "action" },
       { to: "/business/promote", icon: "rocket", key: "nav.promote", permAny: ["listings.listing.read+listings.listing.create+listings.listing.update+listings.listing.delete+listings.listing.publish", "projects.project.read+projects.project.create+projects.project.update+projects.project.delete", "investments.offering.read+investments.offering.create+investments.offering.update+investments.offering.delete", "hotel.calendar.update", "workspace.billing.manage"] },
       manifestNavItem("/business/reviews"),
     ] },
-    { group: "group.leads", items: [
-      { to: "/business/inbox", icon: "messages-square", key: "nav.inbox", permAny: ["crm.message.reply", "crm.lead.read"] },
-      { to: "/business/mail", icon: "mail", key: "nav.mail" },
+    { id: "cust", label: stayOnly ? "Guests" : "Customers", icon: "messages-square", items: [
+      { to: "/business/inbox", icon: "messages-square", key: "nav.inbox", permAny: ["crm.message.reply", "crm.lead.read"], count: newLeads || undefined, countTone: "action" },
+      { to: "/business/mail", icon: "mail", key: "nav.mail", count: newMail || undefined, countTone: "action" },
       { to: "/business/forms", icon: "file-text", key: "nav.forms", permAny: ["crm.message.reply", "crm.lead.read", "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete"] },
       { to: "/business/agreements", paid: true, icon: "file-pen-line", key: "nav.agreements", permAny: ["agreements.agreement.read+agreements.agreement.create+agreements.agreement.update+agreements.agreement.delete"], count: undefined, countTone: "action" },
     ] },
     // Starter (free) gets its type's core tools within its limits; point of sale and stock are paid.
-    { group: "group.operate", items: [
+    { id: "work", label: workLabel, icon: workIcon, items: [
+      { to: "/business/frontdesk", paid: true, icon: "concierge-bell", key: "nav.frontdesk", label: "Front desk", permAny: ["pos.frontdesk.use", "hotel.booking.update"], types: ["hotel", "host"] },
       { to: "/business/bookings", icon: "clipboard-list", key: "nav.bookings", perm: "hotel.booking.read", types: ["hotel", "host"] },
       { to: "/business/calendar", icon: "calendar-days", key: "nav.calendar", perm: "hotel.calendar.read", types: ["hotel", "host"] },
-      { to: "/business/pos", paid: true, icon: "store", key: "nav.pos", permAny: ["pos.frontdesk.use", "pos.restaurant.use", "pos.extra.create"], types: ["hotel", "host"] },
+      { to: "/business/till", paid: true, icon: "store", key: "nav.pos", label: "Restaurant and till", permAny: ["pos.restaurant.use", "pos.extra.create"], types: ["hotel", "host"], match: ["/business/pos"] },
       { to: "/business/stock", paid: true, icon: "package", key: "nav.stock", permAny: ["pos.restaurant.use", "pos.extra.create", "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete"], types: ["hotel", "host"] },
       manifestNavItem("/business/rentals"),
       { to: "/business/projects", icon: "building-2", key: "nav.projects", permAny: ["projects.project.read+projects.project.create+projects.project.update+projects.project.delete", "projects.progress.create"], types: ["developer"] },
       { to: "/business/collections", icon: "hand-coins", key: "nav.collections", perm: "collections.payment.read+collections.payment.create", types: ["developer", "agency"] },
       { to: "/business/investors", icon: "users", key: "nav.investors", perm: "investments.investor.read", types: ["sponsor"] },
     ] },
-    { group: "group.money", items: [
+    { id: "money", label: "Money", icon: "receipt", items: [
       { to: "/business/invoices", icon: "receipt", key: "nav.invoices", perm: "invoicing.invoice.read" },
+      manifestNavItem("/business/expenses", { paid: true }),
       { to: "/business/accounting", icon: "calculator", key: "nav.accounting", perm: "invoicing.ledger.read" },
       { to: "/business/payouts", icon: "wallet", key: "nav.payouts", perm: "invoicing.payout.read" },
-      manifestNavItem("/business/expenses", { paid: true }),
     ] },
-    { group: "group.admin", items: [
-      { to: "/business/plans", icon: "layers", key: "nav.plans", perm: "workspace.billing.manage" },
-      ...(onApps ? [{ to: "/business/marketplace", icon: "shopping-bag", key: "nav.marketplace", perm: "workspace.billing.manage", match: ["/business/marketplace"] }] : []),
-      { to: "/business/team", icon: "users", key: "nav.team" },
+    { id: "people", label: "People", icon: "users", items: [
+      { to: "/business/team", icon: "users", key: "nav.team", match: ["/business/roles"] },
+      { to: "/business/people", icon: "calendar-check", key: "nav.attendance", label: "Attendance and leave" },
       { to: "/business/jobs", icon: "briefcase", key: "nav.jobs", perm: "workspace.team.invite" },
-      { to: can(role, "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete") ? "/business/settings" : "/business/billing", icon: "settings", key: "nav.settings", permAny: ["workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete", "workspace.billing.manage"], match: ["/business/settings", "/business/billing", "/business/domains", "/business/developers", "/business/data", "/business/branches", "/business/channels", "/business/ai-accounts"] },
-      { to: "/business/help", icon: "life-buoy", key: "nav.help" },
     ] },
   ]), role, types)));
+  // Settings (things set once): the sections fill the page column. Plans and the app store live here too (one home each).
+  const SETTINGS_ALL = "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete";
+  const setGroups = settingsSections(role, t).map((g) => ({ group: g.group, items: g.items.map((i) => ({ to: i.to, label: i.label, icon: i.icon, match: i.id === "billing" ? ["/business/plans", "/business/billing"] : undefined })) }));
+  if (onApps && can(role, "workspace.billing.manage")) {
+    const money = setGroups.find((g) => g.items.some((i) => i.to === "/business/billing"));
+    if (money) money.items.splice(1, 0, { to: "/business/marketplace", label: t("nav.marketplace"), icon: "shopping-bag" });
+  }
+  const settingsArea = setGroups.some((g) => g.items.length)
+    ? { to: can(role, SETTINGS_ALL) ? "/business/settings" : "/business/billing", groups: setGroups.filter((g) => g.items.length), match: ["/business/settings", "/business/billing", "/business/plans", "/business/marketplace", "/business/domains", "/business/developers", "/business/data", "/business/branches", "/business/channels", "/business/ai-accounts"] }
+    : null;
 
   const guard = (ok, el) => (ok ? el : <NoAccess />);
   const paid = (ok, el) => (free ? <UpgradeNeeded /> : guard(ok, el));
@@ -276,24 +293,20 @@ function Workspace() {
 
   return (
     <Shell sub={t("brand.business")} nav={nav}
-      // Phone bottom tabs: home, leads, then bookings for stays businesses or listings for the rest (only the ones this person's menu has).
-      tabs={[
-        { to: "/business", exact: true, icon: "layout-grid", label: "tab.home" },
-        { to: "/business/inbox", icon: "messages-square", label: "tab.leads", count: newLeads },
-        stays ? { to: "/business/bookings", icon: "clipboard-list", label: "tab.bookings" } : { to: "/business/listings", icon: "house", label: "tab.listings" },
-      ]}
-      themes={hasColours ? PANEL_THEMES : THEMES} brandSlot={wsSwitcher} switcher={null} preview={PREVIEW} notifications={notifications} notifTo="/business/notifications" onReadAll={notifs.readAll}
+      // Areas look: Settings sits at the bottom of the rail; the rail mark is the business's initials.
+      settings={settingsArea} mark={(tenant.name || "S").split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase()}
+      themes={hasColours ? PANEL_THEMES : THEMES} brandSlot={wsSwitcher} preview={PREVIEW} notifications={notifications} notifTo="/business/notifications" onReadAll={notifs.readAll}
       quickCreate={[
-        any("listings.listing.read+listings.listing.create+listings.listing.update+listings.listing.delete+listings.listing.publish", "projects.project.read+projects.project.create+projects.project.update+projects.project.delete", "investments.offering.read+investments.offering.create+investments.offering.update+investments.offering.delete", "hotel.calendar.update") && { icon: "house-plus", label: t("listings.new"), to: "/business/listings/new" },
-        stays && can(role, "hotel.booking.create") && { icon: "calendar-plus", label: t("bk.manual"), to: "/business/bookings" },
-        !free && { icon: "file-pen-line", label: t("ag.new"), to: "/business/agreements" },
-        any("crm.message.reply", "crm.lead.read", "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete") && { icon: "file-plus", label: "New online form", to: "/business/forms" },
-        any("listings.listing.read+listings.listing.create+listings.listing.update+listings.listing.delete+listings.listing.publish", "projects.project.read+projects.project.create+projects.project.update+projects.project.delete", "investments.offering.read+investments.offering.create+investments.offering.update+investments.offering.delete", "hotel.calendar.update", "workspace.billing.manage") && { icon: "rocket", label: "Boost a listing", to: "/business/promote" },
-        types.includes("agency") && !free && { icon: "key-round", label: "Rentals: rent bills", to: "/business/rentals/rent" },
-        !free && can(role, "invoicing.invoice.read+invoicing.invoice.create") && { icon: "receipt", label: t("binv.new"), to: "/business/invoices" },
-        can(role, "workspace.team.read+workspace.team.invite+workspace.team.update+workspace.team.remove") && { icon: "user-plus", label: t("team.invite"), to: "/business/team" },
-        can(role, "workspace.team.invite") && { icon: "briefcase", label: "Post a job", to: "/business/jobs" },
-        { icon: "calendar-days", label: t("hr.apply"), to: "/business/people" },
+        any("listings.listing.read+listings.listing.create+listings.listing.update+listings.listing.delete+listings.listing.publish", "projects.project.read+projects.project.create+projects.project.update+projects.project.delete", "investments.offering.read+investments.offering.create+investments.offering.update+investments.offering.delete", "hotel.calendar.update") && { icon: "house-plus", label: t("listings.new"), to: "/business/listings/new", area: "sales" },
+        stays && can(role, "hotel.booking.create") && { icon: "calendar-plus", label: t("bk.manual"), to: "/business/bookings", area: "work" },
+        !free && { icon: "file-pen-line", label: t("ag.new"), to: "/business/agreements", area: "cust" },
+        any("crm.message.reply", "crm.lead.read", "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete") && { icon: "file-plus", label: "New online form", to: "/business/forms", area: "cust" },
+        any("listings.listing.read+listings.listing.create+listings.listing.update+listings.listing.delete+listings.listing.publish", "projects.project.read+projects.project.create+projects.project.update+projects.project.delete", "investments.offering.read+investments.offering.create+investments.offering.update+investments.offering.delete", "hotel.calendar.update", "workspace.billing.manage") && { icon: "rocket", label: "Boost a listing", to: "/business/promote", area: "sales" },
+        types.includes("agency") && !free && { icon: "key-round", label: "Rentals: rent bills", to: "/business/rentals/rent", area: "work" },
+        !free && can(role, "invoicing.invoice.read+invoicing.invoice.create") && { icon: "receipt", label: t("binv.new"), to: "/business/invoices", area: "money" },
+        can(role, "workspace.team.read+workspace.team.invite+workspace.team.update+workspace.team.remove") && { icon: "user-plus", label: t("team.invite"), to: "/business/team", area: "people" },
+        can(role, "workspace.team.invite") && { icon: "briefcase", label: "Post a job", to: "/business/jobs", area: "people" },
+        { icon: "calendar-days", label: t("hr.apply"), to: "/business/people", area: "people" },
       ].filter(Boolean)}
       records={[
         ...settingsSections(role, t).flatMap((g) => g.items.map((i) => ({ kind: "setting", icon: i.icon, label: i.label, sub: `Settings · ${g.group}`, keywords: i.keywords, to: i.to }))),
@@ -307,20 +320,14 @@ function Workspace() {
         <div className="pf-imp"><Icon name="eye" size={16} /><span>{t("ws.impersonating", { name: tenant.name })}</span>
           <Button size="sm" variant="light" onClick={() => { update((d) => { d.session.impersonating = null; d.session.tenantId = d.session.memberships[0]; }); navigate(`/admin/tenants/${tenant.id}`); }}>{t("ws.backToAdmin")}</Button></div>
       )}</>}
-      topTools={<>
-        {any("crm.message.reply", "crm.lead.read") && <Link to="/business/inbox" className="btn btn-ghost btn-icon pf-top-tool" title="Leads (Inbox)" aria-label={`Leads${newLeads ? `, ${newLeads} unread` : ""}`}><Icon name="messages-square" size={18} />{newLeads > 0 && <b className="pf-top-count">{newLeads > 99 ? "99+" : newLeads}</b>}</Link>}
-        <Link to="/business/mail" className="btn btn-ghost btn-icon pf-top-tool" title="Email" aria-label={`Email${newMail ? `, ${newMail} unread` : ""}`}><Icon name="mail" size={18} />{newMail > 0 && <b className="pf-top-count">{newMail > 99 ? "99+" : newMail}</b>}</Link>
-      </>}
-      topLeft={<div className="pf-top-title"><b>{tenant.name}</b><span className="small muted">{t(`type.${T}`)} · {tenant.city}</span></div>}
       topExtra={<BranchPicker branch={branch} allowed={allowed} canAll={canAll} allLabel={t("br.all")} label={t("br.filter")}
         footer={can(role, "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete") ? <MenuLink to="/business/branches" icon={openBranches.length > 1 ? "settings" : "plus"}>{openBranches.length > 1 ? "Manage branches" : "Add a branch"}</MenuLink> : null}
         onPick={(v) => update((d) => { d.session.branchOf = { ...(d.session.branchOf || {}), [tenant.id]: v }; })} />}
-      sideFooter={<><SetupChip tenant={tenant} />{can(role, "workspace.billing.manage") && <Link to="/business/billing" className="pf-plan-chip"><Icon name="layers" size={15} /><span>{t("mkt.chip")}</span><Icon name="chevron-right" size={14} /></Link>}{canPreview && <div className="pf-side-foot"><span className="small muted">{t("preview.viewAs")}</span>
+      sideFooter={<>{canPreview && <div className="pf-side-foot"><span className="small muted">{t("preview.viewAs")}</span>
         <Select value={role.id} onChange={(v) => update((d) => { d.session.previewRoleId = v; })} options={roles.map((r) => ({ id: r.id, label: roleName(r, t) }))} aria-label={t("preview.role")} />
         <span className="tiny muted">{t("preview.viewAsHint")}</span></div>}</>}
       userMenu={<>
         <MenuLink to="/business/me" icon="user">My profile</MenuLink>
-        <MenuLink to="/business/approvals" icon="shield-check">Approvals</MenuLink>
         <MenuLink to="/business/notifications" icon="bell">Notifications{notifs.unread ? ` (${notifs.unread})` : ""}</MenuLink>
         <MenuSep />
         <MenuLink to={`/site/${tenant.id}`} icon="globe">{t("menu.mySite")}</MenuLink>
@@ -358,6 +365,8 @@ function Workspace() {
         { path: "/business/marketplace", render: () => guard(can(role, "workspace.billing.manage"), <Marketplace key={tenant.id} tenant={tenant} openApp={new URLSearchParams(window.location.search).get("app")} />) },
         { path: "/business/marketplace/cart", render: () => guard(can(role, "workspace.billing.manage"), <CartPage key={tenant.id} tenant={tenant} />) },
         { path: "/business/data", render: () => guard(can(role, "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete"), <SettingsShell role={role}><BusinessData tenant={tenant} /></SettingsShell>) },
+        { path: "/business/frontdesk", render: () => paid(any("pos.frontdesk.use", "hotel.booking.update"), <LiveFrontDesk key={tenant.id} tenant={tenant} role={role} />) },
+        { path: "/business/till", render: () => paid(any("pos.restaurant.use", "pos.extra.create", "pos.shift.close"), <LivePOS key={tenant.id} tenant={tenant} role={role} />) },
         { path: "/business/pos", render: () => paid(any("pos.frontdesk.use", "pos.restaurant.use", "pos.extra.create", "pos.shift.close"), (<LivePOSHub key={tenant.id} tenant={tenant} role={role} />)) },
         { path: "/business/bookings", render: () => guard(can(role, "hotel.booking.read"), (<LiveBookings key={tenant.id} tenant={tenant} role={role} />)) },
         { path: "/business/inbox", render: () => guard(any("crm.message.reply", "crm.lead.read"), <Inbox key={tenant.id} tenant={tenant} />) },

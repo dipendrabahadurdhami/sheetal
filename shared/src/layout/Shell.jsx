@@ -1,8 +1,11 @@
-// The frame of both panels: sidebar, top bar, branch and business switchers, quick actions, bell and profile menu.
+// The frame of both panels ("Areas" look, chosen by the owner 30 Nov 2026): a slate area rail, a page column that can be
+// full, icons-only or hidden, a top bar with search, and on phones a bottom tab bar with sliding page tabs.
 // Where it fits: BusinessApp and AdminApp render every page inside it.
-// How it works: each app passes its menu and slots; pages listed in `preview` get a "Preview" tag and a note.
-// On phones (the app look): with `tabs`, a bottom bar holds up to three main pages, a big + (the New list as a sheet) and Menu (the side
-// menu); the top bar keeps only the name, search, alerts and profile, and language, theme and branch move into the side menu.
+// How it works: each menu group in `nav` is one area ({ id, label, icon, items }); the area that holds the open page is lit.
+// `settings` ({ to, groups: [{ group, items: [{ to, label, icon }] }], match }) is the Settings area at the bottom of the rail; its
+// sections fill the page column. Quick-create items may carry `area` so the column's New menu shows only that area's actions.
+// Rules: one home per feature (docs/architecture/erp-redesign/02-design-system.md); motion only where it explains a change;
+// the column size is remembered per panel (localStorage, try/catch); Ctrl B cycles it.
 
 import React, { useEffect, useState } from "react";
 import { Icon } from "../core/icons";
@@ -10,168 +13,181 @@ import { Link, useRouter } from "../core/router";
 import { LANGS, useLang, useT } from "../core/i18n";
 import { useStore } from "../core/store";
 import { Avatar, Menu } from "../core/ui";
-import { config } from "../core/config";
 import { CommandPalette, openPalette } from "./CommandPalette";
 import { PANEL_THEMES } from "../core/theme";
+import "../styles/shell.css";
 
-export function Shell({ sub, nav, tabs = [], switcher, sideFooter, topLeft, topExtra, topTools, preview = [], userMenu, banner, notifications = [], notifTo, onReadAll, brandSlot, style, quickCreate = [], records = [], themes = PANEL_THEMES, children }) {
+const SIDES = ["full", "mini", "hidden"];
+const SIDE_LABEL = { full: "Make menu smaller", mini: "Hide menu", hidden: "Show menu" };
+
+function useWidth() {
+  const [w, setW] = useState(() => (typeof window === "undefined" ? 1400 : window.innerWidth));
+  useEffect(() => {
+    let tm;
+    const on = () => { clearTimeout(tm); tm = setTimeout(() => setW(window.innerWidth), 80); };
+    window.addEventListener("resize", on);
+    return () => { window.removeEventListener("resize", on); clearTimeout(tm); };
+  }, []);
+  return w;
+}
+
+export function Shell({ sub, nav, settings, mark, sideFooter, topExtra, topTools, preview = [], userMenu, banner, notifications = [], notifTo, onReadAll, brandSlot, style, quickCreate = [], records = [], themes = PANEL_THEMES, children }) {
   const { path } = useRouter();
   const t = useT();
   const lang = useLang();
   const { db, update } = useStore();
-  const [open, setOpen] = useState(false);
-  const [sheet, setSheet] = useState(false);
-  useEffect(() => { setOpen(false); setSheet(false); }, [path]);
+  const width = useWidth();
+  const phone = width < 900;
+  const sideKey = `sheetal_side_${sub || "panel"}`;
+  const [sideChoice, setSideChoice] = useState(() => { try { const v = localStorage.getItem(sideKey); return SIDES.includes(v) ? v : null; } catch { return null; } });
+  const side = sideChoice || (width < 1200 ? "mini" : "full");
+  const setSide = (v) => { setSideChoice(v); try { localStorage.setItem(sideKey, v); } catch { /* storage off */ } };
+  const cycleSide = () => setSide(SIDES[(SIDES.indexOf(side) + 1) % SIDES.length]);
+  const [sheet, setSheet] = useState(null); // "areas" | "more" | null (phone sheets)
+  useEffect(() => { setSheet(null); }, [path]);
   useEffect(() => {
-    if (!open && !sheet) return;
-    const k = (e) => { if (e.key === "Escape") { setOpen(false); setSheet(false); } };
+    const k = (e) => {
+      if (e.key === "Escape") setSheet(null);
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b" && !phone) { e.preventDefault(); cycleSide(); }
+    };
     document.addEventListener("keydown", k);
     return () => document.removeEventListener("keydown", k);
-  }, [open, sheet]);
-  const under = (to) => path === to || path.startsWith(to + "/");
-  // Pages not on the server yet (sample data only): tagged in the menu, with a note on the page.
-  const isPreview = (to) => preview.some((p) => to === p || to.startsWith(p + "/"));
-  const previewHere = preview.some(under);
-  const isOn = (it) => (it.exact ? path === it.to : under(it.to) || (it.match || []).some(under));
-  const theme = db.session.theme;
-  // Bottom tabs: only pages this person's menu has (role, plan and type already applied), at most three.
-  const navItems = nav.flatMap((g) => g.items);
-  const tabList = tabs.filter((tb) => navItems.some((it) => it.to === tb.to)).slice(0, 3);
-  const hasTabs = tabList.length > 0;
-  const tabOn = (tb) => (tb.exact ? path === tb.to : under(tb.to));
-  const curLang = LANGS.find((l) => l.id === lang) || LANGS[0];
-  const nextLang = LANGS[(LANGS.indexOf(curLang) + 1) % LANGS.length];
-  const curTheme = themes.find((x) => x.id === theme) || themes[0];
-  const nextTheme = themes[(themes.indexOf(curTheme) + 1) % themes.length];
-  const langBtn = (cls = "") => <button type="button" className={`btn btn-ghost pf-lang-one ${cls}`} title={`${curLang.label}. Switch to ${nextLang.label}`} aria-label={`${t("a11y.language")}: ${curLang.label}. Switch to ${nextLang.label}`}
-    onClick={() => update((d) => { d.session.lang = nextLang.id; })}>{cls ? <><Icon name="languages" size={17} /><span>{curLang.label}</span></> : curLang.short}</button>;
-  const themeBtn = (cls = "") => <button type="button" className={`btn btn-ghost ${cls || "btn-icon pf-theme-btn"}`} aria-label={`${t(`theme.${curTheme.id}`)}. Switch to ${t(`theme.${nextTheme.id}`)}`} title={`${t(`theme.${curTheme.id}`)} · click for ${t(`theme.${nextTheme.id}`)}`}
-    onClick={() => update((d) => { d.session.theme = nextTheme.id; })}><Icon name={curTheme.icon} size={cls ? 17 : 18} />{cls && <span>{t(`theme.${curTheme.id}`)}</span>}</button>;
-  const foldKey = `sheetal_nav_fold_${sub || "panel"}`;
-  const [foldOpen, setFoldOpen] = useState(() => { try { return JSON.parse(localStorage.getItem(foldKey) || "{}"); } catch { return {}; } });
-  const toggleFold = (group, folded) => setFoldOpen((o) => {
-    const n = { ...o, [group]: folded };
-    try { localStorage.setItem(foldKey, JSON.stringify(n)); } catch { /* storage off */ }
-    return n;
   });
 
-  return (
-    <div className={`pf-shell ${hasTabs ? "pf-has-tabs" : ""}`} style={style}>
-      <aside className={`pf-side ${open ? "open" : ""}`} aria-label={t("a11y.mainNav")}>
-        {/* Logo and workspace switcher stay in view while the menu below scrolls. */}
-        <div className="pf-side-top">
-          {brandSlot || <Link to="/" className="brand pf-brand"><img src={config.logo} alt="" /><span className="brand-word"><b>SHEETAL</b><span>{sub}</span></span></Link>}
-          {switcher}
-        </div>
-        <nav className="pf-nav">
-          {nav.map((g, i) => {
-            // A group marked `fold` (rarely used pages) is one button that opens it; it opens by itself on one of its pages and
-            // remembers being opened. Waiting counts inside show on the button.
-            const folded = g.fold && !foldOpen[g.group] && !g.items.some(isOn);
-            const waiting = g.fold ? g.items.reduce((a, it) => a + (Number(it.count) || 0), 0) : 0;
-            return (
-            <React.Fragment key={i}>
-              {g.fold ? (
-                <button type="button" className="pf-nav-fold" aria-expanded={!folded} onClick={() => toggleFold(g.group, folded)}>
-                  <Icon name="ellipsis" size={17} /><span>{t(g.group)}</span>
-                  {folded && waiting ? <span className="pf-count action">{waiting}</span> : null}
-                  <Icon name={folded ? "chevron-down" : "chevron-up"} size={15} />
-                </button>
-              ) : g.group && <span className="pf-nav-group">{t(g.group)}</span>}
-              {!folded && g.items.map((it) => (
-                <Link key={it.to} to={it.to} className={isOn(it) ? "on" : undefined} aria-current={isOn(it) ? "page" : undefined}>
-                  <Icon name={it.icon} size={17} /><span>{t(it.key)}</span>
-                  {it.count ? <span className={`pf-count ${it.countTone || ""}`}>{it.count}</span> : null}
-                  {isPreview(it.to) && <span className="pf-preview-tag" title="Shows how it will work. Nothing here is saved or sent yet.">Coming soon</span>}
-                </Link>
-              ))}
-            </React.Fragment>
-            );
-          })}
-        </nav>
-        {sideFooter}
-        {/* Phones with the bottom tabs: the top bar's branch, language and theme live here. */}
-        {hasTabs && <div className="pf-side-phone">
-          <span className="pf-nav-group">{t("tab.settings")}</span>
-          {topExtra}
-          <div className="pf-side-phone-row">{langBtn("pf-side-pill")}{themeBtn("pf-side-pill")}</div>
-        </div>}
-      </aside>
-      {open && <div className="pf-scrim pf-scrim-nav" onClick={() => setOpen(false)} />}
+  const under = (to) => path === to || path.startsWith(to + "/");
+  const isOn = (it) => (it.exact ? path === it.to : under(it.to) || (it.match || []).some(under));
+  const previewHere = preview.some(under);
+  const areas = nav.filter((g) => g.items.length).map((g, i) => ({
+    id: g.id || `a${i}`, label: g.label || (g.group ? t(g.group) : t("tab.home")), icon: g.icon || g.items[0].icon, items: g.items,
+    badge: g.items.reduce((s, it) => s + (it.countTone === "action" ? Number(it.count) || 0 : 0), 0),
+  }));
+  const setItems = settings ? settings.groups.flatMap((g) => g.items) : [];
+  const inSettings = !!settings && (setItems.some(isOn) || (settings.match || []).some(under) || under(settings.to));
+  const areaNow = inSettings ? null : areas.find((a) => a.items.some(isOn)) || null;
+  const [lastArea, setLastArea] = useState(areaNow?.id);
+  useEffect(() => { if (areaNow) setLastArea(areaNow.id); }, [areaNow?.id]);
+  const area = areaNow || (inSettings ? null : areas.find((a) => a.id === lastArea) || areas[0]);
+  const areaId = inSettings ? "settings" : area?.id;
+  const areaLabel = inSettings ? t("nav.settings") : area?.label;
+  const news = areaId === "home" ? quickCreate : quickCreate.filter((q) => !q.area || q.area === areaId);
 
-      <div className="pf-body">
-        {banner}
-        <header className="pf-top">
-          <button className="btn btn-ghost btn-icon pf-burger" onClick={() => setOpen(true)} aria-label={t("a11y.openMenu")}><Icon name="menu" size={18} /></button>
-          {topLeft}
-          {topExtra}
-          {hasTabs && <button type="button" className="btn btn-ghost btn-icon pf-jump-icon" onClick={openPalette} aria-label={t("cmd.jump")}><Icon name="search" size={19} /></button>}
-          <button className="pf-jump" onClick={openPalette}><Icon name="search" size={15} /><span>{t("cmd.jump")}</span><kbd>Ctrl K</kbd></button>
-          <div className="pf-top-right">
-            {quickCreate.length > 0 && <Menu trigger={({ toggle }) => <button className="btn btn-primary btn-sm pf-new" onClick={toggle}><Icon name="plus" size={15} />{t("cmd.new")}</button>}>
-              {quickCreate.map((q) => <MenuLink key={q.to + q.label} to={q.to} icon={q.icon}>{q.label}</MenuLink>)}
-            </Menu>}
-            {/* Quick links right after New (e.g. leads and email in the business panel). */}
-            {topTools && <div className="pf-top-tools">{topTools}</div>}
-            {/* One button: shows the language in use; clicking switches to the other. */}
-            {langBtn()}
-            {/* Theme: icon only; each click moves to the next theme (light, dark, colour, …) and round again. */}
-            {themeBtn()}
-            <Menu trigger={({ toggle }) => (
-              <button className="btn btn-ghost btn-icon pf-bell" onClick={toggle} aria-label={t("a11y.notifications")}><Icon name="bell" size={18} />{notifications.some((n) => n.unread) && <i />}</button>
-            )}>
-              <div className="pf-menu-head"><b>{t("notif.title")}</b><span>{t("notif.unread", { n: notifications.filter((n) => n.unread).length })}</span></div>
-              <div className="pf-notif-list">
-                {notifications.length ? notifications.map((n) => (
-                  <Link key={n.id} to={n.to} data-close="" className={n.unread ? "unread" : undefined} onClick={() => n.onOpen?.()}><Icon name={n.icon} size={16} /><span><b>{n.title}</b><small>{n.when}</small></span></Link>
-                )) : <p className="small muted" style={{ padding: 12 }}>{t("notif.none")}</p>}
-              </div>
-              {notifTo && <div className="pf-notif-foot">{onReadAll && notifications.some((n) => n.unread) ? <button type="button" data-close="" onClick={onReadAll}>Mark all read</button> : <span />}<Link to={notifTo} data-close="">See all</Link></div>}
-            </Menu>
-            <Menu trigger={({ toggle }) => (
-              <button className="pf-user" onClick={toggle} aria-label={t("a11y.account")}><Avatar name={db.session.userName} size={36} /></button>
-            )}>
-              <div className="pf-menu-head"><b>{db.session.userName}</b><span>{db.session.userEmail}</span></div>
-              {userMenu}
-            </Menu>
+  const curLang = LANGS.find((l) => l.id === lang) || LANGS[0];
+  const nextLang = LANGS[(LANGS.indexOf(curLang) + 1) % LANGS.length];
+  const curTheme = themes.find((x) => x.id === db.session.theme) || themes[0];
+  const nextTheme = themes[(themes.indexOf(curTheme) + 1) % themes.length];
+
+  const pageLink = (it, extra = "") => {
+    const on = isOn(it);
+    return (
+      <Link key={it.to} to={it.to} className={`sh-pl ${on ? "on" : ""} ${extra}`} aria-current={on ? "page" : undefined} title={side === "mini" ? (it.label || t(it.key)) : undefined} data-c={it.count ? "1" : undefined}>
+        <Icon name={it.icon} size={17} /><span className="sh-t">{it.label || t(it.key)}</span>
+        {it.count ? <span className={`sh-c ${it.countTone || ""}`}>{it.count}</span> : null}
+      </Link>
+    );
+  };
+  const newMenu = news.length > 0 && (
+    <Menu trigger={({ toggle }) => <button type="button" className="btn btn-sm sh-new" onClick={toggle} aria-label={t("cmd.new")}><Icon name="plus" size={15} /><span>{t("cmd.new")}</span></button>}>
+      {news.map((q) => <MenuLink key={q.to + q.label} to={q.to} icon={q.icon}>{q.label}</MenuLink>)}
+    </Menu>
+  );
+
+  return (
+    <div className={`sh-app side-${side}`} style={style}>
+      {!phone && (
+        <nav className="sh-rail" aria-label={t("a11y.mainNav")}>
+          <span className="sh-mark" aria-hidden="true">{mark || "S"}</span>
+          {areas.map((a) => (
+            <Link key={a.id} to={a.items[0].to} className={`sh-area ${a.id === areaId ? "on" : ""}`} aria-current={a.id === areaId ? "true" : undefined}>
+              <Icon name={a.icon} size={21} /><span>{a.label}</span>{a.badge ? <b className="sh-badge">{a.badge > 99 ? "99+" : a.badge}</b> : null}
+            </Link>
+          ))}
+          <span className="sh-sp" />
+          {settings && <Link to={settings.to} className={`sh-area ${inSettings ? "on" : ""}`}><Icon name="settings" size={21} /><span>{t("nav.settings")}</span></Link>}
+        </nav>
+      )}
+      {!phone && (
+        <aside className="sh-col" aria-label={areaLabel}>
+          <div className="sh-col-head">
+            <h2>{areaLabel}</h2>
+            {!inSettings && newMenu}
+            <button type="button" className="btn btn-ghost btn-icon sh-ib" onClick={() => setSide(side === "full" ? "mini" : "full")} aria-label={side === "full" ? "Make menu smaller" : "Make menu wider"} title={side === "full" ? "Make menu smaller" : "Make menu wider"}><Icon name="panel-left" size={17} /></button>
           </div>
+          <div className="sh-col-list">
+            {inSettings
+              ? settings.groups.map((g) => <React.Fragment key={g.group}><span className="sh-grp">{g.group}</span>{g.items.map((it) => pageLink(it))}</React.Fragment>)
+              : area?.items.map((it) => pageLink(it))}
+          </div>
+          {(brandSlot || sideFooter) && <div className="sh-col-foot">{brandSlot}{side === "full" && sideFooter}</div>}
+        </aside>
+      )}
+
+      <div className="sh-main">
+        <header className="sh-top">
+          {!phone && <button type="button" className="btn btn-ghost btn-icon sh-ib" onClick={cycleSide} aria-label={SIDE_LABEL[side]} title={`${SIDE_LABEL[side]} (Ctrl B)`}><Icon name="panel-left" size={18} /></button>}
+          {(phone || side !== "full") && <button type="button" className="sh-areasw" onClick={() => setSheet("areas")} aria-label="Switch area"><span>{areaLabel}</span><Icon name="chevron-down" size={16} /></button>}
+          {!phone && <button type="button" className="sh-search" onClick={openPalette}><Icon name="search" size={16} /><span>{t("cmd.jump")}</span><kbd>Ctrl K</kbd></button>}
+          <span className="sh-sp" />
+          {phone && <button type="button" className="btn btn-ghost btn-icon sh-ib" onClick={openPalette} aria-label={t("cmd.jump")}><Icon name="search" size={19} /></button>}
+          {!phone && topExtra}
+          {!phone && topTools}
+          {!phone && <button type="button" className="btn btn-ghost sh-lang" title={`${curLang.label}. Switch to ${nextLang.label}`} aria-label={`${t("a11y.language")}: ${curLang.label}. Switch to ${nextLang.label}`} onClick={() => update((d) => { d.session.lang = nextLang.id; })}>{curLang.short}</button>}
+          {!phone && <button type="button" className="btn btn-ghost btn-icon sh-ib" aria-label={`${t(`theme.${curTheme.id}`)}. Switch to ${t(`theme.${nextTheme.id}`)}`} title={`${t(`theme.${curTheme.id}`)} · click for ${t(`theme.${nextTheme.id}`)}`} onClick={() => update((d) => { d.session.theme = nextTheme.id; })}><Icon name={curTheme.icon} size={18} /></button>}
+          <Menu trigger={({ toggle }) => (
+            <button type="button" className="btn btn-ghost btn-icon sh-ib sh-bell" onClick={toggle} aria-label={t("a11y.notifications")}><Icon name="bell" size={18} />{notifications.some((n) => n.unread) && <i />}</button>
+          )}>
+            <div className="pf-menu-head"><b>{t("notif.title")}</b><span>{t("notif.unread", { n: notifications.filter((n) => n.unread).length })}</span></div>
+            <div className="pf-notif-list">
+              {notifications.length ? notifications.map((n) => (
+                <Link key={n.id} to={n.to} data-close="" className={n.unread ? "unread" : undefined} onClick={() => n.onOpen?.()}><Icon name={n.icon} size={16} /><span><b>{n.title}</b><small>{n.when}</small></span></Link>
+              )) : <p className="small muted" style={{ padding: 12 }}>{t("notif.none")}</p>}
+            </div>
+            {notifTo && <div className="pf-notif-foot">{onReadAll && notifications.some((n) => n.unread) ? <button type="button" data-close="" onClick={onReadAll}>Mark all read</button> : <span />}<Link to={notifTo} data-close="">See all</Link></div>}
+          </Menu>
+          <Menu trigger={({ toggle }) => (
+            <button type="button" className="sh-user" onClick={toggle} aria-label={t("a11y.account")}><Avatar name={db.session.userName} size={32} /></button>
+          )}>
+            <div className="pf-menu-head"><b>{db.session.userName}</b><span>{db.session.userEmail}</span></div>
+            {phone && topExtra && <div className="sh-menu-extra">{topExtra}</div>}
+            {userMenu}
+            {phone && <><MenuSep /><MenuButton icon="languages" onClick={() => update((d) => { d.session.lang = nextLang.id; })}>{`Language: ${curLang.label}`}</MenuButton><MenuButton icon={curTheme.icon} onClick={() => update((d) => { d.session.theme = nextTheme.id; })}>{`Look: ${t(`theme.${curTheme.id}`)}`}</MenuButton></>}
+          </Menu>
         </header>
-        <main className="pf-main" id="main">
+        {phone && !inSettings && area && area.items.length > 1 && (
+          <nav className="sh-phtabs" aria-label={area.label}>{area.items.map((it) => <Link key={it.to} to={it.to} className={isOn(it) ? "on" : undefined} aria-current={isOn(it) ? "page" : undefined}>{it.label || t(it.key)}</Link>)}</nav>
+        )}
+        {banner}
+        <main className="pf-main sh-view" id="main">
           {previewHere && <div className="pf-preview-note" role="note"><Icon name="eye" size={16} /><span><b>Coming soon.</b> This screen shows how it will work, with sample data. Nothing you enter here is saved or sent yet.</span></div>}
           {children}
         </main>
-        <CommandPalette nav={nav} actions={quickCreate} records={records} />
+        <CommandPalette nav={settings ? [...nav, { items: setItems.map((it) => ({ ...it, key: it.label })) }] : nav} actions={quickCreate} records={records} />
       </div>
 
-      {hasTabs && (
-        <nav className={`pf-tabbar ${open || sheet ? "raised" : ""}`} aria-label={t("a11y.mainNav")}>
-          {tabList.slice(0, 2).map((tb) => <TabLink key={tb.to} tb={tb} on={tabOn(tb)} t={t} />)}
-          {quickCreate.length > 0 && <button type="button" className="pf-tab pf-tab-new" aria-label={t("tab.new")} aria-expanded={sheet} onClick={() => { setOpen(false); setSheet((v) => !v); }}><span><Icon name={sheet ? "x" : "plus"} size={24} /></span></button>}
-          {tabList.slice(2).map((tb) => <TabLink key={tb.to} tb={tb} on={tabOn(tb)} t={t} />)}
-          <button type="button" className={`pf-tab ${open ? "on" : ""}`} aria-expanded={open} onClick={() => { setSheet(false); setOpen((v) => !v); }}><Icon name="menu" size={21} /><span>{t("tab.menu")}</span></button>
+      {phone && (
+        <nav className="sh-bnav" aria-label={t("a11y.mainNav")}>
+          {areas.slice(0, 4).map((a) => (
+            <Link key={a.id} to={a.items[0].to} className={a.id === areaId ? "on" : undefined} aria-current={a.id === areaId ? "true" : undefined}>
+              <span className="sh-ic"><Icon name={a.icon} size={21} />{a.badge ? <b className="sh-badge">{a.badge > 99 ? "99+" : a.badge}</b> : null}</span><span>{a.label.split(" ")[0]}</span>
+            </Link>
+          ))}
+          <button type="button" className={areas.slice(4).some((a) => a.id === areaId) || inSettings ? "on" : undefined} onClick={() => setSheet("more")} aria-expanded={sheet === "more"}>
+            <span className="sh-ic"><Icon name="ellipsis" size={21} /></span><span>{t("tab.menu")}</span>
+          </button>
         </nav>
       )}
       {sheet && <>
-        <div className="pf-scrim pf-scrim-sheet" onClick={() => setSheet(false)} />
-        <div className="pf-sheet" role="dialog" aria-modal="true" aria-label={t("tab.new")}>
-          <i className="pf-sheet-grab" aria-hidden="true" />
-          <b className="pf-sheet-title">{t("tab.new")}</b>
-          <div className="pf-sheet-grid">
-            {quickCreate.map((q) => <Link key={q.to + q.label} to={q.to} className="pf-sheet-it" onClick={() => setSheet(false)}><span className="pf-sheet-ico"><Icon name={q.icon} size={20} /></span><span>{q.label}</span></Link>)}
-          </div>
+        <div className="sh-scrim" onClick={() => setSheet(null)} />
+        <div className="sh-sheet" role="dialog" aria-modal="true" aria-label={sheet === "more" ? t("tab.menu") : "Areas"}>
+          <i className="sh-grab" aria-hidden="true" />
+          {sheet === "more" && (brandSlot || sideFooter) && <div className="sh-sheet-foot">{brandSlot}{sideFooter}</div>}
+          {(sheet === "more" ? areas.slice(4) : areas).map((a) => (
+            <Link key={a.id} to={a.items[0].to} className={`sh-sl ${a.id === areaId ? "on" : ""}`}><Icon name={a.icon} size={19} /><span>{a.label}</span></Link>
+          ))}
+          {settings && <Link to={settings.to} className={`sh-sl ${inSettings ? "on" : ""}`}><Icon name="settings" size={19} /><span>{t("nav.settings")}</span></Link>}
+          {sheet === "more" && news.length > 0 && <><span className="sh-grp">{t("tab.new")}</span>{news.map((q) => <Link key={q.to + q.label} to={q.to} className="sh-sl"><Icon name={q.icon} size={19} /><span>{q.label}</span></Link>)}</>}
         </div>
       </>}
     </div>
-  );
-}
-
-// One bottom tab: icon, short word and a waiting count.
-function TabLink({ tb, on, t }) {
-  return (
-    <Link to={tb.to} className={`pf-tab ${on ? "on" : ""}`} aria-current={on ? "page" : undefined}>
-      <span className="pf-tab-ico"><Icon name={tb.icon} size={21} />{tb.count > 0 && <b className="pf-tab-count">{tb.count > 99 ? "99+" : tb.count}</b>}</span>
-      <span>{t(tb.label)}</span>
-    </Link>
   );
 }
 
@@ -183,11 +199,11 @@ export function MenuButton({ icon, children, onClick }) {
 }
 export const MenuSep = () => <div className="pf-menu-sep" />;
 
-export function Pending({ part }) {
-  const t = useT();
+/** A link that is not built yet: shown as "page not found" (the old "part 2 pending" note is gone). */
+export function Pending() {
   return (
     <div className="card pf-empty-card">
-      <div className="pf-empty"><Icon name="clock" size={40} strokeWidth={1.4} /><h3>{t("pending.title")}</h3><p>{t("pending.text", { part })}</p></div>
+      <div className="pf-empty"><Icon name="map" size={40} strokeWidth={1.4} /><h3>Page not found</h3><p>This link does not lead to a page. Use the menu or search (Ctrl K) to find what you need.</p></div>
     </div>
   );
 }
