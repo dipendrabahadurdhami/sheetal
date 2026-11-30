@@ -7,20 +7,18 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { useT } from "@sheetal/shared/core/i18n";
-import { useStore } from "@sheetal/shared/core/store";
 import { Link, useRouter } from "@sheetal/shared/core/router";
-import { fdate, rs } from "@sheetal/shared/core/format";
+import { rs } from "@sheetal/shared/core/format";
 import { can } from "@sheetal/shared/core/rbac";
 import { Button, Empty, PageHead, Panel, Stat } from "@sheetal/shared/core/ui";
 import { Icon } from "@sheetal/shared/core/icons";
 import { bizApi } from "../api";
-import { SetupPanel } from "./Setup";
+import { SetupBanner } from "./Setup";
 import { useBillingMode } from "../billingMode";
 
 
 export function LiveOverview({ tenant, role }) {
   const t = useT();
-  const { db } = useStore();
   const { navigate } = useRouter();
   const [d, setD] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -39,8 +37,11 @@ export function LiveOverview({ tenant, role }) {
     can(role, "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete") && { icon: "git-branch", label: t("nav.branches"), to: "/business/branches" },
   ].filter(Boolean).slice(0, 6);
 
-  const head = <PageHead title={t("bdash.hello", { name: db.session.userName.split(" ")[0] })} sub={`${tenant.name} · ${t(`type.${tenant.type}`)}${d?.plan && !onApps ? ` · ${d.plan.name} ${t("bdash.plan")}` : ""}`} />;
-  if (!d) return <>{head}<SetupPanel tenant={tenant} /><p className="muted pf-pad">{failed ? "The overview couldn't load. Check your connection and try again." : "Loading…"}</p>{failed && <div className="pf-pad"><Button variant="outline" onClick={load}>Try again</Button></div>}</>;
+  const today = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+  const head = <PageHead title={t("nav.overview")} sub={`${today} · ${tenant.name} · ${t(`type.${tenant.type}`)}${d?.plan && !onApps ? ` · ${d.plan.name} ${t("bdash.plan")}` : ""}`} />;
+  if (!d) return (<>{head}<SetupBanner tenant={tenant} />{failed
+    ? <div className="card pf-empty-card"><Empty icon="circle-alert" title="The overview couldn't load" action={<Button variant="outline" icon="refresh-cw" onClick={load}>Try again</Button>}>Check your internet connection. Nothing was lost.</Empty></div>
+    : <div aria-busy="true" aria-label="Loading" className="sh-skel-page"><div className="pf-stats">{[0, 1, 2, 3].map((i) => <div key={i} className="card pf-stat sh-skel-box" />)}</div><div className="pf-grid-2"><div className="card sh-skel-box tall" /><div className="card sh-skel-box tall" /></div></div>}</>);
 
   const s = d.today?.stays, ag = d.today?.agency, dev = d.today?.developer;
   // Up to four headline numbers, picked from what this person may see.
@@ -70,39 +71,45 @@ export function LiveOverview({ tenant, role }) {
   return (
     <>
       {head}
-      <SetupPanel tenant={tenant} />
+      <SetupBanner tenant={tenant} />
       {stats.length > 0 && <div className="pf-stats">{stats.map((x) => <Stat key={x.label} {...x} />)}</div>}
-      <div className="pf-quick-actions">
-        {quick.map((q) => <Link key={q.to + q.label} to={q.to} className="card pf-qa"><Icon name={q.icon} size={20} /><span>{q.label}</span><Icon name="chevron-right" size={16} /></Link>)}
-      </div>
-      <div className="pf-split">
-        <Panel title={t("bdash.todo")} sub={t("bdash.todoSub", { n: d.attention.length })} className="grow">
+      <div className="pf-grid-2">
+        <Panel title={t("bdash.todo")} sub={t("bdash.todoSub", { n: d.attention.length })}>
           {d.attention.length ? <ul className="pf-list">{d.attention.map((x) => (
             <li key={x.id}><span className="pf-li-ico"><Icon name={x.icon} size={17} /></span><div><span>{x.text}</span></div><Button variant="outline" size="sm" onClick={() => navigate(x.to)}>{x.cta}</Button></li>
-          ))}</ul> : <p className="pf-pad small muted">{t("bdash.allClear")}</p>}
+          ))}</ul> : <Empty icon="check" title="All clear">{t("bdash.allClear")}</Empty>}
         </Panel>
-      </div>
-      <div className="pf-split">
-        {rows.length > 0 && <Panel title="Money this month" className="grow">
+        {rows.length > 0 ? <Panel title="Money this month">
           <ul className="pf-list">{rows.map(([icon, label, text, to]) => (
             <li key={label}><span className="pf-li-ico"><Icon name={icon} size={17} /></span><div><b>{label}</b><br /><span className="small muted tnum">{text}</span></div><Button variant="ghost" size="sm" onClick={() => navigate(to)}>Open</Button></li>
           ))}</ul>
-        </Panel>}
-        {d.listings && <Panel title="Listings" className={rows.length ? "side" : "grow"} actions={<Link to="/business/listings" className="link small">All listings</Link>}>
+        </Panel> : <Panel title="Shortcuts"><ShortcutList quick={quick} /></Panel>}
+      </div>
+      <div className="sh-grid-3">
+        {d.listings && <Panel title="Listings" actions={<Link to="/business/listings" className="link small">All listings</Link>}>
           {d.listings.published + d.listings.pending + d.listings.drafts ? <ul className="pf-list">
             <li><div><b className="tnum">{d.listings.published}</b> published</div></li>
             <li><div><b className="tnum">{d.listings.pending}</b> waiting for Sheetal to review</div></li>
             <li><div><b className="tnum">{d.listings.drafts}</b> drafts</div></li>
           </ul> : <Empty icon="house-plus" title="No listings yet" action={<Button size="sm" onClick={() => navigate("/business/listings/new")}>Add your first listing</Button>}>Add one and send it for review to show it on the website.</Empty>}
         </Panel>}
-        {pr && <Panel title="Boosts and banners" className="side" actions={<Link to="/business/promote" className="link small">Promote</Link>}>
+        {pr && <Panel title="Boosts and banners" actions={<Link to="/business/promote" className="link small">Promote</Link>}>
           {pr.liveBoosts + pr.liveBanners + pr.unpaid ? <ul className="pf-list">
             <li><div><b className="tnum">{pr.liveBoosts}</b> boosts live</div></li>
             <li><div><b className="tnum">{pr.liveBanners}</b> home banners live</div></li>
             {pr.unpaid > 0 && <li><div><b className="tnum">{pr.unpaid}</b> waiting for payment</div></li>}
           </ul> : <Empty icon="megaphone" title="Nothing promoted" action={<Button size="sm" variant="outline" onClick={() => navigate("/business/promote")}>See how it works</Button>}>Boost a listing to show it first on the website.</Empty>}
         </Panel>}
+        {rows.length > 0 && quick.length > 0 && <Panel title="Shortcuts"><ShortcutList quick={quick} /></Panel>}
       </div>
     </>
   );
 }
+
+/** Shortcuts as a plain list (each one only when this role may open the page behind it). */
+function ShortcutList({ quick }) {
+  return <ul className="pf-list sh-shortcuts">{quick.map((q) => (
+    <li key={q.to + q.label}><Link to={q.to} className="sh-shortcut"><span className="pf-li-ico"><Icon name={q.icon} size={17} /></span><span>{q.label}</span><Icon name="chevron-right" size={16} /></Link></li>
+  ))}</ul>;
+}
+

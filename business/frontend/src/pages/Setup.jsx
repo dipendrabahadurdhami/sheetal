@@ -43,6 +43,34 @@ export function SetupPanel({ tenant }) {
   );
 }
 
+// The Home version (Areas look): one slim row with steps left, the next step, a thin bar, Continue and Hide.
+// The full list stays on the Setup guide page (/business/start).
+export function SetupBanner({ tenant }) {
+  const { navigate } = useRouter();
+  const { data, setState } = useSetupStatus(tenant);
+  if (!data || data.complete || data.hidden) return null;
+  const next = nextStep(data.steps);
+  const nextWords = next ? withWords(data.type, [next])[0] : null;
+  const pct = Math.round((data.done / data.total) * 100);
+  const left = data.total - data.done;
+  return (
+    <section className="card sh-setupbar" aria-label="Setup">
+      <div className="sh-setupbar-text">
+        <b>{`Setup: ${left} step${left === 1 ? "" : "s"} left`}</b>
+        <span className="small muted">{nextWords ? `Next: ${nextWords.title}. Your business already works without it.` : "Your business already works; these make it better."}</span>
+      </div>
+      <div className="sh-setupbar-prog">
+        <div className="sh-prog-t"><span>{`${data.done} of ${data.total} done`}</span><b className="tnum">{pct}%</b></div>
+        <div className="bar" role="img" aria-label={`Setup ${pct}% done`}><i style={{ width: `${pct}%` }} /></div>
+      </div>
+      <div className="sh-setupbar-acts">
+        <Button variant="ghost" size="sm" onClick={() => setState({ hidden: true })}>Hide</Button>
+        <Button variant="outline" size="sm" onClick={() => navigate("/business/start")}>Continue setup</Button>
+      </div>
+    </section>
+  );
+}
+
 // Small progress chip for the side bar until the required steps are finished.
 export function SetupChip({ tenant }) {
   const { data, setState } = useSetupStatus(tenant);
