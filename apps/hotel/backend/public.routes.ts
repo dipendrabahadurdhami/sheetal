@@ -65,7 +65,7 @@ export async function publicStayRoutes(app: FastifyInstance, opts: PublicStayOpt
     const today = new Date(), tomorrow = new Date(Date.now() + 864e5);
     const ymd = (d: Date) => d.toISOString().slice(0, 10);
     const types = await service.publicOptions(ctx, ref, { from: ymd(today), to: ymd(tomorrow), adults: 1, children: 0 }).catch(() => []);
-    return { data: { listingId: l.id, title: l.title, business: t.name, bookable: onlineOn(t.settings) && types.length > 0, types: types.map((x) => ({ type: x.type, maxGuests: x.maxGuests })), pay: payTo(t.settings, t.name) } };
+    return { data: { listingId: l.id, title: l.title, business: t.name, bookable: onlineOn(t.settings) && types.length > 0, types: onlineOn(t.settings) ? types.map((x) => ({ type: x.type, maxGuests: x.maxGuests })) : [], pay: onlineOn(t.settings) ? payTo(t.settings, t.name) : null } };
   });
 
   app.get<{ Params: { listingId: string } }>("/public/stays/:listingId/options", { config: { rateLimit: { max: 60, timeWindow: "1 minute" } } }, async (req) => {
