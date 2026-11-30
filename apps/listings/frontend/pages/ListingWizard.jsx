@@ -35,13 +35,14 @@ export function ListingWizard({ tenant, Ai, onChanged }) {
   const [kind, setKind] = useState((draft && FORMS[draft.kind] && draft.kind) || (kinds.length === 1 ? kinds[0] : null));
   const [step, setStep] = useState(draft?.step || 0);
   const [v, setV] = useState(() => (draft && FORMS[draft.kind] ? formFromSaved(draft.kind, draft.values || {}, C) : draft?.values || {}));
-  // Edit from the listings list: the listing arrives a moment after this page opens. Load it when it does (once per listing).
-  const loaded = useRef(draft?.editId ?? null);
+  // Edit from the listings list: the listing can arrive a moment after this page opens. Load it when it does, once per Edit click
+  // (each click stamps "opened"), so a listing opened again always shows what the server has now.
+  const loaded = useRef(draft?.opened ?? null);
   React.useEffect(() => {
-    if (!draft?.editId || loaded.current === draft.editId || !FORMS[draft.kind]) return;
-    loaded.current = draft.editId;
+    if (!draft?.editId || !draft.opened || loaded.current === draft.opened || !FORMS[draft.kind]) return;
+    loaded.current = draft.opened;
     setKind(draft.kind); setStep(0); setErr({}); setV(formFromSaved(draft.kind, draft.values || {}, C));
-  }, [draft?.editId, draft?.kind, draft?.values, C]);
+  }, [draft?.editId, draft?.opened, draft?.kind, draft?.values, C]);
   const [err, setErr] = useState({});
   const [preview, setPreview] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
@@ -114,7 +115,7 @@ export function ListingWizard({ tenant, Ai, onChanged }) {
       .finally(() => setBusy(false));
   };
   // A new listing is saved on the server as a draft; an edit in progress is kept in the panel until it is sent.
-  const saveDraft = () => { if (!editId) { send(false); return; } update((d) => { d.drafts[tenant.id] = { kind, step, values: v }; }); toast(t("wiz.toastDraft")); };
+  const saveDraft = () => { if (!editId) { send(false); return; } update((d) => { d.drafts[tenant.id] = { kind, step, values: v, editId, opened: loaded.current }; }); toast(t("wiz.toastDraft")); };
   const publish = () => {
     if (!editId) for (let i = 0; i < steps.length; i++) if (!validate(i)) { setStep(i); toast("Fix the marked fields first."); return; }
     send(true);

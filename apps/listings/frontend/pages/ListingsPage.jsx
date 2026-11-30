@@ -52,7 +52,7 @@ export function ListingsPage({ tenant, canEdit, onChanged }) {
   const setStatusOf = (ids, s) => { live.setStatus(ids, s); setSel([]); };
   const remove = (ids) => { live.remove(ids); setSel([]); };
   const edit = (l) => {
-    live.open(l.id).then((d) => { update((x) => { x.drafts[tenant.id] = { kind: d.kind, values: { ...d.values, title: d.title }, editId: l.id }; }); navigate("/business/listings/new"); }).catch((e) => toast(e.message));
+    live.open(l.id).then((d) => { update((x) => { x.drafts[tenant.id] = { kind: d.kind, values: { ...d.values, title: d.title }, editId: l.id, opened: Date.now() }; }); navigate("/business/listings/new"); }).catch((e) => toast(e.message));
   };
   const duplicate = (l) => { live.duplicate(l.id); };
   const allOn = rows.length > 0 && rows.every((r) => sel.includes(r.id));
