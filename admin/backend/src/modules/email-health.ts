@@ -13,6 +13,7 @@ import { z } from "zod";
 import { dbOf } from "@sheetal/platform/db/client";
 import { notFound } from "@sheetal/platform/core/errors";
 import { staffOf } from "./routes.js";
+import { maskCodes } from "./mask-codes.js";
 
 export interface EmailDns {
   resolveMx(name: string): Promise<{ exchange: string; priority: number }[]>;
@@ -135,7 +136,7 @@ export async function adminEmailRoutes(app: FastifyInstance, opts: EmailHealthOp
         server: { listening, lastSentAt: lastSent?.sentAt ?? null, lastReceivedAt: lastIn?.createdAt ?? null, waitingToSend: waiting, failedLast24h: failed,
           deliveriesWaiting: pendingDeliveries, deliveriesFailedLast24h: failedDeliveries, mailboxes: boxes.reduce((n, b) => n + b._count, 0) },
         domains: domains.map((d) => ({ id: d.id, name: d.name, business: tenants.get(d.tenantId) ?? "", verified: d.verified, checkedAt: d.checkedAt, checks: d.checks, mailboxes: boxCount.get(d.id) ?? 0, isPlatform: d.name === own })),
-        recent,
+        recent: recent.map((r) => ({ ...r, subject: maskCodes(r.subject) })),
       },
     };
   });

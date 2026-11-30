@@ -348,7 +348,7 @@ export class TeamService extends BaseService<BusinessEntity, never, never> {
     const inv = await this.tokens.byToken(d, sha256(q.token));
     if (!inv || inv.status !== "pending" || inv.expiresAt < new Date()) throw invalidInvite();
     const role = await this.tokens.roleName(d, inv.roleId);
-    return { business: inv.tenant.name, type: inv.tenant.type, role: role?.name ?? role?.key, email: inv.email };
+    return { business: inv.tenant.name, type: inv.tenant.type, role: role?.name ?? role?.key, roleKey: role?.key ?? null, email: inv.email };
   }
   async acceptInvite(info: RequestInfo, user: { id: string; userName: string; email: string }, raw: unknown) {
     const b = z.object({ token }).parse(raw);

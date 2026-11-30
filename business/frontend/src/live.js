@@ -6,7 +6,7 @@
 // Rules: the panel works only on real data (P2-W6: the browser-storage sample workspace is gone). useWorkspaceState() tells the shell whether the
 // person's businesses are loaded ("ready"), still loading, missing ("empty"), signed out (no token or 401) or failed ("error").
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { useStore } from "@sheetal/shared/core/store";
 import { emptyOps } from "@sheetal/shared/demo/ops";
 import { brandTheme } from "@sheetal/shared/core/palette";
@@ -55,8 +55,12 @@ const toRole = (r) => ({ id: r.id, key: r.key, name: r.name || undefined, perms:
 export function useLiveWorkspace() {
   const { db, update } = useStore();
   const current = db.session.tenantId;
+  // Tell the API client which business is open BEFORE any screen loads its data: screens fetch in their own useEffect, which runs
+  // before this hook's useEffects, so without this a screen opened right after switching business asked for the old one's data
+  // (seen on the test copy: a new agency's setup card showed the hotel's steps). Layout effects run before every passive effect.
   // Bumped once the businesses are known, so the loaders below run even when the open business stays the same.
   const [known, setKnown] = useState(0);
+  useLayoutEffect(() => { if (current && isLive(current)) setActiveTenant(current); }, [current, known]);
 
   // 1 Who is signed in and which businesses they belong to (again after adding a business).
   const loadWorkspaces = useCallback((open) => {

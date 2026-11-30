@@ -87,7 +87,7 @@ export function AuthModal() {
         <div className="stack" style={{ gap: 6 }}>
           <img src="/brand/logo-mark.png" alt="" style={{ height: 34, width: "auto", alignSelf: "flex-start" }} />
           <h2 style={{ fontSize: 26, marginTop: 10 }}>{title}</h2>
-          <p className="muted small">{pending ? <>We sent a 6-digit code to <b>{pending.sent_to}</b>. It works for {pending.minutes || 10} minutes.</> : auth === "login" ? "Log in to save homes, post listings and contact agencies." : auth === "register" ? "One free account: save homes, post property free and contact owners." : "Enter your email and we will send a reset link."}</p>
+          <p className="muted small">{pending ? <>We sent a 6-digit code to <b>{pending.sent_to}</b>. It works for {pending.minutes || 10} minutes.</> : auth === "login" ? "Log in to save homes, post listings and contact agencies." : auth === "register" ? "One free account: save homes, post property free and contact owners." : auth === "verify" ? "One last step: confirm your email address." : "Enter your email and we will send a reset link."}</p>
         </div>
         {auth === "login" && !LIVE_LOGIN && <p className="tag tag-soft" style={{ height: "auto", padding: "8px 12px", textTransform: "none", letterSpacing: 0, fontWeight: 500 }}>Demo data login: demo@sheetal.test / password</p>}
         {pending ? (

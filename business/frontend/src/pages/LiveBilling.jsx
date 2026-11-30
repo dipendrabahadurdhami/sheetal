@@ -62,7 +62,7 @@ export function LiveBilling({ tenant, canManage }) {
       {data.coveredBy && <div className="pf-alert done"><Icon name="badge-check" size={18} /><div><b>Covered by {data.coveredBy.name}'s Pro plan</b><span>{tenant.name} has Pro with no bill of its own, as long as {data.coveredBy.name} stays on Pro{data.coveredBy.renewsAt ? ` (paid until ${fdate(data.coveredBy.renewsAt)})` : ""}. Renew from {data.coveredBy.name}'s billing page.</span></div></div>}
       {data.canCover && canManage && <div className="pf-alert action"><Icon name="layers" size={18} /><div><b>Include in your Pro plan</b><span>{data.canCover.name} is on Pro. Put {tenant.name} on Pro too, with no extra bill.</span></div>
         <Button size="sm" icon="badge-check" disabled={busy} onClick={() => { setBusy(true); bizApi("POST", "/workspace/cover", { on: true }).then((r) => { toast(r.message); load(); workspacesReload(); }).catch((e) => toast(e.message)).finally(() => setBusy(false)); }}>Include in my Pro plan</Button></div>}
-      {data.pendingProofs.length > 0 && <div className="pf-alert progress"><Icon name="clock" size={18} /><div><b>Bank transfer being checked</b><span>Sheetal confirms transfers within a working day; your plan starts then.</span></div></div>}
+      {data.pendingProofs.length > 0 && <div className="pf-alert progress"><Icon name="clock" size={18} /><div><b>Payment being checked</b><span>Sheetal confirms transfers within a working day; your plan starts then.</span></div></div>}
 
       <Panel title="Your plan" pad>
         <dl className="pf-kv">

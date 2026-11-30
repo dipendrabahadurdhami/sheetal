@@ -51,7 +51,7 @@ export function LiveAdminBilling() {
         <Stat label="Received this month" value={s ? rs(s.thisMonth) : "—"} note={s ? `${s.paymentsThisMonth} payments` : ""} />
         <Stat label="Last 30 days" value={s ? rs(s.last30Days) : "—"} note={s ? s.byProvider.map((p) => `${PROVIDER[p.provider]} ${rs(p.total)}`).join(" · ") || "No payments yet" : ""} />
         <Stat label="Monthly plan value" value={s ? rs(s.mrr) : "—"} note={s ? `${s.payingBusinesses} paying businesses` : ""} />
-        <Stat label="Needs attention" value={s ? s.toCheck + s.pastDue : "—"} note={s ? `${s.toCheck} transfers to check · ${s.pastDue} past due` : ""} tone={s && s.toCheck + s.pastDue ? "action" : undefined} />
+        <Stat label="Needs attention" value={s ? s.toCheck + s.pastDue : "—"} note={s ? `${s.toCheck} payments to check · ${s.pastDue} past due` : ""} tone={s && s.toCheck + s.pastDue ? "action" : undefined} />
       </div>
       <Tabs value={tab} onChange={setTab} tabs={[{ id: "payments", label: "Payments", icon: "wallet", count: s?.toCheck || undefined }, { id: "invoices", label: "Invoices", icon: "receipt" }, { id: "payouts", label: "Payouts", icon: "hand-coins" }, { id: "rent", label: "Rent payments", icon: "key-round" }, { id: "settings", label: "Settings", icon: "settings" }]} />
 

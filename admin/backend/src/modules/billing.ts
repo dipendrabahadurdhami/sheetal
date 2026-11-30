@@ -101,7 +101,7 @@ export async function adminBillingRoutes(app: FastifyInstance) {
       return { message: "Rejected; the business has been told." };
     }
     await applyPayment(db(), app.mailer, { paymentId: p.id, reviewedBy: s.user.id, siteUrl: site });
-    return { message: "Confirmed. The plan is active." };
+    return { message: "Confirmed. The business has what it paid for." };
   });
 
   /** Money given back through the gateway's or bank's own portal; this records it. The plan is changed separately. */

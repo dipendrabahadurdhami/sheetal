@@ -17,6 +17,7 @@ import { syncOtaFeed } from "@sheetal/backend-core/domain/ota";
 import { captchaSettings } from "@sheetal/backend-core/lib/captcha";
 import { aiFeatureSettings, saveAiFeatures } from "@sheetal/backend-core/domain/ai-features";
 import { staffOf } from "./routes.js";
+import { maskCodes, mayLookLikeCode } from "./mask-codes.js";
 
 export async function adminInsightRoutes(app: FastifyInstance) {
   const db = () => dbOf(app);
@@ -57,18 +58,18 @@ export async function adminInsightRoutes(app: FastifyInstance) {
   app.get("/admin/email/outbox", async (request) => {
     staffOf(request, "platform.settings.read+platform.settings.update");
     const q = z.object({ status: z.enum(["all", "queued", "sending", "deferred", "sent", "failed"]).default("all"), q: z.string().trim().max(120).optional() }).parse(request.query);
-    const where: Prisma.OutboundEmailWhereInput = { ...(q.status === "all" ? {} : { status: q.status }), ...(q.q ? { OR: [{ to: { contains: q.q, mode: "insensitive" } }, { subject: { contains: q.q, mode: "insensitive" } }] } : {}) };
+    const where: Prisma.OutboundEmailWhereInput = { ...(q.status === "all" ? {} : { status: q.status }), ...(q.q ? { OR: [{ to: { contains: q.q, mode: "insensitive" } }, ...(mayLookLikeCode(q.q) ? [] : [{ subject: { contains: q.q, mode: "insensitive" as const } }])] } : {}) };
     const [rows, counts] = await Promise.all([
       dbOf(app).outboundEmail.findMany({ where, orderBy: { createdAt: "desc" }, take: 200, select: { id: true, to: true, subject: true, status: true, attempts: true, error: true, response: true, createdAt: true, sentAt: true, nextAttemptAt: true } }),
       dbOf(app).outboundEmail.groupBy({ by: ["status"], _count: true }),
     ]);
-    return { data: rows, meta: { counts: Object.fromEntries(counts.map((c) => [c.status, c._count])), showText: showText() } };
+    return { data: rows.map((r) => ({ ...r, subject: maskCodes(r.subject) })), meta: { counts: Object.fromEntries(counts.map((c) => [c.status, c._count])), showText: showText() } };
   });
   app.get<{ Params: { id: string } }>("/admin/email/outbox/:id", async (request) => {
     staffOf(request, "platform.settings.read+platform.settings.update");
     const e = await dbOf(app).outboundEmail.findUnique({ where: { id: request.params.id } });
     if (!e) throw notFound("Email not found.");
-    return { data: { ...e, text: showText() ? e.text : null, html: showText() ? e.html : null } };
+    return { data: { ...e, subject: maskCodes(e.subject), text: showText() ? e.text : null, html: showText() ? e.html : null } };
   });
   app.post<{ Params: { id: string } }>("/admin/email/outbox/:id/resend", async (request) => {
     const s = staffOf(request, "platform.settings.read+platform.settings.update");

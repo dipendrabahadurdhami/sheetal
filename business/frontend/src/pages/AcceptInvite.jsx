@@ -6,6 +6,7 @@
 import React, { useEffect, useState } from "react";
 import { Button, Empty } from "@sheetal/shared/core/ui";
 import { config } from "@sheetal/shared/core/config";
+import { useT } from "@sheetal/shared/core/i18n";
 import { bizApi, bizApiReady, signedIn } from "../api";
 
 export function AcceptInvite() {
@@ -24,7 +25,12 @@ export function AcceptInvite() {
     setBusy(true);
     bizApi("POST", "/invites/accept", { token }).then((r) => setDone(r.message)).catch((e) => setErr(e.message)).finally(() => setBusy(false));
   };
-  const role = inv?.role ? inv.role.replace(/_/g, " ") : "";
+  // A built-in role shows its everyday name ("Front desk", not "frontdesk"); a custom role shows the name the owner gave it.
+  const t = useT();
+  const builtIn = inv?.roleKey ? t(`role.${inv.roleKey}`) : "";
+  const role = builtIn && builtIn !== `role.${inv.roleKey}` && (!inv.role || inv.role === inv.roleKey) ? builtIn : (inv?.role || "").replace(/_/g, " ");
+  // Signing in or creating the account comes straight back here, so the person can join with one more tap.
+  const back = `/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
 
   return (
     <main className="pf-accept">
@@ -38,7 +44,7 @@ export function AcceptInvite() {
             <p className="muted" style={{ margin: 0 }}>You've been invited as <b>{role}</b>. The invitation is for <b>{inv.email}</b>.</p>
             {signedIn()
               ? <Button disabled={busy} onClick={accept}>{busy ? "Joining…" : `Join ${inv.business}`}</Button>
-              : <><a className="btn btn-primary" href="/">Sign in or create an account</a><p className="small muted" style={{ margin: 0 }}>Use {inv.email}, then open this link again.</p></>}
+              : <><a className="btn btn-primary" href={back}>Sign in or create an account</a><p className="small muted" style={{ margin: 0 }}>Use {inv.email}. You come back here to join.</p></>}
           </>}
       </div>
     </main>

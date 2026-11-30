@@ -49,7 +49,7 @@ export async function adminDashboardRoutes(app: FastifyInstance) {
     // Work waiting for staff, only what this role can open.
     const queue: { id: string; label: string; count: number; to: string }[] = [];
     const add = async (id: string, label: string, to: string, allowed: boolean, count: () => Promise<number>) => { if (allowed) queue.push({ id, label, to, count: await count() }); };
-    await add("transfers", "Bank transfers to check", "/admin/billing", s.can("platform.billing.read"), () => db().payment.count({ where: { status: "pending_review" } }));
+    await add("transfers", "Payments to check", "/admin/billing", s.can("platform.billing.read"), () => db().payment.count({ where: { status: "pending_review" } }));
     await add("listings", "Listings waiting for review", "/admin/moderation", s.can("platform.listing.moderate"), () => db().listing.count({ where: { status: "pending" } }));
     await add("kyc", "Businesses waiting for verification", "/admin/moderation", s.can("platform.verification.review"), () => db().tenant.count({ where: { verification: "pending" } }));
     await add("banners", "Banner pictures to check", "/admin/promote", s.can("platform.billing.read"), () => db().banner.count({ where: { status: "review" } }));
