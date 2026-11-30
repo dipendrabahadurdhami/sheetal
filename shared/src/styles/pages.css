@@ -124,3 +124,11 @@
   .sh-app .pf-stat { padding: 12px; }
   .sh-app .pf-stat > b { font-size: 19px; }
 }
+
+/* card and page header buttons wrap instead of running off a narrow screen */
+.sh-app .pf-panel-actions, .sh-app .pf-head-actions { flex-wrap: wrap; min-width: 0; max-width: 100%; }
+@media (max-width: 599px) {
+  .sh-app .pf-panel-head { flex-wrap: wrap; }
+  .sh-app .pf-panel-actions { flex: 1 1 100%; }
+  .sh-app .pf-panel-actions > .btn, .sh-app .pf-panel-actions > * { max-width: 100%; }
+}
