@@ -17,7 +17,7 @@ const STAY_REASONS = ["Dates free?", "Price for my stay", "Long stay", "Rooms an
 // One input with its icon inside, the same height everywhere (contact and visit forms).
 const IconInput = ({ icon: I, ...props }) => <label className="ifield"><I size={16} aria-hidden="true" /><input className="input" {...props} /></label>;
 
-export function ContactForm({ agentId, agentName, agentPhoto, propertyId, propertyName, compact, to = "agent", stay = false }) {
+export function ContactForm({ agentId, agentName, agentPhoto, propertyId, propertyName, compact, to = "agent", stay = false, onDone }) {
   const { user, toast } = useApp();
   const [f, setF] = useState({ name: user?.user_name || "", email: user?.email || "", phone: user?.phone || "", message: propertyName ? `Hi, I am interested in "${propertyName}". Please share more details.` : "", terms: true, reasons: [] });
   const [busy, setBusy] = useState(false);
@@ -37,6 +37,7 @@ export function ContactForm({ agentId, agentName, agentPhoto, propertyId, proper
       addMessage({ agentId, agentName: to === "owner" ? "Property owner" : agentName, agentPhoto, propertyId, propertyName, text: f.message || f.reasons.join(", ") });
       toast("Message sent. See replies in My profile, Messages.");
       setF({ ...f, message: "" });
+      onDone?.();
     } catch (x) { toast(x.message || "Could not send. Try again."); } finally { setBusy(false); }
   };
   return (
@@ -56,7 +57,7 @@ export function ContactForm({ agentId, agentName, agentPhoto, propertyId, proper
 }
 
 const TIMES = ["10:00 AM", "11:30 AM", "1:00 PM", "2:30 PM", "4:00 PM"];
-export function TourForm({ propertyId }) {
+export function TourForm({ propertyId, onDone }) {
   const { user, toast } = useApp();
   const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i + 1); return d; });
   const [date, setDate] = useState(days[0].toISOString().slice(0, 10));
@@ -68,6 +69,7 @@ export function TourForm({ propertyId }) {
     try {
       await api.scheduleTour({ date, time, name: f.name, email: f.email, phone: f.phone, message_description: "", property_id: propertyId, reasons: ["Site visit"], reason_other: "", preferred_contact_time: time });
       toast("Visit booked. We will confirm by phone.");
+      onDone?.();
     } catch (x) { toast(x.message || "Could not book. Try again."); } finally { setBusy(false); }
   };
   return (

@@ -5,7 +5,7 @@ import { clean } from "../utils/sanitize";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { MapPin, Heart, Share2, BedDouble, Bath, Ruler, Compass, Car, Calendar, Layers, Phone, MessageCircle, Mail, Check, Eye, Hash, Route as RoadIcon, Sofa,
-  Wallet, Navigation, Home as HomeIcon, Waves, Globe, Star, HandCoins, ShieldCheck, UtensilsCrossed, Sparkles, LayoutGrid, Info, Users, Images, Building2, User, CalendarCheck, Clock, Mountain, Wifi } from "lucide-react";
+  Wallet, Navigation, Home as HomeIcon, Waves, Globe, Star, HandCoins, ShieldCheck, UtensilsCrossed, Sparkles, LayoutGrid, Info, Users, Images,  Clock, Mountain, Wifi } from "lucide-react";
 
 // An icon for any detail row by its words, so details added by hand in the business panel get one too.
 const ICON_RULES = [
@@ -24,11 +24,11 @@ import { api } from "../api/endpoints";
 import { toItem, toList } from "../api/client";
 import { useAsync } from "../hooks/useAsync";
 import { useApp } from "../context/AppContext";
-import { Lightbox, Empty, Avatar, Stars } from "../components/ui";
-import { ContactForm, TourForm, Reviews } from "../components/Forms";
-import { StayBooking } from "../components/StayBooking";
+import { Lightbox, Empty } from "../components/ui";
+import { Reviews } from "../components/Forms";
+import { DetailSide, kindOf } from "../components/DetailSide";
 import { PropertyCard } from "../components/PropertyCard";
-import { agencyTier, agentName, fmtFull, fmtPrice, images, isSold, purposeOf, specs, titleOf, fmtDate } from "../utils/format";
+import { fmtPrice, images, isSold, purposeOf, specs, titleOf, fmtDate } from "../utils/format";
 
 const AMENITY = { parking: "Parking", water_supply: "Water supply", security: "Security guard", cctv: "CCTV", power_backup: "Power backup", garden: "Garden", balcony: "Balcony", lift: "Lift", wifi: "WiFi", gym: "Gym", swimming_pool: "Swimming pool", intercom: "Intercom", air_conditioning: "Air conditioning", laundry: "Laundry", gas: "Gas line" };
 const ytId = (u = "") => (u.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/) || [])[1];
@@ -53,7 +53,7 @@ export default function PropertyDetail() {
   const { favs, toggleFav, toast } = useApp();
   const { data: p, loading, error } = useAsync(() => api.property(id).then(toItem), [id]);
   const [box, setBox] = useState(null);
-  const [side, setSide] = useState("contact");
+  const [open, setOpen] = useState(null);
   const [ai, setAi] = useState(false);
   useSEO(p ? titleOf(p) : "Property", p?.property_description ? String(p.property_description).replace(/<[^>]*>/g, "").slice(0, 160) : undefined, p ? listingSeo(p) : {});
   useEffect(() => { if (p?.name) trackView(window.location.pathname, p.name); }, [p?.name]);
@@ -182,47 +182,9 @@ export default function PropertyDetail() {
 
         </div>
 
-        {/* The price and contact box stays in view on the right while the details scroll (computers); it scrolls inside if it is ever taller than the screen. */}
+        {/* Price, the business and one main action stay in view on the right while the details scroll (computers). Each action opens its own window. */}
         <aside className="detail-aside">
-          <div id="enquire" className="card card-pad stack detail-side" style={{ gap: 18, boxShadow: "var(--shadow)" }}>
-            <div>
-              <span className="price-big tnum">{fmtPrice(price)}</span>{isRent && <span className="muted">{p.price_per === "night" ? " / night" : " / month"}</span>}
-              {Number(price) > 0 && <div className="small muted tnum" style={{ marginTop: 4 }}>{fmtFull(price)}{p.price_negotiable ? " · negotiable" : ""}</div>}
-            </div>
-            {p.raise_funds && side !== "invest-done" && <InvestForm p={p} />}
-            {isStay && <Link to={agent?.id ? `/agency/${agent.id}` : "#"} className="row" style={{ color: "var(--text)", gap: 12 }} aria-label={`${agentName(agent)}: view profile`}>
-              <Avatar src={agent?.photo} name={agentName(agent)} size={52} logo />
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <b style={{ color: "var(--text-strong)", fontWeight: 600 }}>{agentName(agent)}</b>
-                <div className="tiny muted">{p.kind === "stay_hotel" ? "Hotel or resort" : "Serviced apartments and stays"}{agent?.address ? ` · ${agent.address}` : ""}</div>
-              </div>
-              <span className="small" style={{ color: "var(--c-red)", fontWeight: 600, whiteSpace: "nowrap" }}>View profile</span>
-            </Link>}
-            {isStay && <StayBooking listingId={p.id} />}
-            {isStay && <ContactForm key="stay" to="agent" stay compact agentId={agent?.id || p.agent_id} agentName={agentName(agent)} agentPhoto={agent?.photo} propertyId={p.id} propertyName={titleOf(p)} />}
-            {!isStay && <>
-            <div className="seg" style={{ width: "100%" }}>
-              <button style={{ flex: 1 }} className={side === "contact" ? "on" : ""} onClick={() => setSide("contact")}><Building2 size={15} /> Agency</button>
-              <button style={{ flex: 1 }} className={side === "owner" ? "on" : ""} onClick={() => setSide("owner")}><User size={15} /> Owner</button>
-              <button style={{ flex: 1 }} className={side === "tour" ? "on" : ""} onClick={() => setSide("tour")}><CalendarCheck size={15} /> Visit</button>
-            </div>
-            {side === "tour" ? <TourForm propertyId={p.id} /> : <ContactForm key={side} to={side === "owner" ? "owner" : "agent"} compact agentId={agent?.id || p.agent_id} agentName={agentName(agent)} agentPhoto={agent?.photo} propertyId={p.id} propertyName={titleOf(p)} />}
-            </>}
-            <div className="hr" style={{ margin: 0 }} />
-            {!isStay && <Link to={agent?.id ? `/agency/${agent.id}` : "#"} className="row" style={{ color: "var(--text)" }}>
-              <Avatar src={agent?.photo} name={agentName(agent)} size={52} logo />
-              <div style={{ minWidth: 0 }}>
-                <b style={{ color: "var(--text-strong)", fontWeight: 500 }}>{agentName(agent)}</b>
-                <div className="tiny muted">{agent?.tier ? `${agencyTier(agent.tier)} agency` : agent?.designation || "Listing agency"}</div>
-                {agent?.avg_rating && <Stars value={agent.avg_rating} size={12} />}
-              </div>
-            </Link>}
-            <div className="row" style={{ gap: 8 }}>
-              {agent?.phone && <a className="btn btn-outline btn-sm" style={{ flex: 1 }} href={`tel:${agent.phone}`}><Phone size={14} /> Call</a>}
-              {agent?.whatsapp && <a className="btn btn-outline btn-sm" style={{ flex: 1 }} href={`https://wa.me/${String(agent.whatsapp).replace(/\D/g, "")}`} target="_blank" rel="noreferrer"><MessageCircle size={14} /> WhatsApp</a>}
-              {agent?.email && <a className="btn btn-outline btn-sm btn-icon" href={`mailto:${agent.email}`} aria-label="Email"><Mail size={14} /></a>}
-            </div>
-          </div>
+          <DetailSide p={p} price={price} unit={isStay ? "/ night" : isRent ? "/ month" : ""} open={open} setOpen={setOpen} InvestForm={InvestForm} />
         </aside>
       </div>
 
@@ -236,7 +198,8 @@ export default function PropertyDetail() {
       <div className="pa-listbar" role="group" aria-label="Contact">
         <a className="pa-sq" href={`tel:${agent?.phone || "+9779801136817"}`} aria-label="Call"><Phone size={20} /></a>
         <a className="pa-sq" href={`https://wa.me/${String(agent?.whatsapp || "9779801136817").replace(/\D/g, "")}?text=${encodeURIComponent(`Hello, I am asking about ${titleOf(p)} (#${p.property_code || p.id})`)}`} target="_blank" rel="noreferrer" aria-label="WhatsApp"><MessageCircle size={20} /></a>
-        <button type="button" className="btn btn-primary" onClick={() => { setSide("contact"); document.getElementById("enquire")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{isSold(p) ? "Ask about similar" : "Enquire"}</button>
+        <button type="button" className="btn btn-primary" onClick={() => setOpen(isSold(p) ? "message" : { stay: "book", invest: p.raise_funds ? "invest" : "message", project: "visit" }[kindOf(p)] || "visit")}>
+          {isSold(p) ? "Ask about similar" : { stay: "Book or ask", invest: p.raise_funds ? "Invest now" : "Ask about investing", project: "Book a site visit" }[kindOf(p)] || "Book a site visit"}</button>
       </div>
 
       {box !== null && <Lightbox images={imgs} index={box} onClose={() => setBox(null)} />}
@@ -302,7 +265,6 @@ function InvestForm({ p }) {
   if (msg) return <div className="invest-done"><Check size={22} /><p className="small">{msg}</p></div>;
   return (
     <form className="stack invest-form" style={{ gap: 10 }} onSubmit={send}>
-      <b>Invest in this project</b>
       <label className="field"><span className="small">Amount (Rs.)</span><input className="input tnum" inputMode="numeric" required placeholder="e.g. 5,00,000" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value.replace(/[^\d,]/g, "") })} /></label>
       <input className="input" required minLength={2} maxLength={80} placeholder="Your name" autoComplete="name" value={f.name} onChange={set("name")} />
       <input className="input" type="tel" required placeholder="Phone" autoComplete="tel" value={f.phone} onChange={set("phone")} />
