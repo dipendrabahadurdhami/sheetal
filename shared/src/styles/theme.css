@@ -3812,3 +3812,4 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   .sb-how { text-align: left; }
   .aw .cform-two { grid-template-columns: minmax(0, 1fr); }
 }
+.ds-wait { height: 100px; border-radius: var(--r-md); }

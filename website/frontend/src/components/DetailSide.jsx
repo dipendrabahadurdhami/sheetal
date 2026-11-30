@@ -70,10 +70,13 @@ export function DetailSide({ p, price: listed, unit: per, open, setOpen, InvestF
       </Link>
 
       {isSold(p) ? <p className="small muted ds-note">This listing is no longer available. Ask the business about similar ones.</p> : null}
+      {/* While a stay checks for online booking, a placeholder, so the wrong button never flashes. */}
+      {kind === "stay" && stay === null ? <div className="sk ds-wait" aria-label="Loading" /> : <>
       <button type="button" className="btn btn-primary btn-block ds-main" onClick={() => setOpen(isSold(p) ? "message" : main.id)}><main.icon size={17} />{isSold(p) ? "Ask about similar" : main.label}</button>
       {rest.length > 0 && <div className={`ds-more n${rest.length}`}>
         {rest.map((a) => <button key={a.id} type="button" className="btn btn-outline" onClick={() => setOpen(a.id)}><a.icon size={15} />{a.label}</button>)}
       </div>}
+      </>}
 
       <div className="ds-icons" role="group" aria-label="Reach the business">
         {agent.phone && <a href={`tel:${agent.phone}`} className="ds-ico"><Phone size={17} /><span>Call</span></a>}
