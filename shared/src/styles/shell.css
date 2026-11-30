@@ -118,3 +118,11 @@ html.has-brand { --sh-rail-on-ink: var(--accent); }
 .sh-panel-id small { display: block; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sh-panel-id > span:last-child { min-width: 0; }
 .sh-sheet-foot { display: grid; gap: 10px; padding: 4px 6px 12px; margin-bottom: 6px; border-bottom: 1px solid var(--line); }
+/* column foot: the business switcher and "view as" fit the column */
+.sh-col-foot > *, .sh-col-foot .pf-menu-wrap { min-width: 0; max-width: 100%; }
+.sh-col-foot .pf-menu-wrap { width: 100%; }
+.sh-col-foot .pf-wsx-name { min-width: 0; flex: 1; overflow: hidden; }
+.sh-col-foot .pf-wsx-name b, .sh-col-foot .pf-wsx-name small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sh-col-foot .pf-wsx.big .pf-wsx-name b { font-size: 14px; }
+.sh-col-foot .pf-side-foot { margin-top: 0; padding: 10px; }
+.sh-col-foot .pf-side-foot select, .sh-col-foot .pf-side-foot .select { width: 100%; max-width: 100%; }
