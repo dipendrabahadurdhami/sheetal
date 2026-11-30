@@ -190,7 +190,7 @@ function BranchCalendar({ tenant, role }) {
   const month = `${ym[0]}-${String(ym[1] + 1).padStart(2, "0")}`;
   const [cal, reload] = useApi(`/calendar?month=${month}${type ? `&type=${encodeURIComponent(type)}` : ""}`);
   const [rule, setRule] = useState(null);
-  useEffect(() => { if (cal?.rule) setRule(cal.rule); }, [cal?.type, cal?.rule?.weekendPct, cal?.rule?.minNights]);
+  useEffect(() => { if (cal?.rule) setRule(cal.rule); }, [cal?.type, cal?.rule?.weekendPct, cal?.rule?.minNights, JSON.stringify(cal?.rule?.longStay ?? [])]);
   const edit = can(role, "hotel.calendar.update");
   const act = (p) => { setBusy(true); run(toast, p, () => { setSel([]); setPrice(""); reload(); }).catch(() => {}).finally(() => setBusy(false)); };
   const setDays = (body) => act(bizApi("PUT", "/calendar/days", { type: cal.type, days: sel, ...body }));
@@ -249,7 +249,21 @@ function BranchCalendar({ tenant, role }) {
                 <div className="pf-chips">{[0, 10, 20, 30].map((x) => <button key={x} type="button" className={`chip ${rule.weekendPct === x ? "active" : ""}`} aria-pressed={rule.weekendPct === x} onClick={() => setRule({ ...rule, weekendPct: x })}>{x ? `+${x}%` : "None"}</button>)}</div>
               </Field>
               <Field label="Shortest stay (nights)"><Input className="input tnum" type="number" min={1} max={60} value={rule.minNights} onChange={(e) => setRule({ ...rule, minNights: Math.max(1, Math.min(60, Number(e.target.value) || 1)) })} /></Field>
-              <Button variant="outline" disabled={busy || (rule.weekendPct === cal.rule.weekendPct && rule.minNights === cal.rule.minNights)} onClick={() => act(bizApi("PUT", "/calendar/rules", { type: cal.type, ...rule }))}>Save rules</Button>
+              <Field label="Long-stay prices (optional)" hint="From a number of nights on: a lower price a night, or one total for exactly that many nights (longer stays pay the same per night). The cheaper price always wins.">
+                <div className="pf-stack" style={{ gap: 6 }}>
+                  {(rule.longStay || []).map((t, i) => {
+                    const set = (patch) => setRule({ ...rule, longStay: rule.longStay.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
+                    return (<div key={i} className="pf-grid-2 tight" style={{ gridTemplateColumns: "1fr 1fr 1fr auto", alignItems: "end" }}>
+                      <Field label="From nights"><Input className="input tnum" type="number" min={2} max={365} value={t.nights ?? ""} onChange={(e) => set({ nights: Number(e.target.value) || "" })} /></Field>
+                      <Field label="Price a night"><Input className="input tnum" inputMode="numeric" value={t.rate ?? ""} onChange={(e) => set({ rate: Number(e.target.value.replace(/D/g, "")) || null, total: null })} /></Field>
+                      <Field label="Or total"><Input className="input tnum" inputMode="numeric" value={t.total ?? ""} onChange={(e) => set({ total: Number(e.target.value.replace(/D/g, "")) || null, rate: null })} /></Field>
+                      <Button variant="ghost" size="sm" icon="x" aria-label="Remove this long-stay price" onClick={() => setRule({ ...rule, longStay: rule.longStay.filter((_, j) => j !== i) })} />
+                    </div>);
+                  })}
+                  {(rule.longStay || []).length < 8 && <Button variant="ghost" size="sm" icon="plus" onClick={() => setRule({ ...rule, longStay: [...(rule.longStay || []), { nights: 7, rate: null, total: null }] })}>Add a long-stay price</Button>}
+                </div>
+              </Field>
+              <Button variant="outline" disabled={busy || JSON.stringify(rule) === JSON.stringify(cal.rule)} onClick={() => act(bizApi("PUT", "/calendar/rules", { type: cal.type, weekendPct: rule.weekendPct, minNights: rule.minNights, longStay: (rule.longStay || []).filter((t) => t.nights >= 2 && (t.rate || t.total)) }))}>Save rules</Button>
             </div></Panel>}
           </div>}
         </div>

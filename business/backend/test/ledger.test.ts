@@ -86,7 +86,7 @@ describe("The books", () => {
   });
 
   it("posts an automatic entry once per source document", async () => {
-    const ctx = await buildSystemContext({ db: app.db as never, log: app.log, tenantId: ids.biz!, handlerId: "test.ledger", requestId: "t1" }, { effectiveLimits: (db, t, plan) => effectiveLimits(db, t, plan) } as never);
+    const ctx = await buildSystemContext({ db: app.db as never, log: app.log, tenantId: ids.biz!, handlerId: "test.ledger", requestId: "t1" }, { effectiveLimits: (db: never, t: never, plan: never) => effectiveLimits(db, t, plan) } as never);
     const s = new LedgerService();
     const one = () => s.postAuto(ctx as never, { source: "invoice", sourceId: "inv-1", date: today, memo: "Invoice INV-1", lines: [{ key: "receivable", debitPaisa: 565_000n }, { key: "sales_other", creditPaisa: 500_000n }, { key: "vat_output", creditPaisa: 65_000n }] });
     const [a, b] = [await one(), await one()];

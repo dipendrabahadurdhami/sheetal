@@ -29,7 +29,9 @@ const AddRooms = z.object({ type: z.string().trim().min(2).max(60), rate: z.numb
 const EditRoom = z.object({ rate: z.number().int().min(0).optional(), type: z.string().trim().min(2).max(60).optional(), status: z.enum(["vacant", "dirty", "blocked"]).optional(), active: z.boolean().optional(), version: z.number().int().min(1).optional() });
 const Days = z.object({ type: z.string().trim().min(1).max(60), days: z.array(date).min(1).max(370), branchId: z.string().max(40).optional(), rate: z.number().int().min(0).max(10_000_000).nullable().optional(), closed: z.boolean().optional() })
   .refine((x) => x.rate !== undefined || x.closed !== undefined, "Set a price, or close or open the dates.");
-const Rules = z.object({ type: z.string().trim().min(1).max(60), weekendPct: z.number().int().min(0).max(200), minNights: z.number().int().min(1).max(60), branchId: z.string().max(40).optional() });
+const LongStay = z.array(z.object({ nights: z.number().int().min(2).max(365), rate: z.number().int().min(1).max(10_000_000).nullable().optional(), total: z.number().int().min(1).max(100_000_000).nullable().optional() })
+  .refine((t) => !!t.rate !== !!t.total, "Give each long-stay price either a price a night or a total, not both.")).max(8);
+const Rules = z.object({ type: z.string().trim().min(1).max(60), weekendPct: z.number().int().min(0).max(200), minNights: z.number().int().min(1).max(60), branchId: z.string().max(40).optional(), longStay: LongStay.optional() });
 const PublicStay = z.object({ from: date, to: date, adults: z.coerce.number().int().min(1, "At least one adult.").max(20).default(2), children: z.coerce.number().int().min(0).max(20).default(0) });
 const PublicBooking = PublicStay.extend({
   branchId: z.string().min(1).max(40), type: z.string().trim().min(1).max(60),
@@ -181,7 +183,7 @@ export class HotelService extends BaseService<B, never, never> {
     this.need(ctx, "hotel.calendar.update");
     const b = Rules.parse(raw);
     const branchId = ctx.branches.branchForNew(b.branchId);
-    await this.write(ctx, (tx) => this.calendar.setRule(tx, branchId, b.type, { weekendPct: b.weekendPct, minNights: b.minNights }),
+    await this.write(ctx, (tx) => this.calendar.setRule(tx, branchId, b.type, { weekendPct: b.weekendPct, minNights: b.minNights, ...(b.longStay ? { longStay: b.longStay } : {}) }),
       () => ({ audit: { action: "calendar.rules", target: `${b.type}: weekend +${b.weekendPct}%, at least ${n(b.minNights)}` }, event: { name: "hotel.calendar.changed", payload: { type: b.type, weekendPct: b.weekendPct, minNights: b.minNights }, branchId } }));
     return { message: "Rules saved." };
   }

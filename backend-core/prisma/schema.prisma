@@ -1628,6 +1628,8 @@ model RoomRule {
   roomType   String @map("room_type")
   weekendPct Int    @default(0) @map("weekend_pct")
   minNights  Int    @default(1) @map("min_nights")
+  /// Long-stay prices: [{ nights, rate } | { nights, total }] (backend-core/src/domain/rates.ts longStayTotal). Empty = none.
+  longStay   Json?  @map("long_stay")
   branch     Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
 
   @@unique([branchId, roomType])

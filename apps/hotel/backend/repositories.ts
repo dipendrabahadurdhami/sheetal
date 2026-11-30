@@ -86,7 +86,7 @@ export class CalendarRepository {
   setDay(ctx: BusinessContext, branchId: string, roomType: string, day: Date, next: { rate: number | null; closed: boolean }) {
     return db(ctx).rateDay.upsert({ where: { branchId_roomType_day: { branchId, roomType, day } }, create: { tenantId: ctx.business.id, branchId, roomType, day, ...next }, update: next });
   }
-  setRule(ctx: BusinessContext, branchId: string, roomType: string, r: { weekendPct: number; minNights: number }) {
+  setRule(ctx: BusinessContext, branchId: string, roomType: string, r: { weekendPct: number; minNights: number; longStay?: { nights: number; rate?: number | null; total?: number | null }[] }) {
     return db(ctx).roomRule.upsert({ where: { branchId_roomType: { branchId, roomType } }, create: { tenantId: ctx.business.id, branchId, roomType, ...r }, update: r });
   }
 }

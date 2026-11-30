@@ -71,6 +71,8 @@ export default function PropertyDetail() {
   const s = specs(p);
   const purpose = purposeOf(p);
   const isRent = purpose === "Rent";
+  // A stay (hotel, serviced apartment, homestay) shows the business first, then booking and a stay-style message, not the sale and rent tools.
+  const isStay = String(p.kind || "").startsWith("stay") || p.price_per === "night";
   const price = isRent ? (p.rent_per_month || p.total_price) : p.total_price;
   const fav = favs.has(Number(p.id));
   const agent = p.agent;
@@ -188,22 +190,33 @@ export default function PropertyDetail() {
               {Number(price) > 0 && <div className="small muted tnum" style={{ marginTop: 4 }}>{fmtFull(price)}{p.price_negotiable ? " · negotiable" : ""}</div>}
             </div>
             {p.raise_funds && side !== "invest-done" && <InvestForm p={p} />}
-            {String(p.kind || "").startsWith("stay") && <StayBooking listingId={p.id} />}
+            {isStay && <Link to={agent?.id ? `/agency/${agent.id}` : "#"} className="row" style={{ color: "var(--text)", gap: 12 }} aria-label={`${agentName(agent)}: view profile`}>
+              <Avatar src={agent?.photo} name={agentName(agent)} size={52} logo />
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <b style={{ color: "var(--text-strong)", fontWeight: 600 }}>{agentName(agent)}</b>
+                <div className="tiny muted">{p.kind === "stay_hotel" ? "Hotel or resort" : "Serviced apartments and stays"}{agent?.address ? ` · ${agent.address}` : ""}</div>
+              </div>
+              <span className="small" style={{ color: "var(--c-red)", fontWeight: 600, whiteSpace: "nowrap" }}>View profile</span>
+            </Link>}
+            {isStay && <StayBooking listingId={p.id} />}
+            {isStay && <ContactForm key="stay" to="agent" stay compact agentId={agent?.id || p.agent_id} agentName={agentName(agent)} agentPhoto={agent?.photo} propertyId={p.id} propertyName={titleOf(p)} />}
+            {!isStay && <>
             <div className="seg" style={{ width: "100%" }}>
               <button style={{ flex: 1 }} className={side === "contact" ? "on" : ""} onClick={() => setSide("contact")}><Building2 size={15} /> Agency</button>
               <button style={{ flex: 1 }} className={side === "owner" ? "on" : ""} onClick={() => setSide("owner")}><User size={15} /> Owner</button>
               <button style={{ flex: 1 }} className={side === "tour" ? "on" : ""} onClick={() => setSide("tour")}><CalendarCheck size={15} /> Visit</button>
             </div>
             {side === "tour" ? <TourForm propertyId={p.id} /> : <ContactForm key={side} to={side === "owner" ? "owner" : "agent"} compact agentId={agent?.id || p.agent_id} agentName={agentName(agent)} agentPhoto={agent?.photo} propertyId={p.id} propertyName={titleOf(p)} />}
+            </>}
             <div className="hr" style={{ margin: 0 }} />
-            <Link to={agent?.id ? `/agency/${agent.id}` : "#"} className="row" style={{ color: "var(--text)" }}>
+            {!isStay && <Link to={agent?.id ? `/agency/${agent.id}` : "#"} className="row" style={{ color: "var(--text)" }}>
               <Avatar src={agent?.photo} name={agentName(agent)} size={52} logo />
               <div style={{ minWidth: 0 }}>
                 <b style={{ color: "var(--text-strong)", fontWeight: 500 }}>{agentName(agent)}</b>
                 <div className="tiny muted">{agent?.tier ? `${agencyTier(agent.tier)} agency` : agent?.designation || "Listing agency"}</div>
                 {agent?.avg_rating && <Stars value={agent.avg_rating} size={12} />}
               </div>
-            </Link>
+            </Link>}
             <div className="row" style={{ gap: 8 }}>
               {agent?.phone && <a className="btn btn-outline btn-sm" style={{ flex: 1 }} href={`tel:${agent.phone}`}><Phone size={14} /> Call</a>}
               {agent?.whatsapp && <a className="btn btn-outline btn-sm" style={{ flex: 1 }} href={`https://wa.me/${String(agent.whatsapp).replace(/\D/g, "")}`} target="_blank" rel="noreferrer"><MessageCircle size={14} /> WhatsApp</a>}

@@ -12,10 +12,12 @@ import { timeAgo } from "../utils/format";
 import { addMessage } from "../utils/threads";
 
 const REASONS = ["More details", "Price", "Site visit", "Documents"];
+// For a stay (hotel, apartment, homestay) a guest asks different things.
+const STAY_REASONS = ["Dates free?", "Price for my stay", "Long stay", "Rooms and beds"];
 // One input with its icon inside, the same height everywhere (contact and visit forms).
 const IconInput = ({ icon: I, ...props }) => <label className="ifield"><I size={16} aria-hidden="true" /><input className="input" {...props} /></label>;
 
-export function ContactForm({ agentId, agentName, agentPhoto, propertyId, propertyName, compact, to = "agent" }) {
+export function ContactForm({ agentId, agentName, agentPhoto, propertyId, propertyName, compact, to = "agent", stay = false }) {
   const { user, toast } = useApp();
   const [f, setF] = useState({ name: user?.user_name || "", email: user?.email || "", phone: user?.phone || "", message: propertyName ? `Hi, I am interested in "${propertyName}". Please share more details.` : "", terms: true, reasons: [] });
   const [busy, setBusy] = useState(false);
@@ -40,7 +42,7 @@ export function ContactForm({ agentId, agentName, agentPhoto, propertyId, proper
   return (
     <form className="cform" onSubmit={submit}>
       <span className="cform-label">I'd like to know about</span>
-      <div className="cform-reasons">{REASONS.map((r) => { const on = f.reasons.includes(r); return <button type="button" key={r} aria-pressed={on} className={`chip ${on ? "active" : ""}`} onClick={() => setF({ ...f, reasons: on ? f.reasons.filter((x) => x !== r) : [...f.reasons, r] })}>{r}</button>; })}</div>
+      <div className="cform-reasons">{(stay ? STAY_REASONS : REASONS).map((r) => { const on = f.reasons.includes(r); return <button type="button" key={r} aria-pressed={on} className={`chip ${on ? "active" : ""}`} onClick={() => setF({ ...f, reasons: on ? f.reasons.filter((x) => x !== r) : [...f.reasons, r] })}>{r}</button>; })}</div>
       <IconInput icon={User} placeholder="Full name" autoComplete="name" required value={f.name} onChange={set("name")} />
       <div className={`cform-two ${compact ? "compact" : ""}`}>
         <IconInput icon={Phone} type="tel" placeholder="Phone (98XXXXXXXX)" autoComplete="tel" required value={f.phone} onChange={set("phone")} />
