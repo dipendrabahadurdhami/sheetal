@@ -354,12 +354,14 @@ export function formFromSaved(kind, v, C) {
   const { details = {}, facilities = [], propertyType, highlights } = v.__saved;
   const idOf = (key, name, sub) => { if (!name) return undefined; const list = sub ? C[key]?.[sub] : C[key]; const hit = (list || []).find?.((o) => o.en?.toLowerCase() === String(name).toLowerCase()); return hit ? hit.id : undefined; };
   // "Kasturi Deluxe Twin" → deluxe: a list word found inside a longer name.
-  const inName = (key, name) => (C[key] || []).find((o) => name && String(name).toLowerCase().includes(String(o.en).toLowerCase().split(" ")[0]))?.id;
+  const inName = (key, name) => { const n = String(name || "").toLowerCase(); let best; for (const o of C[key] || []) { const at = n.indexOf(String(o.en).toLowerCase().split(" ")[0]); if (at >= 0 && (!best || at < best.at)) best = { at, id: o.id }; } return best?.id; };
   const idsOf = (key, names) => (names || []).map((x) => idOf(key, x)).filter(Boolean);
   const stay = kind.startsWith("stay_");
   const hour = (t) => (t ? String(t).split(":")[0] : undefined);
   const { __saved, ...out } = v;
   if (stay) {
+    // A stay's place type is its own field (stayType); the plain-text one from the import is not a choice here.
+    if (typeof out.propertyType === "string") out.propertyType = undefined;
     out.stars = out.stars ?? idOf("stars", details.stars);
     out.stayType = out.stayType ?? idOf(kind === "stay_hotel" ? "stayTypesHotel" : "stayTypesUnit", propertyType);
     out.rules = out.rules ?? idsOf("houseRules", details.house_rules);

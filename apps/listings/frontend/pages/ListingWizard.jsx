@@ -146,7 +146,7 @@ export function ListingWizard({ tenant, Ai, onChanged }) {
 
   return (
     <>
-      <PageHead title={t("wiz.title")} sub={it(C.listingKinds.find((x) => x.id === kind))}
+      <PageHead title={editId ? (lang === "ne" ? "लिस्टिङ सम्पादन" : "Edit listing") : t("wiz.title")} sub={it(C.listingKinds.find((x) => x.id === kind))}
         back={<Link to="/business/listings" className="pf-back"><Icon name="arrow-left" size={15} />{t("nav.listings")}</Link>}
         actions={<><Button variant="outline" icon="wand-sparkles" onClick={() => setAiOpen(true)}>{t("ai.fromText")}</Button><Button variant="ghost" icon="eye" onClick={() => setPreview(!preview)}>{t("wiz.preview")}</Button><Button variant="outline" icon="save" onClick={saveDraft}>{t("wiz.saveDraft")}</Button></>} />
       {aiDrawer}
