@@ -16,6 +16,7 @@ import { Avatar, Menu } from "../core/ui";
 import { CommandPalette, openPalette } from "./CommandPalette";
 import { PANEL_THEMES } from "../core/theme";
 import "../styles/shell.css";
+import "../styles/pages.css";
 
 const SIDES = ["full", "mini", "hidden"];
 const SIDE_LABEL = { full: "Make menu smaller", mini: "Hide menu", hidden: "Show menu" };
