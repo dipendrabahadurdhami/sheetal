@@ -178,3 +178,4 @@
 .sh-app .pf-wiz-steps button[aria-current="step"] { background: var(--accent-soft); }
 .sh-app .pf-wiz-body { border-radius: 12px; }
 @media (max-width: 599px) { .sh-app .sh-wiz-top { grid-template-columns: minmax(0, 1fr) auto; } .sh-app .sh-wiz-top .bar { grid-column: 1 / -1; grid-row: 2; } }
+.sh-app .pf-stat.link > span { padding-right: 20px; }

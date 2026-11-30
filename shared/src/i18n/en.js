@@ -234,7 +234,7 @@ export default {
   "mail.toastDeleted": "Mailbox deleted", "mail.deleteTitle": "Delete {address}?", "mail.deleteText": "All email in it is deleted after 30 days. Forward or export it first.",
   // tour + help
   "tour.label": "Getting started", "tour.skip": "Skip", "tour.show": "Show me", "tour.finish": "Done", "tour.restart": "Show the tour again",
-  "tour.s1Title": "Welcome to {name}", "tour.s1Text": "This is your workspace. Everything for running the business is in the menu on the left.",
+  "tour.s1Title": "Welcome to {name}", "tour.s1Text": "This is your workspace. Your work is grouped into areas: on a computer in the dark strip on the left, on a phone in the tabs at the bottom. Settings is at the bottom of the strip.",
   "tour.s2Title": "Bring your team", "tour.s2Text": "Invite staff and give each a role. They only see what their role allows.",
   "tour.s3Title": "Add a listing in minutes", "tour.s3Text": "Mostly taps, very little typing. Keep it public on Sheetal or private for your own use.",
   "tour.s4Title": "Choose how you get paid", "tour.s4Text": "Let Sheetal collect and pay you weekly, or connect your own QR and wallets.",
