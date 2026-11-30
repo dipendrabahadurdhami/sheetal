@@ -39,7 +39,8 @@ function loadFromApi() {
     .then(([stays, projects, invests]) => {
       fromApi = {
         // A stay is priced by the night.
-        stays: stays.map((p) => ({ ...base(p), deal: "night", kind: "hotel", stars: 0, rating: 0, reviews: 0, perks: [], rooms: [], policy: "moderate" })),
+        // The tag shows what the place really is (Resort, Serviced apartment, Villa…), from the listing's type.
+        stays: stays.map((p) => ({ ...base(p), deal: "night", kind: String(p.property_type || (p.kind === "stay_hotel" ? "hotel" : "stay")).toLowerCase(), typeLabel: p.property_type || (p.kind === "stay_hotel" ? "Hotel" : "Stay"), stars: 0, rating: 0, reviews: 0, perks: [], rooms: [], policy: "moderate" })),
         projects: projects.map((p) => ({ ...base(p), type: p.category, status: p.purpose === "Rent" ? "For rent" : "For sale", from: p.total_price, banks: [] })),
         invests: invests.map((p) => ({ ...base(p), type: p.category, target: p.total_price || 0, raised: 0, investors: 0 })),
       };
@@ -142,7 +143,7 @@ export function Home() {
   );
 }
 const Row = ({ title, to, children }) => <section className="pb-inner pf-stack" style={{ padding: "32px 24px 0" }}><div className="pf-plan-top"><h2 className="pb-h2">{title}</h2><Link to={to} className="link small">See all</Link></div><div className="pb-grid">{children}</div></section>;
-export const StayCard = ({ s }) => <Link to={s.href || `/stays/${s.id}`} className="card pb-card"><div className="pb-cimg"><IMG seed={s.id} src={s.img} /><TypeTag>{s.kind === "hotel" || s.kind === "resort" ? "Hotel" : "Villa"}</TypeTag><Heart type="stay" id={s.id} /></div><div className="pb-cbody"><b>{s.name}</b><span className="small muted">{s.area}, {s.city}{s.rating ? ` · ★ ${s.rating}` : ""}</span>{s.deal ? dealPrice(s) : <span className="pb-price tnum">{rs(s.price)}<small> / night</small></span>}</div></Link>;
+export const StayCard = ({ s }) => <Link to={s.href || `/stays/${s.id}`} className="card pb-card"><div className="pb-cimg"><IMG seed={s.id} src={s.img} /><TypeTag>{s.typeLabel || (s.kind === "hotel" || s.kind === "resort" ? "Hotel" : "Villa")}</TypeTag><Heart type="stay" id={s.id} /></div><div className="pb-cbody"><b>{s.name}</b><span className="small muted">{s.area}, {s.city}{s.rating ? ` · ★ ${s.rating}` : ""}</span>{s.deal ? dealPrice(s) : <span className="pb-price tnum">{rs(s.price)}<small> / night</small></span>}</div></Link>;
 export const ProjectCard = ({ p }) => <Link to={p.href || `/project/${p.id}`} className="card pb-card"><div className="pb-cimg"><IMG seed={p.id} src={p.img} /><TypeTag>Project</TypeTag><Heart type="project" id={p.id} /></div><div className="pb-cbody"><b>{p.name}</b><span className="small muted">{p.area}, {p.city} · {p.status}</span>{p.deal ? dealPrice(p) : <span className="pb-price tnum"><small>Starting from </small>{rsShort(p.from)}</span>}</div></Link>;
 export const InvestCard = ({ v }) => <Link to={v.href || `/investment/${v.id}`} className="card pb-card"><div className="pb-cimg"><IMG seed={v.id} src={v.img} /><TypeTag>Invest</TypeTag><Heart type="invest" id={v.id} /></div><div className="pb-cbody"><b>{v.name}</b><span className="small muted">{v.type} · {v.city}</span>{v.deal ? dealPrice(v) : <><div className="bar" style={{ height: 6, marginTop: 6 }}><i style={{ width: `${(v.raised / v.target) * 100}%` }} /></div><span className="small tnum">{rsShort(v.raised)} of {rsShort(v.target)} · {v.ret} expected, not guaranteed</span></>}</div></Link>;
 
@@ -157,7 +158,7 @@ export function Stays() {
   const TYPES = ["Hotel", "Resort", "Villa", "Apartment", "Homestay"];
   const PERKS = ["Free breakfast", "Lake view", "Mountain view", "Pool", "Wi-Fi", "Kitchen", "Airport pickup"];
   const list = stays.filter((s) => (!f.where || `${s.city} ${s.area}`.toLowerCase().includes(f.where.toLowerCase()))
-    && (!f.type || s.kind === f.type.toLowerCase() || (f.type === "Homestay" && s.kind === "villa"))
+    && (!f.type || String(s.kind).includes(f.type.toLowerCase()) || (f.type === "Homestay" && /villa|home/.test(String(s.kind))))
     && (!f.max || s.price <= f.max) && s.rating >= f.rating && f.perks.every((p) => s.perks.some((x) => x.toLowerCase().includes(p.toLowerCase().split(" ")[0]))))
     .sort((a, b) => (f.sort === "price" ? a.price - b.price : f.sort === "rating" ? b.rating - a.rating : b.reviews - a.reviews));
   const set = (k, v) => setF({ ...f, [k]: v });

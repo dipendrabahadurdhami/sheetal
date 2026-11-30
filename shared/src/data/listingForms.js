@@ -47,6 +47,7 @@ const PUBLISH = {
   id: "publish", label: ["Review and publish", "जाँच र प्रकाशन"], icon: "send",
   fields: [
     { type: "story", name: "title", label: ["Title", "शीर्षक"] },
+    { type: "richtext", name: "description", optional: true, label: ["Description", "विवरण"], note: ["What guests or buyers should know. Use B for bold and the list button for points.", "पाहुना वा खरिदकर्ताले थाहा पाउनुपर्ने कुरा।"] },
     seg("visibility", ["Who can see it", "कसले देख्न सक्छ"], [["public", "Public on Sheetal", "Sheetal मा सार्वजनिक"], ["unlisted", "Only people with the link", "लिंक भएकाले मात्र"], ["private", "Private, my workspace only", "निजी, मेरो कार्यक्षेत्र मात्र"]], { def: "public", note: ["Private listings still work with bookings, POS, agreements and your own website link.", "निजी सूचीमा पनि बुकिङ, POS, सम्झौता र आफ्नै वेबसाइट लिंक चल्छ।"] }),
     choice("boost", ["Promote this listing", "यो सूचीको प्रचार"], "boosts", { optional: true }),
   ],
@@ -153,6 +154,7 @@ export const FORMS = {
     WHERE,
     { id: "rooms", label: ["Rooms", "कोठाहरू"], icon: "bed-double", fields: [
       { type: "repeat", name: "rooms", label: ["Room types", "कोठाका प्रकार"], add: ["Add a room type", "कोठाको प्रकार थप्नुहोस्"], req: true, def: [{ type: "deluxe", bed: "queen", beds: 1, bathroom: "ensuite", count: 4, guests: 2, price: 6500 }], fields: [
+        text("name", ["Name shown to guests (optional)", "पाहुनाले देख्ने नाम (ऐच्छिक)"], { placeholder: "e.g. Kasturi Superior King (garden view)" }),
         choice("type", ["Room type", "कोठाको प्रकार"], "roomTypes"), choice("bed", ["Bed", "बेड"], "bedTypes"),
         counter("count", ["Rooms of this type", "यस प्रकारका कोठा"], 1, 200, { def: 1 }), counter("guests", ["Guests per room", "प्रति कोठा पाहुना"], 1, 12, { def: 2 }),
         counter("beds", ["Beds in the room", "कोठामा बेड"], 1, 8, { def: 1 }), choice("bathroom", ["Bathroom", "बाथरुम"], "bathroomTypes"),
@@ -295,13 +297,15 @@ export function summaryOf(kind, v, C) {
     roadAccess: en(v.roadWidth, "roadWidth"), roadType: en(v.roadType, "roadType"), facing: en(v.facing, "facing"), furnishing: en(v.furnishing, "furnishing"),
     facilities: [...ens(v.facilities, "facilities"), ...ens(v.amenities, stay ? "stayAmenities" : "projectAmenities")].slice(0, 80),
     highlights: (v.highlights || []).join(", ") || undefined,
+    // Formatted text from the Description box (the server keeps only safe formatting). Not sent when the form never had it.
+    ...(v.description !== undefined ? { description: v.description || undefined } : {}),
     youtubeUrl: /^https?:\/\//.test(v.video || "") ? v.video : undefined,
     // Public extras for the property page.
     details: Object.fromEntries(Object.entries({
       nearby: ens(v.nearby, "nearby"), house_rules: ens(v.rules, "houseRules"),
       check_in: v.checkIn ? `${v.checkIn}:00` : undefined, check_out: v.checkOut ? `${v.checkOut}:00` : undefined,
       min_nights: v.minNights, max_guests: v.maxGuests, beds: v.beds,
-      rooms: (v.rooms || []).map((r) => ({ type: en(r.type, "roomTypes") || r.type, bed: en(r.bed, "bedTypes") || r.bed, beds: r.beds, bathroom: en(r.bathroom, "bathroomTypes"), view: en(r.view, "roomViews"), size: r.size, amenities: ens(r.amenities, "roomAmenities"), count: r.count, guests: r.guests, price: r.price })),
+      rooms: (v.rooms || []).map((r) => ({ type: (r.name || "").trim() || en(r.type, "roomTypes") || r.type, bed: en(r.bed, "bedTypes") || r.bed, beds: r.beds, bathroom: en(r.bathroom, "bathroomTypes"), view: en(r.view, "roomViews"), size: r.size, amenities: ens(r.amenities, "roomAmenities"), count: r.count, guests: r.guests, price: r.price })),
       sleeping: (v.sleeping || []).map((r) => ({ room: en(r.type, "sleepingSpaces") || r.type, bed: en(r.bed, "bedTypes") || r.bed, beds: r.beds, bathroom: en(r.bathroom, "bathroomTypes") })),
       bathroom_type: en(v.bathroomType, "bathroomTypes"), bathroom_items: ens(v.bathroomItems, "bathroomAmenities"), kitchen: ens(v.kitchen, "kitchenItems"),
       views: ens(v.views, "roomViews"), safety: ens(v.safety, "safetyItems"), accessibility: ens(v.access, "accessibility"),
@@ -338,4 +342,45 @@ function moreOf(kind, v, C) {
     out.push([c.label?.[0] || c.name, shown]);
   }
   return out.filter(([, x]) => x);
+}
+
+/**
+ * A listing that never went through this form (imported) opens with its saved facts in `__saved` (English names, as the website shows them).
+ * This turns them back into the form's own choices so nothing looks empty: star rating, place type, room types with their name, bed, count,
+ * guests and price, house rules, check-in and check-out, amenities, nearby places, highlights. Anything not found in a list keeps its text.
+ */
+export function formFromSaved(kind, v, C) {
+  if (!v || !v.__saved) return v;
+  const { details = {}, facilities = [], propertyType, highlights } = v.__saved;
+  const idOf = (key, name, sub) => { if (!name) return undefined; const list = sub ? C[key]?.[sub] : C[key]; const hit = (list || []).find?.((o) => o.en?.toLowerCase() === String(name).toLowerCase()); return hit ? hit.id : undefined; };
+  // "Kasturi Deluxe Twin" → deluxe: a list word found inside a longer name.
+  const inName = (key, name) => (C[key] || []).find((o) => name && String(name).toLowerCase().includes(String(o.en).toLowerCase().split(" ")[0]))?.id;
+  const idsOf = (key, names) => (names || []).map((x) => idOf(key, x)).filter(Boolean);
+  const stay = kind.startsWith("stay_");
+  const hour = (t) => (t ? String(t).split(":")[0] : undefined);
+  const { __saved, ...out } = v;
+  if (stay) {
+    out.stars = out.stars ?? idOf("stars", details.stars);
+    out.stayType = out.stayType ?? idOf(kind === "stay_hotel" ? "stayTypesHotel" : "stayTypesUnit", propertyType);
+    out.rules = out.rules ?? idsOf("houseRules", details.house_rules);
+    out.checkIn = out.checkIn ?? hour(details.check_in);
+    out.checkOut = out.checkOut ?? hour(details.check_out);
+    out.minNights = out.minNights ?? details.min_nights;
+    out.maxGuests = out.maxGuests ?? details.max_guests;
+    out.cancellation = out.cancellation ?? idOf("cancellation", details.cancellation);
+    out.amenities = out.amenities ?? idsOf("stayAmenities", facilities);
+    if (!out.rooms && Array.isArray(details.rooms)) out.rooms = details.rooms.map((r) => ({
+      name: r.type, type: idOf("roomTypes", r.type) || inName("roomTypes", r.type) || "standard", bed: idOf("bedTypes", r.bed) || r.bed, beds: r.beds || 1, bathroom: idOf("bathroomTypes", r.bathroom),
+      view: idOf("roomViews", r.view), size: r.size, amenities: idsOf("roomAmenities", r.amenities), count: r.count || 1, guests: r.guests || 2, price: r.price,
+    }));
+    if (!out.sleeping && Array.isArray(details.sleeping)) out.sleeping = details.sleeping.map((r) => ({ type: idOf("sleepingSpaces", r.room) || r.room, bed: idOf("bedTypes", r.bed) || r.bed, beds: r.beds || 1, bathroom: idOf("bathroomTypes", r.bathroom) }));
+  } else if (kind === "project" || kind === "invest") {
+    out.amenities = out.amenities ?? idsOf("projectAmenities", facilities);
+    if (!out.units && Array.isArray(details.units)) out.units = details.units.map((u) => ({ type: idOf("unitTypes", u.type) || u.type, count: u.count, size: u.size, price: u.price }));
+  } else {
+    out.facilities = out.facilities ?? idsOf("facilities", facilities);
+  }
+  out.nearby = out.nearby ?? idsOf("nearby", details.nearby);
+  if (!out.highlights && highlights) out.highlights = String(highlights).split(/,\s*/).filter(Boolean);
+  return out;
 }

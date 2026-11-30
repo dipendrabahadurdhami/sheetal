@@ -1807,3 +1807,13 @@ button.pf-card-row { cursor: pointer; }
 .wm-who span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wm-main { padding: 16px; max-width: 1400px; margin: 0 auto; }
 @media (max-width: 600px) { .wm-main { padding: 8px; } .wm-brand b { display: none; } }
+
+/* Description box in the listing form: formatted text with a small toolbar (bold, points). */
+.pf-rich { display: flex; flex-direction: column; gap: 6px; }
+.pf-rich-bar { display: flex; gap: 4px; }
+.pf-rich-bar button { min-width: 34px; height: 32px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: inherit; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.pf-rich-bar button:hover { background: var(--surface); }
+.pf-rich-area { min-height: 160px; max-height: 420px; overflow: auto; height: auto; padding: 10px 12px; line-height: 1.55; white-space: normal; }
+.pf-rich-area:focus { outline: none; }
+.pf-rich-area ul, .pf-rich-area ol { padding-left: 1.3em; margin: 4px 0; }
+.pf-rich-area p { margin: 0 0 6px; }

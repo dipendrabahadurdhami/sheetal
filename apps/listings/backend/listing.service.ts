@@ -21,7 +21,7 @@ import { hasPerm } from "@sheetal/backend-core/domain/permissions";
 import { COUNTED, LISTING_KINDS, LISTING_PERMS, kindsFor, listingCap } from "@sheetal/backend-core/domain/listings";
 import { effectiveLimits } from "@sheetal/backend-core/domain/addons";
 import { ListingRepository, db } from "./listing.repository.js";
-import { Body, BranchPick, LIVE, columns, day, formOf, priv, row, type Row, type SummaryIn } from "./presenter.js";
+import { Body, BranchPick, LIVE, columns, day, formOf, keepUnsent, priv, row, type Row, type SummaryIn } from "./presenter.js";
 
 export interface ListingDeps { bus: EventBus; mediaBase: string; mediaDir: string; catalog: () => Record<string, string[]> | undefined }
 type Audit = { action: string; target: string; tenantId?: string; meta?: object };
@@ -165,7 +165,7 @@ export class ListingService extends BaseService<L, never, never> {
     const { photos, ...summary } = b.summary;
     const updated = await this.write(ctx, async (tx) => {
       const u = await this.listings.replace(tx, l.id, {
-        ...columns(b.kind, { ...summary, photos }), status, submittedAt: b.submit ? new Date() : l.submittedAt,
+        ...keepUnsent(l, summary.description !== undefined, columns(b.kind, { ...summary, photos })), status, submittedAt: b.submit ? new Date() : l.submittedAt,
         reviewNote: b.submit ? null : l.reviewNote, ...(branchId ? { branchId } : {}),
         private: { ...priv(l), form: { ...b.values, photos: undefined } } as never,
       }, photos.map((file, sort) => ({ file, sort })), b.version);

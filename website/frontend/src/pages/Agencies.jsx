@@ -12,13 +12,16 @@ import { agencyName, agencyTier } from "../utils/format";
 
 const TIERS = ["All", "Pro", "Business", "Starter"];
 
+// What a partner is, from its business type (a hotel is not an "agency").
+const BUSINESS_TYPE = { agency: "Agency", hotel: "Hotel or resort", host: "Homestay and stays", developer: "Developer", sponsor: "Investment sponsor" };
+
 export function AgencyCard({ a }) {
   return (
     <Link to={`/agency/${a.id}`} className="card card-hover agent-card fade-in" style={{ color: "var(--text)" }} aria-label={agencyName(a)} title={agencyName(a)}>
       <span className="agent-logo"><Avatar src={a.photo} name={agencyName(a)} logo /></span>
-      <span className="tier">{agencyTier(a.tier) || "Agency"}</span>
+      <span className="tier">{agencyTier(a.tier) || BUSINESS_TYPE[a.business_type] || "Agency"}</span>
       <h3 style={{ fontSize: 20 }} className="row">{agencyName(a)}</h3>
-      <span className="small muted">{a.address || a.designation || "Real estate agency"}</span>
+      <span className="small muted">{a.address || a.designation || BUSINESS_TYPE[a.business_type] || "Real estate agency"}</span>
       <div className="row small" style={{ gap: 14, marginTop: 6 }}>
         {a.avg_rating ? <span className="row" style={{ gap: 6 }}><Stars value={a.avg_rating} size={12} /><span className="tnum">{a.avg_rating}</span></span> : null}
         {a.listings_count ? <span className="muted tnum">{a.listings_count} listings</span> : null}

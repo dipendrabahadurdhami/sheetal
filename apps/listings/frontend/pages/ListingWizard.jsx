@@ -13,7 +13,7 @@ import { rs, rsShort } from "@sheetal/shared/core/format";
 import { Badge, Button, Drawer, PageHead, Toggle, useToast } from "@sheetal/ui/primitives";
 import { Icon } from "@sheetal/shared/core/icons";
 import { AREA, areaToSqft, sqftToHill } from "@sheetal/shared/data/catalog";
-import { FORMS, HIGHLIGHTS, suggestTitle, summaryOf } from "@sheetal/shared/data/listingForms";
+import { FORMS, HIGHLIGHTS, formFromSaved, suggestTitle, summaryOf } from "@sheetal/shared/data/listingForms";
 import { formFor } from "@sheetal/shared/data/formSetup";
 import { PinPicker } from "./PinPicker.jsx";
 import { kindsFor, planOf } from "@sheetal/shared/core/plans";
@@ -34,7 +34,14 @@ export function ListingWizard({ tenant, Ai, onChanged }) {
   const draft = db.drafts[tenant.id];
   const [kind, setKind] = useState((draft && FORMS[draft.kind] && draft.kind) || (kinds.length === 1 ? kinds[0] : null));
   const [step, setStep] = useState(draft?.step || 0);
-  const [v, setV] = useState(draft?.values || {});
+  const [v, setV] = useState(() => (draft && FORMS[draft.kind] ? formFromSaved(draft.kind, draft.values || {}, C) : draft?.values || {}));
+  // Edit from the listings list: the listing arrives a moment after this page opens. Load it when it does (once per listing).
+  const loaded = useRef(draft?.editId ?? null);
+  React.useEffect(() => {
+    if (!draft?.editId || loaded.current === draft.editId || !FORMS[draft.kind]) return;
+    loaded.current = draft.editId;
+    setKind(draft.kind); setStep(0); setErr({}); setV(formFromSaved(draft.kind, draft.values || {}, C));
+  }, [draft?.editId, draft?.kind, draft?.values, C]);
   const [err, setErr] = useState({});
   const [preview, setPreview] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
@@ -259,6 +266,8 @@ function Control({ f, value, set, opts, it, L, t, C, kind, v, titleSuggest, uplo
       return <Repeat f={f} value={value || []} onChange={set} C={C} it={it} L={L} t={t} />;
     case "story":
       return <Story value={value} set={set} suggest={titleSuggest} kind={kind} t={t} />;
+    case "richtext":
+      return <RichText value={value} onChange={set} label={L(f.label)} />;
     default:
       return null;
   }
@@ -419,11 +428,13 @@ function Docs({ items, value, onChange, t, lang }) {
 function Repeat({ f, value, onChange, C, it, L, t }) {
   const list = value.length ? value : f.def || [];
   const setRow = (i, k, x) => onChange(list.map((r, j) => (j === i ? { ...r, [k]: x } : r)));
+  // The list field that names the row (the room or unit type); an optional own name (e.g. "Kasturi Superior King") is shown instead.
+  const typeSrc = (f.fields.find((sf) => sf.name === "type" && sf.src) || f.fields.find((sf) => sf.src))?.src;
   return (
     <div className="pf-stack tight">
       {list.map((row, i) => (
         <div key={i} className="pf-repeat">
-          <div className="pf-repeat-head"><b>{it((C[f.fields[0].src] || []).find((o) => o.id === row.type) || { en: `#${i + 1}`, ne: `#${i + 1}` })}</b>
+          <div className="pf-repeat-head"><b>{(row.name || "").trim() || it((C[typeSrc] || []).find((o) => o.id === row.type) || { en: `#${i + 1}`, ne: `#${i + 1}` })}</b>
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => onChange(list.filter((_, j) => j !== i))}><Icon name="trash-2" size={14} />{t("common.delete")}</button></div>
           {f.fields.map((sf) => (
             <div key={sf.name} className="pf-repeat-field">
@@ -434,12 +445,41 @@ function Repeat({ f, value, onChange, C, it, L, t }) {
                 <div className="pf-chips">{(C[sf.src] || []).map((o) => { const cur = row[sf.name] || []; const on = cur.includes(o.id); return <button key={o.id} type="button" aria-pressed={on} className={`chip ${on ? "active" : ""}`} onClick={() => setRow(i, sf.name, on ? cur.filter((x) => x !== o.id) : [...cur, o.id])}><Icon name={on ? "check" : o.icon} size={14} />{it(o)}</button>; })}</div>
               ) : sf.type === "counter" ? <Counter value={row[sf.name] ?? sf.def ?? sf.min} min={sf.min} max={sf.max} onChange={(x) => setRow(i, sf.name, x)} label={L(sf.label)} />
                 : sf.type === "price" ? <PriceInput value={row[sf.name]} onChange={(x) => setRow(i, sf.name, x)} quick={sf.quick} per={sf.per && L(sf.per)} />
+                : sf.type === "text" ? <input className="input" value={row[sf.name] || ""} onChange={(e) => setRow(i, sf.name, e.target.value)} placeholder={sf.placeholder} />
                 : <div className="pf-unit"><input className="input tnum" inputMode="numeric" value={row[sf.name] || ""} onChange={(e) => setRow(i, sf.name, Number(e.target.value.replace(/\D/g, "")) || "")} /><span>{sf.unit}</span></div>}
             </div>
           ))}
         </div>
       ))}
-      <Button variant="outline" icon="plus" onClick={() => onChange([...list, { type: (C[f.fields[0].src] || [])[0]?.id }])}>{L(f.add)}</Button>
+      <Button variant="outline" icon="plus" onClick={() => onChange([...list, { type: (C[typeSrc] || [])[0]?.id }])}>{L(f.add)}</Button>
+    </div>
+  );
+}
+
+/**
+ * Description box: shows formatted text (never raw tags). B = bold, list button = points. Pasted text comes in plain, so outside styling
+ * never sneaks in. The value is simple HTML; the server keeps only safe tags.
+ */
+function RichText({ value, onChange, label }) {
+  const ref = useRef(null);
+  const last = useRef(null);
+  // Put the saved text in once, and again only when it changes from outside (opening another listing), so typing never jumps.
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el || value === last.current) return;
+    el.innerHTML = value || "";
+    last.current = value;
+  }, [value]);
+  const emit = () => { const el = ref.current; if (!el) return; const html = el.textContent.trim() ? el.innerHTML : ""; last.current = html; onChange(html); };
+  const cmd = (name) => { ref.current?.focus(); document.execCommand(name); emit(); };
+  const paste = (e) => { e.preventDefault(); document.execCommand("insertText", false, e.clipboardData.getData("text/plain")); };
+  return (
+    <div className="pf-rich">
+      <div className="pf-rich-bar" role="toolbar" aria-label={label}>
+        <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("bold")} aria-label="Bold"><b>B</b></button>
+        <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("insertUnorderedList")} aria-label="Bullet list"><Icon name="list" size={15} /></button>
+      </div>
+      <div ref={ref} className="input pf-rich-area" contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label={label} onInput={emit} onBlur={emit} onPaste={paste} />
     </div>
   );
 }

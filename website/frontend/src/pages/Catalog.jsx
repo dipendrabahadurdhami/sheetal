@@ -49,7 +49,7 @@ const norm = (kind, x) => ({ raw: x, ...(x.live ? normListing(kind, x) : normInn
 // its real sale or rent price, and the full property page.
 const normListing = (kind, x) => {
   const deal = { night: "Stay", rent: "For rent" }[x.deal] ?? (kind === "invest" ? "Invest" : kind === "project" ? "Project" : "For sale");
-  return { id: x.id, to: x.href, img: x.img, name: x.name, type: x.type || (kind === "stay" ? "Hotel" : kind === "project" ? "Colony" : "Land"), city: x.city, area: x.area,
+  return { id: x.id, to: x.href, img: x.img, name: x.name, type: x.typeLabel || x.type || (kind === "stay" ? "Stay" : kind === "project" ? "Colony" : "Land"), city: x.city, area: x.area,
     price: x.price || 0, tag: deal, status: deal, facts: [], sub: x.price ? { night: "/ night", rent: "/ month" }[x.deal] ?? "" : "" };
 };
 const normInner = (kind, x) => kind === "stay"
