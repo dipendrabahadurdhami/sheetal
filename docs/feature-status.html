@@ -114,7 +114,8 @@ const AREAS = [
   { name: "Money", where: "Invoicing, Expenses, Accounting", items: [
     ["Invoices with VAT 13 %", "ok"], ["Payouts", "ok"], ["Expenses and simple profit", "ok"],
     ["Fonepay QR with screenshot, staff approve", "ok", "The only way to pay for now (30 Nov)."], ["eSewa, Khalti, connectIPS", "wait", "Off on purpose. Needs their merchant accounts."],
-    ["Chart of accounts and journal", "no"], ["Bank and cash book", "no"], ["VAT return report", "no"], ["Profit and loss, balance sheet", "no", "Only a simple profit view exists in Expenses."], ["Nepali fiscal year reports", "no"],
+    ["Chart of accounts and journal", "ok", "Live 1 Dec in /business → Accounting (comes with Invoicing)."], ["Bank and cash book (account ledgers)", "ok"], ["VAT summary (13%)", "ok"], ["Profit and loss, balance sheet, trial balance", "ok"], ["Nepali fiscal year reports", "ok"],
+    ["Invoices, expenses, POS, hotel and rent post to the books by themselves", "no", "Next: today entries are typed in Journal."],
   ]},
   { name: "People", where: "HRM", items: [
     ["Staff list, team and roles", "ok"], ["Attendance", "ok"], ["Leave requests and approval", "ok"], ["Shifts", "ok"],
