@@ -15,16 +15,25 @@ import { can } from "@sheetal/shared/core/rbac";
 const money = (paisa) => { const v = Number(paisa || 0) / 100; return `${v < 0 ? "−" : ""}Rs. ${Math.abs(v).toLocaleString("en-IN", { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 })}`; };
 const TYPE_WORD = { asset: "What you own", liability: "What you owe", equity: "Owner's money", income: "Income", expense: "Expenses" };
 const SOURCE_WORD = { manual: "Manual", reversal: "Reversal", invoice: "Invoice", receipt: "Payment received", expense: "Expense", pos: "POS sale", hotel: "Hotel stay", rent: "Rent" };
-const today = () => new Date().toISOString().slice(0, 10);
+// Today in the person's own time zone (Nepal), not world time: early in the Nepali morning world time is still yesterday.
+const today = () => new Date().toLocaleDateString("en-CA");
 const prevFy = (fy) => { const a = Number(fy.slice(0, 4)) - 1; return `${a}-${String((a + 1) % 100).padStart(2, "0")}`; };
 const run = (toast, p, after) => p.then((r) => { if (r?.message) toast(r.message); after?.(r); return r; }).catch((e) => { toast(e.message); throw e; });
 
+// Answers are kept with the address they came from: after switching report or year, the old answer (another shape) is never drawn,
+// and an answer that arrives late for an address no longer shown is dropped.
 function useGet(url, deps = []) {
-  const [data, setData] = useState(null);
+  const [got, setGot] = useState({ url: null, data: null });
   const [err, setErr] = useState(null);
-  const load = () => { if (!url) return; setErr(null); bizApi("GET", url).then((r) => setData(r.data ?? r)).catch((e) => setErr(e.message)); };
+  const load = () => {
+    if (!url) return undefined;
+    let gone = false;
+    setErr(null);
+    bizApi("GET", url).then((r) => { if (!gone) setGot({ url, data: r.data ?? r }); }).catch((e) => { if (!gone) setErr(e.message); });
+    return () => { gone = true; };
+  };
   useEffect(load, [url, ...deps]);
-  return [data, load, err];
+  return [got.url === url ? got.data : null, load, err];
 }
 
 export function AccountingPage({ tenant, role }) {

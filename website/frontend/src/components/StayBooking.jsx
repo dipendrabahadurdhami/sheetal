@@ -20,7 +20,7 @@ async function call(method, path, body) {
   if (!r.ok) throw new Error(j.message || "Something went wrong. Try again.");
   return j;
 }
-const day = (offset) => { const d = new Date(); d.setDate(d.getDate() + offset); return d.toISOString().slice(0, 10); };
+const day = (offset) => { const d = new Date(); d.setDate(d.getDate() + offset); return d.toLocaleDateString("en-CA"); }; // the guest's own date, not world time
 const rs = (n) => `Rs. ${Number(n || 0).toLocaleString("en-IN")}`;
 const toBase64 = (file) => new Promise((ok, fail) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = fail; r.readAsDataURL(file); });
 const qrSrc = (qr) => (/^https?:\/\//.test(qr) || qr.startsWith("/") ? qr : `/${qr}`);
