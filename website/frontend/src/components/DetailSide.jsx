@@ -5,6 +5,7 @@
 // when the business has rooms online; otherwise the main action asks about dates instead.
 
 import { Building2, CalendarCheck, CalendarDays, ChevronRight, HandCoins, Mail, MessageCircle, MessageSquareText, Phone, ShieldCheck, User } from "lucide-react";
+import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { Avatar, Modal, Stars } from "./ui";
 import { ContactForm, TourForm } from "./Forms";
@@ -88,7 +89,8 @@ function ActionWindow({ open, onClose, p, stay, kind, InvestForm }) {
   const [title, sub] = TITLES[open] || TITLES.message;
   const cover = images(p)[0];
   const common = { agentId: agent.id || p.agent_id, agentName: agentName(agent), agentPhoto: agent.photo, propertyId: p.id, propertyName: titleOf(p), onDone: onClose };
-  return (
+  // Drawn at page level: the sticky box would otherwise hold the window inside itself.
+  return createPortal(
     <Modal open onClose={onClose}>
       <div className="aw">
         <div className="aw-head">
@@ -102,6 +104,7 @@ function ActionWindow({ open, onClose, p, stay, kind, InvestForm }) {
         {open === "visit" && <TourForm propertyId={p.id} onDone={onClose} />}
         {open === "invest" && InvestForm && <InvestForm p={p} />}
       </div>
-    </Modal>
+    </Modal>,
+    document.body,
   );
 }
