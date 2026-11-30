@@ -52,5 +52,14 @@ export function fiscalYearOf(d: Date) {
   return `${bs}-${String((bs + 1) % 100).padStart(2, "0")}`;
 }
 
+/** The first and last day of a fiscal year named like "2083-84" (UTC dates, as stored in @db.Date columns). */
+export function fiscalYearRange(fy: string): { from: Date; to: Date } {
+  const bs = Number(fy.slice(0, 4));
+  if (!Number.isInteger(bs) || bs < 2070 || bs > 2200) throw new Error(`Not a fiscal year: ${fy}`);
+  const startOf = (y: number) => { const md = SHRAWAN_1[y] ?? "07-17"; return Date.UTC(y, Number(md.slice(0, 2)) - 1, Number(md.slice(3))); };
+  const y = bs - 57;
+  return { from: new Date(startOf(y)), to: new Date(startOf(y + 1) - 864e5) };
+}
+
 /** INV-2083-84-0001 */
 export const docNo = (prefix: string, fy: string, n: number) => `${prefix}-${fy}-${String(n).padStart(4, "0")}`;

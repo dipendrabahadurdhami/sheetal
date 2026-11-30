@@ -188,11 +188,15 @@ for (const { file, manifest: m, text } of all) {
   aliasChecks(L.LEGACY_ALIASES, L.LEGACY_BUSINESS_GROUPS, "business aliases");
   aliasChecks(L.LEGACY_PLATFORM_ALIASES, L.LEGACY_PLATFORM_GROUPS, "staff aliases");
 
+  // Business permissions added on purpose AFTER the move from the old names, with no old name to come from (they appear in no old template).
+  // Accounting (the books, 1 Dec 2026, docs/architecture/ACCOUNTING.md).
+  const ADDED_PERMISSIONS = new Set(["invoicing.ledger.read", "invoicing.ledger.post", "invoicing.ledger.manage"]);
+
   // every business permission is reachable from an old name; staff may have new-only ones
   const reach = new Set(Object.values(L.LEGACY_ALIASES).flat());
   const reachStaff = new Set(Object.values(L.LEGACY_PLATFORM_ALIASES).flat());
   for (const c of model.catalog) {
-    if (c.app === "platform" ? !reachStaff.has(c.id) : !reach.has(c.id)) {
+    if (c.app === "platform" ? !reachStaff.has(c.id) : !reach.has(c.id) && !ADDED_PERMISSIONS.has(c.id)) {
       if (c.app !== "platform") err("extra", `permission ${c.id} is not the target of any old permission (add it to the alias map or remove it)`);
     }
   }
@@ -231,7 +235,7 @@ for (const { file, manifest: m, text } of all) {
       if (!n) continue;
       if (o.perms[0] === "*") { if (!n.grants.includes("*")) err("extra", `${type}/${o.key}: owner must hold "*"`); continue; }
       const want = expandOld(o.perms, L.LEGACY_ALIASES);
-      const got = names(n.grants);
+      const got = new Set([...names(n.grants)].filter((x) => !ADDED_PERMISSIONS.has(x)));
       if (!sameSet(want, got)) {
         const lost = [...want].filter((x) => !got.has(x)), gained = [...got].filter((x) => !want.has(x));
         err("extra", `${type}/${o.key}: manifests and old template differ${lost.length ? `; missing ${lost.join(", ")}` : ""}${gained.length ? `; extra ${gained.join(", ")}` : ""}`);

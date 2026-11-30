@@ -2274,6 +2274,71 @@ model Payout {
   @@map("payouts")
 }
 
+// ───────────── The books (Accounting): chart of accounts and the journal (docs/architecture/ACCOUNTING.md) ─────────────
+
+/// One account in a business's chart (cash, bank, sales, VAT…). `systemKey` marks the ready accounts the automatic entries use
+/// (they can be renamed, never deleted). `type` decides the side it grows on and where it shows: asset, liability, equity, income, expense.
+/// @app invoicing
+model LedgerAccount {
+  id        String   @id @default(cuid())
+  tenantId  String   @map("tenant_id")
+  code      String
+  name      String
+  type      String
+  systemKey String?  @map("system_key")
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+  lines     JournalLine[]
+
+  @@unique([tenantId, code])
+  @@unique([tenantId, systemKey])
+  @@index([tenantId, type])
+  @@map("ledger_accounts")
+}
+
+/// One journal entry: never changed after it is saved (a mistake is fixed by a reversing entry). `source` + `sourceId` say what made it
+/// (manual, invoice, expense, pos, hotel, rent…) and are unique per business, so an automatic entry is posted only once.
+/// @app invoicing
+model JournalEntry {
+  id         String        @id @default(cuid())
+  tenantId   String        @map("tenant_id")
+  seq        Int
+  date       DateTime      @db.Date
+  fiscalYear String        @map("fiscal_year")
+  memo       String
+  source     String        @default("manual")
+  sourceId   String?       @map("source_id")
+  reversalOf String?       @map("reversal_of")
+  createdBy  String?       @map("created_by")
+  createdAt  DateTime      @default(now()) @map("created_at")
+  lines      JournalLine[]
+
+  @@unique([tenantId, seq])
+  @@unique([tenantId, source, sourceId])
+  @@index([tenantId, date])
+  @@index([tenantId, fiscalYear])
+  @@map("journal_entries")
+}
+
+/// One line of an entry: a debit or a credit (one of them is 0) on one account, in paisa.
+/// @app invoicing
+model JournalLine {
+  id          String        @id @default(cuid())
+  entryId     String        @map("entry_id")
+  accountId   String        @map("account_id")
+  debitPaisa  BigInt        @default(0) @map("debit_paisa")
+  creditPaisa BigInt        @default(0) @map("credit_paisa")
+  note        String?
+  entry       JournalEntry  @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  account     LedgerAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@index([entryId])
+  @@index([accountId])
+  @@map("journal_lines")
+}
+
+
 // ───────────── Expenses and profit ─────────────
 
 /// Money a business spent (salaries, rent, repairs…), for one branch. "draft" = made by a recurring expense and not

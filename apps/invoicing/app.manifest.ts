@@ -27,6 +27,9 @@ const manifest = {
   permissions: [
     { id: "invoicing.invoice.read", label: { en: "See invoices and receipts", ne: "बिल र रसिद हेर्ने" }, scopes: ["branch", "all"], default: "branch", group: "Invoices" },
     { id: "invoicing.invoice.create", label: { en: "Create invoices" }, scopes: ["branch", "all"], default: "branch", group: "Invoices" },
+    { id: "invoicing.ledger.read", label: { en: "See the books and accounting reports" }, scopes: ["all"], default: "all", group: "Accounting" },
+    { id: "invoicing.ledger.post", label: { en: "Post and reverse journal entries" }, scopes: ["all"], default: "all", group: "Accounting" },
+    { id: "invoicing.ledger.manage", label: { en: "Add and rename accounts" }, scopes: ["all"], default: "all", group: "Accounting" },
     {
       id: "invoicing.payout.read",
       label: { en: "See payouts and statements", ne: "भुक्तानी विवरण हेर्ने" },
@@ -39,10 +42,11 @@ const manifest = {
     {
       key: "accountant",
       types: ["hotel", "developer", "agency"],
-      add: ["invoicing.invoice.read:branch", "invoicing.invoice.create:branch", "invoicing.payout.read:branch"],
+      add: ["invoicing.invoice.read:branch", "invoicing.invoice.create:branch", "invoicing.payout.read:branch", "invoicing.ledger.read:all", "invoicing.ledger.post:all", "invoicing.ledger.manage:all"],
     },
     { key: "sales_manager", types: ["developer"], add: ["invoicing.invoice.read:branch"] },
-    { key: "accountant", types: ["sponsor"], add: ["invoicing.invoice.read:branch", "invoicing.payout.read:branch"] },
+    { key: "accountant", types: ["sponsor"], add: ["invoicing.invoice.read:branch", "invoicing.payout.read:branch", "invoicing.ledger.read:all", "invoicing.ledger.post:all", "invoicing.ledger.manage:all"] },
+    { key: "manager", types: ["hotel"], add: ["invoicing.ledger.read:all"] },
   ],
   approvals: [],
   menu: [],
@@ -60,7 +64,7 @@ const manifest = {
   },
   ai: [],
   dependencies: { requires: [], optional: ["hotel"], reads: ["Booking", "FolioLine", "GuestPayment"] },
-  models: ["BizInvoice", "BizReceipt", "Payout", "PayoutItem"],
+  models: ["BizInvoice", "BizReceipt", "Payout", "PayoutItem", "LedgerAccount", "JournalEntry", "JournalLine"],
   branchOwned: [{ model: "BizInvoice", label: { en: "invoice" } }, { model: "Payout", label: { en: "payout" } }, { model: "PayoutItem", label: { en: "payout line" } }],
   settings: [],
   jobs: [],

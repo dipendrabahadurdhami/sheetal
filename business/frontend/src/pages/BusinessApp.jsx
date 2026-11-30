@@ -60,6 +60,7 @@ import { BusinessStart } from "./BusinessStart";
 import { LiveForms } from "./LiveForms";
 import { LiveAgreements } from "./LiveAgreements";
 import { LiveInvoices, LivePayouts } from "./LiveMoney";
+import { AccountingPage } from "@sheetal/app-invoicing/frontend";
 import { ExpensesPage } from "@sheetal/app-expenses/frontend";
 import { LiveStock } from "./LiveStock";
 import { LiveDevelopers } from "./LiveDevelopers";
@@ -236,6 +237,7 @@ function Workspace() {
     ] },
     { group: "group.money", items: [
       { to: "/business/invoices", icon: "receipt", key: "nav.invoices", perm: "invoicing.invoice.read" },
+      { to: "/business/accounting", icon: "calculator", key: "nav.accounting", perm: "invoicing.ledger.read" },
       { to: "/business/payouts", icon: "wallet", key: "nav.payouts", perm: "invoicing.payout.read" },
       manifestNavItem("/business/expenses", { paid: true }),
     ] },
@@ -364,6 +366,7 @@ function Workspace() {
         { path: "/business/forms/responses/:dest", render: ({ dest }) => guard(any("crm.message.reply", "crm.lead.read", "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete"), (<LiveForms key={tenant.id + "r" + dest} tenant={tenant} view="responses" dest={dest} />)) },
         { path: "/business/forms/:id", render: ({ id }) => guard(any("crm.message.reply", "crm.lead.read", "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete"), (<LiveForms key={tenant.id + id} tenant={tenant} view="build" id={id} />)) },
         { path: "/business/invoices", render: () => guard(can(role, "invoicing.invoice.read"), (<LiveInvoices key={tenant.id} tenant={tenant} />)) },
+        { path: "/business/accounting", render: () => paid(can(role, "invoicing.ledger.read"), (<AccountingPage key={tenant.id} tenant={tenant} role={role} />)) },
         { path: "/business/payouts", render: () => guard(can(role, "invoicing.payout.read"), (<LivePayouts key={tenant.id} tenant={tenant} />)) },
         { path: "/business/projects", render: () => guard(any("projects.project.read+projects.project.create+projects.project.update+projects.project.delete", "projects.progress.create"), (<LiveProjects key={tenant.id} tenant={tenant} role={role} />)) },
         { path: "/business/collections", render: () => guard(can(role, "collections.payment.read+collections.payment.create"), (<LiveProjects key={tenant.id + "c"} tenant={tenant} role={role} />)) },

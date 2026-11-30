@@ -10,6 +10,7 @@ import { capContext } from "@sheetal/platform/core/scope-cap";
 import { InvoiceController } from "./invoice.controller.js";
 import { InvoiceService } from "./invoice.service.js";
 import { payoutRoutes } from "./payouts.js";
+import { ledgerRoutes } from "./ledger.routes.js";
 
 export interface InvoicingRoutesOptions { contextOf: (req: FastifyRequest) => Promise<BusinessContext> }
 
@@ -18,4 +19,6 @@ export async function invoicingRoutes(app: FastifyInstance, opts: InvoicingRoute
   new InvoiceController(new InvoiceService({ bus: busOf(app, "invoicing") }), contextOf).register(app);
   // Payouts (read only) are part of the same app: GET /payouts, /payouts/statement, /payouts/:id.
   payoutRoutes(app, contextOf);
+  // The books (Accounting): chart of accounts, journal and reports (docs/architecture/ACCOUNTING.md).
+  ledgerRoutes(app, contextOf);
 }

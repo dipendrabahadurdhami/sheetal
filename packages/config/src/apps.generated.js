@@ -271,6 +271,9 @@ export const APPS = [
     permissions: [
       { id: "invoicing.invoice.read", label: { en: "See invoices and receipts", ne: "बिल र रसिद हेर्ने" }, scopes: ["branch", "all"], default: "branch", group: "Invoices" },
       { id: "invoicing.invoice.create", label: { en: "Create invoices" }, scopes: ["branch", "all"], default: "branch", group: "Invoices" },
+      { id: "invoicing.ledger.read", label: { en: "See the books and accounting reports" }, scopes: ["all"], default: "all", group: "Accounting" },
+      { id: "invoicing.ledger.post", label: { en: "Post and reverse journal entries" }, scopes: ["all"], default: "all", group: "Accounting" },
+      { id: "invoicing.ledger.manage", label: { en: "Add and rename accounts" }, scopes: ["all"], default: "all", group: "Accounting" },
       { id: "invoicing.payout.read", label: { en: "See payouts and statements", ne: "भुक्तानी विवरण हेर्ने" }, scopes: ["branch", "all"], default: "branch", group: "Payouts" },
     ],
     dependencies: { requires: [], optional: ["hotel"] },
