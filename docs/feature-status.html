@@ -64,7 +64,7 @@ button:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   <section class="plan" aria-labelledby="plan-h">
     <h2 id="plan-h">The way to finish, in order</h2>
     <div class="step"><div class="n">1</div><div><h3>Stop adding, start checking (done 30 Nov: all 56 checked; 53 work, 3 are the online booking gap below)</h3><p>No new features. You use each "Works" feature on the live site with a short checklist; I fix anything that fails. The two sample-only screens get a "Coming soon" label so nothing pretends to work.</p></div></div>
-    <div class="step now"><div class="n">2</div><div><h3>Fill the gaps your four businesses need</h3><p>Online booking for your hotel and stays (guests book and pay by Fonepay QR from the listing), then Accounting (ledger, VAT 13 %, profit and loss, balance sheet, Nepali fiscal year), then HRM payroll and payslips, then the guided setup after sign-in.</p></div></div>
+    <div class="step now"><div class="n">2</div><div><h3>Fill the gaps your four businesses need</h3><p>Online booking for your hotel and stays (done 1 Dec; switch it on after adding your real rooms), then Accounting (ledger, VAT 13 %, profit and loss, balance sheet, Nepali fiscal year), then HRM payroll and payslips, then the guided setup after sign-in.</p></div></div>
     <div class="step"><div class="n">3</div><div><h3>The new look and speed</h3><p>Home screen, apps in windows on computers and full screen on phones, one app at a time, fast loading with cache, as in the design preview.</p></div></div>
     <div class="step"><div class="n">4</div><div><h3>Sheetal SMS</h3><p>After you decide the provider and we check the licence rules.</p></div></div>
     <div class="step"><div class="n">5</div><div><h3>Phone and computer apps</h3><p>Rebuilt on the new look, with push notifications.</p></div></div>
@@ -91,7 +91,7 @@ const S = { ok: "Works", part: "Partly done", sample: "Sample screen only", no: 
 const AREAS = [
   { name: "Public website", where: "sheetalproperty.com", items: [
     ["Home, search, map, listing pages", "ok", "Small fix for later: cards beside the map squeeze their text at medium window width."],
-    ["Stays: browse and enquire", "ok"], ["Stays: book and pay online", "part", "Real hotel listings show Enquire only; the Book now flow exists only in old sample screens (found 30 Nov)."],
+    ["Stays: browse and enquire", "ok"], ["Stays: book and pay online", "ok", "Live 1 Dec: guests pick dates and a room, pay your Fonepay QR, send the screenshot; front desk confirms in Bookings. Off until you add your real rooms and switch it on in Bookings."],
     ["Projects: view and enquire", "ok"], ["Projects: reserve and pay online", "part", "Same as stays: not connected for real listings yet."],
     ["Investments: view and enquire", "ok"], ["Investments: invest and pay online", "part", "Same as stays: not connected for real listings yet."],
     ["Requirement form", "ok", "The fee is switched off on live, so it is free."], ["Pay rent online (Fonepay QR + screenshot)", "ok"], ["Business mini-sites and partners", "ok"], ["Post a listing (free)", "ok"],
