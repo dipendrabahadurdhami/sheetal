@@ -303,10 +303,10 @@ export function summaryOf(kind, v, C) {
     youtubeUrl: /^https?:\/\//.test(v.video || "") ? v.video : undefined,
     // Public extras for the property page.
     details: Object.fromEntries(Object.entries({
-      nearby: ens(v.nearby, "nearby"), house_rules: ens(v.rules, "houseRules"),
+      nearby: ens(v.nearby, "nearby"), house_rules: [...ens(v.rules, "houseRules"), ...(v.otherRules || [])],
       check_in: v.checkIn ? `${v.checkIn}:00` : undefined, check_out: v.checkOut ? `${v.checkOut}:00` : undefined,
       min_nights: v.minNights, max_guests: v.maxGuests, beds: v.beds,
-      rooms: (v.rooms || []).map((r) => ({ type: (r.name || "").trim() || en(r.type, "roomTypes") || r.type, bed: en(r.bed, "bedTypes") || r.bed, beds: r.beds, bathroom: en(r.bathroom, "bathroomTypes"), view: en(r.view, "roomViews"), size: r.size, amenities: ens(r.amenities, "roomAmenities"), count: r.count, guests: r.guests, price: r.price })),
+      rooms: (v.rooms || []).map((r) => ({ type: (r.name || "").trim() || en(r.type, "roomTypes") || r.type, bed: en(r.bed, "bedTypes") || r.bed, beds: r.beds, bathroom: en(r.bathroom, "bathroomTypes") || r.otherBathroom, view: en(r.view, "roomViews") || r.otherView, size: r.size, amenities: [...ens(r.amenities, "roomAmenities"), ...(r.otherAmenities || [])], count: r.count, guests: r.guests, price: r.price })),
       sleeping: (v.sleeping || []).map((r) => ({ room: en(r.type, "sleepingSpaces") || r.type, bed: en(r.bed, "bedTypes") || r.bed, beds: r.beds, bathroom: en(r.bathroom, "bathroomTypes") })),
       bathroom_type: en(v.bathroomType, "bathroomTypes"), bathroom_items: ens(v.bathroomItems, "bathroomAmenities"), kitchen: ens(v.kitchen, "kitchenItems"),
       views: ens(v.views, "roomViews"), safety: ens(v.safety, "safetyItems"), accessibility: ens(v.access, "accessibility"),
@@ -366,6 +366,7 @@ export function formFromSaved(kind, v, C) {
     out.stars = out.stars ?? idOf("stars", details.stars);
     out.stayType = out.stayType ?? idOf(kind === "stay_hotel" ? "stayTypesHotel" : "stayTypesUnit", propertyType);
     out.rules = out.rules ?? idsOf("houseRules", details.house_rules);
+    if (!out.otherRules) out.otherRules = (details.house_rules || []).filter((x) => !idOf("houseRules", x));
     out.checkIn = out.checkIn ?? hour(details.check_in);
     out.checkOut = out.checkOut ?? hour(details.check_out);
     out.minNights = out.minNights ?? details.min_nights;
@@ -374,7 +375,9 @@ export function formFromSaved(kind, v, C) {
     out.amenities = out.amenities ?? idsOf("stayAmenities", facilities);
     if (!out.rooms && Array.isArray(details.rooms)) out.rooms = details.rooms.map((r) => ({
       name: r.type, type: idOf("roomTypes", r.type) || inName("roomTypes", r.type) || "standard", bed: idOf("bedTypes", r.bed) || r.bed, beds: r.beds || 1, bathroom: idOf("bathroomTypes", r.bathroom),
-      view: idOf("roomViews", r.view), size: r.size, amenities: idsOf("roomAmenities", r.amenities), count: r.count || 1, guests: r.guests || 2, price: r.price,
+      view: idOf("roomViews", r.view), size: r.size, amenities: idsOf("roomAmenities", r.amenities),
+      // What the lists do not have stays as written: "Mini bar", "Standalone cottage facing the pool".
+      otherAmenities: (r.amenities || []).filter((x) => !idOf("roomAmenities", x)), otherView: idOf("roomViews", r.view) ? undefined : r.view, otherBathroom: idOf("bathroomTypes", r.bathroom) ? undefined : r.bathroom, count: r.count || 1, guests: r.guests || 2, price: r.price,
     }));
     if (!out.sleeping && Array.isArray(details.sleeping)) out.sleeping = details.sleeping.map((r) => ({ type: idOf("sleepingSpaces", r.room) || r.room, bed: idOf("bedTypes", r.bed) || r.bed, beds: r.beds || 1, bathroom: idOf("bathroomTypes", r.bathroom) }));
   } else if (kind === "project" || kind === "invest") {
