@@ -113,6 +113,7 @@ export function BookingsPage({ tenant, role }) {
   const [open, setOpen] = useState(null);
   const [form, setForm] = useState(null);
   const [avail, setAvail] = useState(null);
+  const [proof, setProof] = useState(null); // a website booking's payment screenshot being looked at
   const groups = { upcoming: ["requested", "confirmed"], inhouse: ["checked_in"], past: ["completed"], cancelled: ["cancelled"] };
   const types = [...new Set((rooms || []).map((r) => r.type))];
   useEffect(() => { if (form?.from && form?.to && form.to > form.from) bizApi("GET", `/availability?from=${form.from}&to=${form.to}`).then((r) => setAvail(r.data)).catch(() => setAvail(null)); }, [form?.from, form?.to]);
@@ -129,10 +130,24 @@ export function BookingsPage({ tenant, role }) {
           { key: "d", label: "Stay", num: true, render: (b) => `${fdate(b.from)} – ${fdate(b.to)}` },
           { key: "a", label: "Amount", num: true, align: "right", render: (b) => rs(b.bill.total || b.amount) },
           { key: "s", label: "Status", render: (b) => <Badge tone={BK_TONE[b.status]}>{BK_WORD[b.status]}</Badge> },
-          { key: "x", label: "", align: "right", render: (b) => b.status === "requested" && can(role, "hotel.booking.update") && <Button size="sm" onClick={(e) => { e.stopPropagation(); run(toast, bizApi("PATCH", `/bookings/${b.id}`, { status: "confirmed" }), reload).catch(() => {}); }}>Confirm</Button> },
+          { key: "x", label: "", align: "right", render: (b) => b.status === "requested" && can(role, "hotel.booking.update") && (b.source === "website"
+            // A guest booked on the website and paid the QR: look at the screenshot, then confirm or reject (the guest is emailed).
+            ? <div className="pf-row-actions" style={{ justifyContent: "flex-end" }} onClick={(e) => e.stopPropagation()}>
+                <Button size="sm" variant="ghost" icon="image" onClick={() => bizApi("GET", `/hotel/bookings/${b.id}/proof`).then((r) => setProof({ code: b.code, guest: b.guest, amount: b.bill?.total || b.amount, ...r.data })).catch((x) => toast(x.message))}>Screenshot</Button>
+                <Button size="sm" variant="outline" onClick={() => run(toast, bizApi("POST", `/hotel/bookings/${b.id}/decide`, { decision: "reject" }), reload).catch(() => {})}>Reject</Button>
+                <Button size="sm" onClick={() => run(toast, bizApi("POST", `/hotel/bookings/${b.id}/decide`, { decision: "confirm" }), reload).catch(() => {})}>Confirm</Button>
+              </div>
+            : <Button size="sm" onClick={(e) => { e.stopPropagation(); run(toast, bizApi("PATCH", `/bookings/${b.id}`, { status: "confirmed" }), reload).catch(() => {}); }}>Confirm</Button>) },
         ]} />}
       </section>
       <StayDrawer id={open} rooms={rooms || []} role={role} onClose={() => { setOpen(null); reload(); }} onChange={reload} />
+      <Drawer open={!!proof} onClose={() => setProof(null)} title={proof ? `Payment for ${proof.code}` : ""} sub={proof ? `${proof.guest} · should be ${rs(proof.amount)}` : ""}>
+        {proof && <div className="pf-stack">
+          <img src={`data:${proof.type};base64,${proof.data}`} alt={`Payment screenshot for ${proof.code}`} style={{ width: "100%", borderRadius: 8, border: "1px solid var(--line)" }} />
+          {proof.ref && <p className="small" style={{ margin: 0 }}>Transaction ID the guest typed: <b className="tnum">{proof.ref}</b></p>}
+          <p className="small muted" style={{ margin: 0 }}>Check that this money really reached your account (bank or Fonepay app) before you confirm.</p>
+        </div>}
+      </Drawer>
       <Drawer open={!!form} onClose={() => setForm(null)} title="New booking" footer={form && <><Button variant="ghost" onClick={() => setForm(null)}>Cancel</Button><Button disabled={!form.type || form.guest.trim().length < 2} onClick={() => run(toast, bizApi("POST", "/bookings", { ...form, adults: Number(form.adults) || 1, email: form.email || undefined, phone: form.phone || undefined }), () => { setForm(null); reload(); }).catch(() => {})}>Book</Button></>}>
         {form && <div className="pf-stack">
           <div className="pf-grid-2 tight"><Field label="Check-in"><Input type="date" value={form.from} onChange={(e) => setForm({ ...form, from: e.target.value })} /></Field><Field label="Check-out"><Input type="date" value={form.to} onChange={(e) => setForm({ ...form, to: e.target.value })} /></Field></div>

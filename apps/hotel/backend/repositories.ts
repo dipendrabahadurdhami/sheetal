@@ -23,6 +23,16 @@ export class RoomRepository {
   inView(ctx: BusinessContext) { return db(ctx).room.findMany({ where: { tenantId: ctx.business.id, deletedAt: null, ...inView(ctx) }, include: { branch: { select: { name: true } } }, orderBy: [{ type: "asc" }, { no: "asc" }] }); }
   countActive(ctx: BusinessContext) { return db(ctx).room.count({ where: { tenantId: ctx.business.id, active: true, deletedAt: null } }); }
   countType(ctx: BusinessContext, branchId: string, type: string) { return db(ctx).room.count({ where: { tenantId: ctx.business.id, branchId, type, active: true, deletedAt: null } }); }
+  /** The rooms a website listing sells, per branch and type: rooms tied to the listing; else the rooms of the listing's branch; else (a business
+   *  with one stay listing) the rooms tied to no listing. Biggest room size and the base rate per type, for the booking box. */
+  async forListing(ctx: BusinessContext, listing: { id: number; branchId: string | null; onlyStay: boolean }) {
+    const base = { tenantId: ctx.business.id, active: true, deletedAt: null };
+    const group = (where: Prisma.RoomWhereInput) => db(ctx).room.groupBy({ by: ["branchId", "type"], where: { ...base, ...where }, _count: true, _max: { maxGuests: true, rate: true }, orderBy: [{ type: "asc" }] });
+    let rows = await group({ listingId: listing.id });
+    if (!rows.length && listing.branchId) rows = await group({ branchId: listing.branchId, listingId: null });
+    if (!rows.length && listing.onlyStay) rows = await group({ listingId: null });
+    return rows.filter((r) => r.branchId).map((r) => ({ branchId: r.branchId as string, type: r.type, rooms: r._count, maxGuests: r._max.maxGuests ?? 2, rate: r._max.rate ?? 0 }));
+  }
   typesAt(ctx: BusinessContext, branchId: string) { return db(ctx).room.groupBy({ by: ["type"], where: { tenantId: ctx.business.id, branchId, active: true, deletedAt: null }, _count: true, orderBy: { type: "asc" } }); }
   numbersTaken(ctx: BusinessContext, nos: string[]) { return db(ctx).room.findMany({ where: { tenantId: ctx.business.id, no: { in: nos } }, select: { no: true } }); }
   async addMany(ctx: BusinessContext, rows: { no: string; type: string; rate: number; maxGuests: number; floor?: string; branchId: string; listingId?: number }[]) {

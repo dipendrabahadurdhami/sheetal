@@ -25,7 +25,7 @@ import { projectRoutes } from "@sheetal/app-projects/backend";
 import { investmentRoutes } from "@sheetal/app-investments/backend";
 import { invoicingRoutes } from "@sheetal/app-invoicing/backend";
 import { posRoutes } from "@sheetal/app-pos/backend";
-import { hotelRoutes } from "@sheetal/app-hotel/backend";
+import { hotelRoutes, publicStayRoutes } from "@sheetal/app-hotel/backend";
 import { leadRoutes } from "@sheetal/app-crm/backend";
 import { listingRoutes } from "@sheetal/app-listings/backend";
 import { workspaceRoutes } from "@sheetal/app-workspace/backend";
@@ -100,6 +100,8 @@ export async function buildApp(config: Config, deps: AppDeps & { resolver?: Reso
   await app.register(aiCreditRoutes, { prefix: "/v1" });   // Sheetal AI credits and the AI state (P3-BE-8)
   await app.register(ownAiKeyRoutes, { prefix: "/v1", fetch: deps.fetch });   // the business's own AI accounts and business.ai (P3-FE-6)
   await app.register(hotelRoutes, { prefix: "/v1", contextOf: businessContextOf, fetch: deps.fetch });   // rooms, bookings, front desk, other sites
+  await app.register(publicStayRoutes, { prefix: "/v1", contextOf: businessContextOf,   // booking a stay on the website (public), and the guest's payment screenshot for staff
+    systemContextOf: (tenantId, requestId) => buildSystemContext({ db: app.db as never, log: app.log, tenantId, handlerId: "hotel.website_booking", requestId }, { effectiveLimits: (db, t, plan) => effectiveLimits(db, t, plan) }) as never });
   await app.register(posRoutes, { prefix: "/v1", contextOf: businessContextOf });   // point of sale and stock
   await app.register(projectRoutes, { prefix: "/v1", contextOf: businessContextOf });
   await app.register(investmentRoutes, { prefix: "/v1", contextOf: businessContextOf });

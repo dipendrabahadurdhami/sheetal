@@ -30,6 +30,13 @@ const EditRoom = z.object({ rate: z.number().int().min(0).optional(), type: z.st
 const Days = z.object({ type: z.string().trim().min(1).max(60), days: z.array(date).min(1).max(370), branchId: z.string().max(40).optional(), rate: z.number().int().min(0).max(10_000_000).nullable().optional(), closed: z.boolean().optional() })
   .refine((x) => x.rate !== undefined || x.closed !== undefined, "Set a price, or close or open the dates.");
 const Rules = z.object({ type: z.string().trim().min(1).max(60), weekendPct: z.number().int().min(0).max(200), minNights: z.number().int().min(1).max(60), branchId: z.string().max(40).optional() });
+const PublicStay = z.object({ from: date, to: date, adults: z.coerce.number().int().min(1, "At least one adult.").max(20).default(2), children: z.coerce.number().int().min(0).max(20).default(0) });
+const PublicBooking = PublicStay.extend({
+  branchId: z.string().min(1).max(40), type: z.string().trim().min(1).max(60),
+  name: z.string().trim().min(2, "Enter your name.").max(80), phone: z.string().trim().regex(/^\+?[0-9 -]{7,20}$/, "Enter a phone number we can call."),
+  email: z.union([z.email("Enter a valid email."), z.literal("")]).optional(), note: z.string().trim().max(500).optional(),
+  ref: z.string().trim().max(80).optional(),
+});
 const NewBooking = z.object({
   type: z.string().trim().min(1).max(60), roomId: z.string().max(40).optional(), guest: z.string().trim().min(2, "Enter the guest's name.").max(80),
   phone: z.string().trim().max(30).optional(), email: z.union([z.email(), z.literal("")]).optional(), adults: z.number().int().min(1).max(60).default(2), children: z.number().int().min(0).max(20).default(0),
@@ -296,5 +303,56 @@ export class HotelService extends BaseService<B, never, never> {
       return cur;
     }, () => ({ audit: { action: "booking.checked_out", target: bookingCode(cur) }, event: { name: "hotel.booking.checked_out", payload: { id: cur.id, code: bookingCode(cur), total: bill.total }, branchId: cur.branchId } }));
     return { message: `${cur.guestName} checked out. Room ${cur.room?.no ?? ""} goes to housekeeping.`, data: bookingJson(await this.full(ctx, cur.id)) };
+  }
+
+  // ───── Booking on the website (public, no sign-in; ctx is a system context of the listing's business) ─────
+  /** The room types a guest can book for these dates: free count, night price and total from the calendar. Closed or too-short stays show 0 free. */
+  async publicOptions(ctx: BusinessContext, listing: { id: number; branchId: string | null; onlyStay: boolean }, raw: unknown) {
+    const q = PublicStay.parse(raw);
+    const from = dayOf(q.from), to = dayOf(q.to);
+    const nights = nightsBetween(from, to);
+    if (nights < 1) throw badRequest("Check-out must be after check-in.");
+    if (nights > 60) throw badRequest("Online bookings are up to 60 nights. Send a message for longer stays.");
+    if (from < dayOf(ymd(new Date()))) throw badRequest("Check-in can't be in the past.");
+    const guests = q.adults + q.children;
+    const types = await this.rooms.forListing(ctx, listing);
+    const takenBy = new Map<string, Awaited<ReturnType<BookingRepository["taken"]>>>();
+    const out = [];
+    for (const t of types) {
+      if (!takenBy.has(t.branchId)) takenBy.set(t.branchId, await this.bookings.taken(ctx, t.branchId, from, to));
+      const quote = await quoteStay(db(ctx) as never, { tenantId: ctx.business.id, branchId: t.branchId, type: t.type, from, to });
+      const open = !quote.closed.length && !quote.tooShort;
+      const free = open ? Math.max(0, t.rooms - peak(takenBy.get(t.branchId)!, t.type, from, to)) : 0;
+      out.push({ branchId: t.branchId, type: t.type, maxGuests: t.maxGuests, fits: guests <= t.maxGuests, free, rate: quote.rate, total: quote.total, nights, minNights: quote.tooShort || null, closed: quote.closed.length > 0 });
+    }
+    return out;
+  }
+
+  /** A guest's booking request with their payment screenshot: holds the room as "requested" until front desk confirms it. */
+  async requestOnline(ctx: BusinessContext, listing: { id: number; branchId: string | null; onlyStay: boolean }, raw: unknown, proofFile: string | null) {
+    const b = PublicBooking.parse(raw);
+    const from = dayOf(b.from), to = dayOf(b.to);
+    const option = (await this.publicOptions(ctx, listing, b)).find((o) => o.branchId === b.branchId && o.type === b.type);
+    if (!option) throw notFound("That room type isn't offered here any more. Choose another.");
+    if (!option.fits) throw badRequest(`A ${b.type} takes up to ${option.maxGuests} guests.`);
+    if (option.closed) throw conflict(`${b.type} is closed on some of those nights. Choose other dates.`);
+    if (option.minNights) throw badRequest(`${b.type} stays are at least ${option.minNights} nights.`);
+    if (option.free < 1) throw conflict(`No ${b.type} room is free for all of those nights. Choose other dates or another room.`);
+    const created = await this.write(ctx, async (tx) => {
+      await this.checkFree(tx, b.branchId, b.type, null, from, to);
+      return (await this.bookings.create(tx, {
+        branchId: b.branchId, roomType: b.type, guestName: b.name, phone: b.phone, email: b.email || null, adults: b.adults, children: b.children,
+        checkIn: from, checkOut: to, rate: option.rate, status: "requested", source: "website", notes: b.note || null,
+        paymentProof: proofFile, paymentRef: b.ref || null,
+      })) as Full;
+    }, (c) => ({ audit: { action: "booking.requested_online", target: `${bookingCode(c)} ${b.name}` }, event: { name: "hotel.booking.created", payload: { id: c.id, code: bookingCode(c), nights: option.nights, rate: option.rate }, branchId: b.branchId } }));
+    return { code: bookingCode(created), total: option.total, nights: option.nights, type: b.type, from: b.from, to: b.to, name: b.name, email: b.email || null };
+  }
+
+  /** The guest's payment screenshot of an online booking (private file name), for staff who can see bookings. */
+  async proofOf(ctx: BusinessContext, id: string) {
+    this.need(ctx, "hotel.booking.read", "pos.frontdesk.use");
+    const cur = await this.full(ctx, id);
+    return { file: (cur as Full & { paymentProof?: string | null }).paymentProof ?? null, ref: (cur as Full & { paymentRef?: string | null }).paymentRef ?? null };
   }
 }

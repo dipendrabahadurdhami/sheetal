@@ -26,6 +26,7 @@ import { useAsync } from "../hooks/useAsync";
 import { useApp } from "../context/AppContext";
 import { Lightbox, Empty, Avatar, Stars } from "../components/ui";
 import { ContactForm, TourForm, Reviews } from "../components/Forms";
+import { StayBooking } from "../components/StayBooking";
 import { PropertyCard } from "../components/PropertyCard";
 import { agencyTier, agentName, fmtFull, fmtPrice, images, isSold, purposeOf, specs, titleOf, fmtDate } from "../utils/format";
 
@@ -187,6 +188,7 @@ export default function PropertyDetail() {
               {Number(price) > 0 && <div className="small muted tnum" style={{ marginTop: 4 }}>{fmtFull(price)}{p.price_negotiable ? " · negotiable" : ""}</div>}
             </div>
             {p.raise_funds && side !== "invest-done" && <InvestForm p={p} />}
+            {String(p.kind || "").startsWith("stay") && <StayBooking listingId={p.id} />}
             <div className="seg" style={{ width: "100%" }}>
               <button style={{ flex: 1 }} className={side === "contact" ? "on" : ""} onClick={() => setSide("contact")}><Building2 size={15} /> Agency</button>
               <button style={{ flex: 1 }} className={side === "owner" ? "on" : ""} onClick={() => setSide("owner")}><User size={15} /> Owner</button>

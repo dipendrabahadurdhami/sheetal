@@ -1696,6 +1696,10 @@ model Booking {
   notes       String?
   /// The other site's id for a stay imported from its calendar (iCal UID), so syncing again updates it.
   externalUid String?        @map("external_uid")
+  /// A guest who booked on the website pays the business's Fonepay QR and sends a screenshot: the private file name (proofs) and the transaction id
+  /// they typed. Front desk looks at it before confirming the requested booking.
+  paymentProof String?       @map("payment_proof")
+  paymentRef   String?       @map("payment_ref")
   createdBy   String?        @map("created_by")
   createdAt   DateTime       @default(now()) @map("created_at")
   /// Kernel columns (P2-W4): who changed it last, the version for 409 conflicts, and the soft-delete marks.
