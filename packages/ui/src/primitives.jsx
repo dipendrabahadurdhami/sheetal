@@ -196,14 +196,16 @@ export function Modal({ open, onClose, title, children, footer, wide }) {
   );
 }
 
-export function Drawer({ open, onClose, title, sub, children, footer }) {
+// `dock` (optional, added for the Areas look): on wide screens the panel sits beside the list instead of over it
+// (no grey cover, the list stays clickable); on smaller screens it is the same side panel as before.
+export function Drawer({ open, onClose, title, sub, children, footer, dock = false }) {
   const t = useT();
   useEsc(open, onClose);
   if (!open) return null;
   return (
     <>
-      <div className="pf-scrim" onClick={onClose} />
-      <aside className="pf-drawer" role="dialog" aria-modal="true" aria-label={title}>
+      <div className={dock ? "pf-scrim pf-scrim-dock" : "pf-scrim"} onClick={onClose} />
+      <aside className={dock ? "pf-drawer pf-drawer-dock" : "pf-drawer"} role="dialog" aria-modal={dock ? undefined : "true"} aria-label={title}>
         <div className="pf-drawer-head">
           <div><h3>{title}</h3>{sub && <span className="small muted">{sub}</span>}</div>
           <IconButton icon="x" label={t("common.close")} onClick={onClose} />

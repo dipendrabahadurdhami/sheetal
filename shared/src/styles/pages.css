@@ -179,3 +179,15 @@
 .sh-app .pf-wiz-body { border-radius: 12px; }
 @media (max-width: 599px) { .sh-app .sh-wiz-top { grid-template-columns: minmax(0, 1fr) auto; } .sh-app .sh-wiz-top .bar { grid-column: 1 / -1; grid-row: 2; } }
 .sh-app .pf-stat.link > span { padding-right: 20px; }
+
+/* ── Phase 2b: details beside the list ──
+   A read-only record panel (ViewDrawer) docks on the right on wide screens: no grey cover, the list shrinks beside it
+   and stays clickable, so another row simply switches the details. Edit forms still open over the page. */
+@media (min-width: 1280px) {
+  .sh-app .pf-scrim-dock { display: none; }
+  .sh-app .pf-drawer-dock { top: var(--sh-top-h); width: 400px; border-radius: 0; border-left: 1px solid var(--line); box-shadow: -8px 0 24px rgba(40, 40, 44, .06); z-index: 25; animation: sh-dock-in .28s cubic-bezier(.2, .8, .2, 1); }
+  .sh-app:has(.pf-drawer-dock) .sh-view { margin-right: 400px; margin-left: 0; transition: margin-right .28s cubic-bezier(.2, .8, .2, 1); }
+  .sh-app:has(.pf-drawer-dock) .pf-table tr.click:focus-visible td, .sh-app:has(.pf-drawer-dock) .pf-table tr.click:active td { background: var(--accent-soft); }
+}
+@keyframes sh-dock-in { from { transform: translateX(24px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sh-app .pf-drawer-dock { animation: none; } }

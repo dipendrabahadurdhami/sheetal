@@ -10,7 +10,7 @@ import { Button, Drawer } from "../primitives.jsx";
 export function ViewDrawer({ open, onClose, title, sub, facts = [], children, onEdit, onDelete, actions, deleteLabel = "Delete" }) {
   const shown = facts.filter(([, v]) => v !== undefined && v !== null && v !== "" && v !== false);
   return (
-    <Drawer open={open} onClose={onClose} title={title} sub={sub}
+    <Drawer open={open} onClose={onClose} title={title} sub={sub} dock
       footer={(onEdit || onDelete || actions) && <>
         {onDelete && <Button variant="ghost" className="pf-danger pf-foot-left" icon="trash-2" onClick={onDelete}>{deleteLabel}</Button>}
         {actions}
