@@ -16,16 +16,21 @@ const RECENT_KEY = "sheetal_recent_search";
 const readRecent = () => { try { const v = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]"); return Array.isArray(v) ? v.slice(0, 5) : []; } catch { return []; } };
 const saveRecent = (q) => { try { const v = [q, ...readRecent().filter((x) => x !== q)].slice(0, 5); localStorage.setItem(RECENT_KEY, JSON.stringify(v)); } catch { /* storage off */ } };
 
-/** Splits the query into words and an optional group filter (type:… or in:…). */
+/** Splits the query into words, an optional group filter (type:… or in:…) and field filters (status:unpaid → { status: "unpaid" }). */
 export function parseQuery(q) {
   const words = [];
+  const fields = {};
   let group = null;
   for (const w of q.trim().toLowerCase().split(/\s+/).filter(Boolean)) {
-    const m = w.match(/^(type|in):(.+)$/);
-    if (m) group = m[2]; else words.push(w);
+    const m = w.match(/^([a-z]+):(.+)$/);
+    if (m && (m[1] === "type" || m[1] === "in")) group = m[2];
+    else if (m) fields[m[1]] = m[2];
+    else words.push(w);
   }
-  return { words, group };
+  return { words, group, fields };
 }
+/** A record matches field filters when each named field holds the value (status:review finds "in_review"). */
+export const fieldsMatch = (x, fields) => Object.entries(fields).every(([k, v]) => String(x[k] ?? "").toLowerCase().replace(/_/g, " ").includes(v.replace(/_/g, " ")));
 /** A group filter matches a group by its first letters, so "booking", "bookings" and "book" all find Bookings. */
 export const groupMatches = (want, group) => {
   const g = group.toLowerCase(), w = want.replace(/s$/, "");
@@ -39,7 +44,7 @@ function Marked({ text, words }) {
   return s.split(re).map((part, i) => (i % 2 ? <mark key={i}>{part}</mark> : <React.Fragment key={i}>{part}</React.Fragment>));
 }
 
-export function CommandPalette({ nav, actions = [], records = [] }) {
+export function CommandPalette({ nav, actions = [], records = [], loadRecords }) {
   const t = useT();
   const { navigate } = useRouter();
   const [open, setOpen] = useState(false);
@@ -60,19 +65,31 @@ export function CommandPalette({ nav, actions = [], records = [] }) {
     return () => { document.removeEventListener("keydown", h); document.removeEventListener("pf-open-palette", o); };
   }, []);
   useEffect(() => { if (open) { setQ(""); setI(0); setChip("All"); setRecent(readRecent()); setTimeout(() => input.current?.focus(), 0); } }, [open]);
+  // Live records (listings, bookings, people…) from the panel's loader, fetched when search opens; kept for a minute.
+  const [live, setLive] = useState([]);
+  const loadedAt = useRef(0);
+  useEffect(() => {
+    if (!open || !loadRecords || Date.now() - loadedAt.current < 60_000) return undefined;
+    let gone = false;
+    loadedAt.current = Date.now();
+    Promise.resolve().then(loadRecords).then((r) => { if (!gone) setLive(Array.isArray(r) ? r : []); }).catch(() => { loadedAt.current = 0; });
+    return () => { gone = true; };
+  }, [open, loadRecords]);
 
   const all = useMemo(() => [
     ...nav.flatMap((g) => g.items).map((it) => ({ group: "Pages", icon: it.icon, label: it.label || t(it.key), sub: g_label(nav, it, t), to: it.to })),
     ...actions.map((a) => ({ group: "Create", ...a })),
     ...records.map((r) => ({ ...r, group: r.kind === "setting" ? "Settings" : r.group || "Records" })),
-  ], [nav, actions, records, t]);
+    ...live.map((r) => ({ ...r, group: r.group || "Records" })),
+  ], [nav, actions, records, live, t]);
 
-  const { words, group } = useMemo(() => parseQuery(q), [q]);
+  const { words, group, fields } = useMemo(() => parseQuery(q), [q]);
   const matched = useMemo(() => {
-    const byGroup = group ? all.filter((x) => groupMatches(group, x.group)) : all;
-    if (!words.length) return group ? byGroup : byGroup.filter((x) => x.group === "Pages" || x.group === "Create");
+    const hasFields = Object.keys(fields).length > 0;
+    const byGroup = (group ? all.filter((x) => groupMatches(group, x.group)) : all).filter((x) => !hasFields || fieldsMatch(x, fields));
+    if (!words.length) return group || hasFields ? byGroup : byGroup.filter((x) => x.group === "Pages" || x.group === "Create");
     return byGroup.filter((x) => { const hay = `${x.label} ${x.sub || ""} ${x.keywords || ""} ${x.group}`.toLowerCase(); return words.every((w) => hay.includes(w)); });
-  }, [all, words, group]);
+  }, [all, words, group, fields]);
   const counts = useMemo(() => matched.reduce((m, x) => ({ ...m, [x.group]: (m[x.group] || 0) + 1 }), {}), [matched]);
   const chips = ["All", ...Object.keys(counts)];
   const chipNow = chips.includes(chip) ? chip : "All";
@@ -121,7 +138,7 @@ export function CommandPalette({ nav, actions = [], records = [] }) {
             );
           }) : <li className="empty">{t("cmd.none")}{q.trim() ? `: "${q.trim()}". Try fewer words.` : ""}</li>}
         </ul>
-        <div className="pf-palette-foot"><span><kbd>↑</kbd><kbd>↓</kbd> {t("cmd.move")}</span><span><kbd>Enter</kbd> {t("cmd.open")}</span><span><kbd>Tab</kbd> filter</span><span className="pf-pal-tip">Try <b>type:bookings</b> or <b>in:settings</b></span></div>
+        <div className="pf-palette-foot"><span><kbd>↑</kbd><kbd>↓</kbd> {t("cmd.move")}</span><span><kbd>Enter</kbd> {t("cmd.open")}</span><span><kbd>Tab</kbd> filter</span><span className="pf-pal-tip">Try <b>type:bookings</b> or <b>status:draft</b></span></div>
       </div>
     </div>
   );

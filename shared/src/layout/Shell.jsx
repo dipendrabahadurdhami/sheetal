@@ -65,7 +65,7 @@ function useWidth() {
   return w;
 }
 
-export function Shell({ sub, nav, settings, mark, sideFooter, topExtra, topTools, preview = [], userMenu, banner, notifications = [], notifTo, onReadAll, brandSlot, style, quickCreate = [], records = [], themes = PANEL_THEMES, children }) {
+export function Shell({ sub, nav, settings, mark, sideFooter, topExtra, topTools, preview = [], userMenu, banner, notifications = [], notifTo, onReadAll, brandSlot, style, quickCreate = [], records = [], loadRecords, themes = PANEL_THEMES, children }) {
   const { path } = useRouter();
   const t = useT();
   const lang = useLang();
@@ -223,7 +223,7 @@ export function Shell({ sub, nav, settings, mark, sideFooter, topExtra, topTools
           {previewHere && <div className="pf-preview-note" role="note"><Icon name="eye" size={16} /><span><b>Coming soon.</b> This screen shows how it will work, with sample data. Nothing you enter here is saved or sent yet.</span></div>}
           {children}
         </main>
-        <CommandPalette nav={nav} actions={quickCreate} records={records.some((r) => r.kind === "setting") ? records : [...records, ...setItems.map((it) => ({ kind: "setting", icon: it.icon, label: it.label, sub: "Settings", to: it.to }))]} />
+        <CommandPalette nav={nav} actions={quickCreate} loadRecords={loadRecords} records={records.some((r) => r.kind === "setting") ? records : [...records, ...setItems.map((it) => ({ kind: "setting", icon: it.icon, label: it.label, sub: "Settings", to: it.to }))]} />
       </div>
 
       {phone && !inSettings && news.length > 0 && (news.length === 1

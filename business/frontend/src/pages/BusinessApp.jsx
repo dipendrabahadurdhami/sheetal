@@ -273,6 +273,22 @@ function Workspace() {
   const ended = ["suspended", "cancelled"].includes(tenant.status) && s.impersonating !== tenant.id;
   const serverNotifs = useServerNotifs(bizApi, "/notifications", true, tenant.id);
   const notifs = serverNotifs;
+  // Search (Ctrl K) also finds the business's real records: fetched when search opens, only from lists this role may read.
+  const canListings = any("listings.listing.read+listings.listing.create+listings.listing.update+listings.listing.delete+listings.listing.publish");
+  const canBookings = stays && can(role, "hotel.booking.read");
+  const canLeads = can(role, "crm.lead.read");
+  const canTeam = can(role, "workspace.team.read");
+  const loadRecords = React.useCallback(async () => {
+    const get = (ok, path) => (ok ? bizApi("GET", path).then((r) => r.data).catch(() => null) : Promise.resolve(null));
+    const [listings, bookings, leads, team] = await Promise.all([get(canListings, "/listings"), get(canBookings, "/bookings"), get(canLeads, "/leads?take=200"), get(canTeam, "/team")]);
+    const word = (s) => String(s || "").replace(/_/g, " ");
+    return [
+      ...(Array.isArray(listings) ? listings : []).map((l) => ({ group: "Listings", icon: "house", label: l.title, sub: `${l.id} · ${word(l.status)}`, status: l.status, to: "/business/listings" })),
+      ...(Array.isArray(bookings) ? bookings : []).map((b) => ({ group: "Bookings", icon: "clipboard-list", label: `${b.code || b.id} · ${b.guest}`, sub: `${b.from} to ${b.to} · ${word(b.status)}`, keywords: b.phone, status: b.status, to: "/business/bookings" })),
+      ...(Array.isArray(leads) ? leads : []).map((l) => ({ group: "Customers", icon: "users", label: l.name || l.email || l.phone, sub: [l.listingTitle, word(l.stage)].filter(Boolean).join(" · "), keywords: `${l.email || ""} ${l.phone || ""}`, status: l.stage, to: "/business/inbox" })),
+      ...(team?.members || []).map((m) => ({ group: "People", icon: "user", label: m.name || m.email, sub: m.email, status: m.status, to: "/business/team" })),
+    ];
+  }, [canListings, canBookings, canLeads, canTeam, tenant.id]);
   const notifications = notifs.list.slice(0, 6).map((n) => ({ ...n, onOpen: () => notifs.read(n.id) }));
 
   // The business at the top of the sidebar. With its own branding (logo or colours) it takes Sheetal's logo spot;
@@ -308,6 +324,7 @@ function Workspace() {
         can(role, "workspace.team.invite") && { icon: "briefcase", label: "Post a job", to: "/business/jobs", area: "people" },
         { icon: "calendar-days", label: t("hr.apply"), to: "/business/people", area: "people" },
       ].filter(Boolean)}
+      loadRecords={loadRecords}
       records={[
         ...settingsSections(role, t).flatMap((g) => g.items.map((i) => ({ kind: "setting", icon: i.icon, label: i.label, sub: `Settings · ${g.group}`, keywords: i.keywords, to: i.to }))),
         ...(opsOf(db, tenant.id).bookings || []).map((b) => ({ group: "Bookings", icon: "clipboard-list", label: `${b.id} · ${b.guest}`, sub: b.type, to: "/business/bookings" })),
