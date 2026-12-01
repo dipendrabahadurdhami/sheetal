@@ -20,7 +20,7 @@ const apiIds = new WeakMap();
 let nextApiId = 1;
 const apiId = (api) => { if (!apiIds.has(api)) apiIds.set(api, nextApiId++); return apiIds.get(api); };
 const who = () => { try { return (localStorage.getItem("sheetal_token") || "").slice(-16); } catch { return ""; } };
-const memoKey = (api, tenant, branch, url) => `${apiId(api)}|${who()}|${tenant || ""}|${branch || ""}|${url}`;
+export const memoKey = (api, tenant, branch, url) => `${apiId(api)}|${who()}|${tenant || ""}|${branch || ""}|${url}`;
 
 function useLoad(path, params, opts, shape) {
   const api = opts.api || bizApi;
