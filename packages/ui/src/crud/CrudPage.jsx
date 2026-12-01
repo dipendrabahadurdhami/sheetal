@@ -16,7 +16,7 @@ import { useBranch } from "@sheetal/shared/core/branch";
 import { useStore } from "@sheetal/shared/core/store";
 import { useT } from "@sheetal/shared/core/i18n";
 import { TODAY } from "@sheetal/shared/core/format";
-import { Button, Confirm, Empty, PageHead, Select, Stat, useToast } from "../primitives.jsx";
+import { Button, Confirm, Empty, Loading, PageHead, Select, Stat, useToast } from "../primitives.jsx";
 import { Icon } from "@sheetal/shared/core/icons";
 import { DataTable } from "./DataTable.jsx";
 import { Drawer } from "./Drawer.jsx";
@@ -190,7 +190,7 @@ export function CrudPage({
       <section className="card pf-panel">
         {filterBar}
         {layout === "cards"
-          ? (rows === null && !error ? <p className="muted pf-pad">{resource.loadingText || t("kit.loading")}</p> : error ? <DataTable columns={[]} rows={null} error={error} onRetry={refresh} />
+          ? (rows === null && !error ? <Loading label={resource.loadingText || t("kit.loading")} /> : error ? <DataTable columns={[]} rows={null} error={error} onRetry={refresh} />
             : rows.length === 0 ? emptyNode : <div className={list.gridClass || "pf-card-grid"}>{rows.map((r) => <React.Fragment key={r.id}>{renderCard(r, rowActionsFor(r))}</React.Fragment>)}</div>)
           : <DataTable columns={columns} rows={rows} loading={loading} error={error} onRetry={refresh} empty={emptyNode} mobile="cards" primary={list.primary || columns[0]?.key}
               secondary={list.secondary || []} onRowClick={view.facts || canUpdate ? openRow : undefined} minWidth={list.minWidth || 720}

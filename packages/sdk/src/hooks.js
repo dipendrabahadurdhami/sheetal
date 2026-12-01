@@ -11,26 +11,35 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useBranch } from "@sheetal/shared/core/branch";
 import { useToast } from "@sheetal/ui/primitives";
 import { ApiError, bizApi, getActiveTenant } from "./client.js";
-import { buildUrl, invalidate, makeLoader, register, splitResponse } from "./requests.js";
+import { buildUrl, invalidate, makeLoader, recall, register, remember, splitResponse } from "./requests.js";
 
 export { buildUrl, invalidate, makeLoader, splitResponse };
+
+// One number per API function, so the business API and the admin API never share a remembered answer.
+const apiIds = new WeakMap();
+let nextApiId = 1;
+const apiId = (api) => { if (!apiIds.has(api)) apiIds.set(api, nextApiId++); return apiIds.get(api); };
+const who = () => { try { return (localStorage.getItem("sheetal_token") || "").slice(-16); } catch { return ""; } };
+const memoKey = (api, tenant, branch, url) => `${apiId(api)}|${who()}|${tenant || ""}|${branch || ""}|${url}`;
 
 function useLoad(path, params, opts, shape) {
   const api = opts.api || bizApi;
   const branch = useBranch()?.branch;
   const tenant = opts.tenantId ?? getActiveTenant();
   const url = path === null || path === undefined || opts.skip ? null : buildUrl(path, params);
+  const key = url ? memoKey(api, tenant, branch, url) : null;
   const [tick, setTick] = useState(0);
-  const [state, setState] = useState({ res: null, error: null, loading: !!url });
+  const [state, setState] = useState(() => ({ res: recall(key) ?? null, error: null, loading: !!url }));
   const loader = useRef(null);
   if (!loader.current) loader.current = makeLoader();
   const refresh = useCallback(() => setTick((n) => n + 1), []);
 
   useEffect(() => {
     if (!url) { setState({ res: null, error: null, loading: false }); return undefined; }
-    setState((s) => ({ ...s, loading: true }));
+    const seen = recall(key);
+    setState((s) => ({ ...s, res: seen ?? s.res, loading: true }));
     loader.current.run(() => api("GET", url),
-      (res) => setState({ res, error: null, loading: false }),
+      (res) => { remember(key, res); setState({ res, error: null, loading: false }); },
       (e) => setState((s) => ({ res: s.res, error: e instanceof ApiError ? e : new ApiError(0, e?.message || "Something went wrong."), loading: false })));
     return () => loader.current.cancel();
   }, [url, tenant, branch, tick, api]);

@@ -82,3 +82,24 @@ describe("splitResponse", () => {
 describe("invalidate", () => {
   it("does nothing when no list is on screen", () => { expect(() => invalidate(["/expenses"])).not.toThrow(); });
 });
+
+describe("page memory", () => {
+  it("gives back what was remembered and forgets it after a write under that path", async () => {
+    const { recall, remember, forget } = await import("./requests.js");
+    forget();
+    remember("1|u|t|b|/expenses?month=11", { data: [1] });
+    remember("1|u|t|b|/rooms", { data: [2] });
+    expect(recall("1|u|t|b|/expenses?month=11")).toEqual({ data: [1] });
+    invalidate(["/expenses"]);
+    expect(recall("1|u|t|b|/expenses?month=11")).toBeUndefined();
+    expect(recall("1|u|t|b|/rooms")).toEqual({ data: [2] });
+    expect(recall(null)).toBeUndefined();
+  });
+  it("keeps only the newest 80", async () => {
+    const { recall, remember, forget } = await import("./requests.js");
+    forget();
+    for (let i = 0; i < 85; i++) remember(`k|/p${i}`, i);
+    expect(recall("k|/p0")).toBeUndefined();
+    expect(recall("k|/p84")).toBe(84);
+  });
+});

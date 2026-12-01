@@ -53,8 +53,36 @@ export const register = (path, fn) => {
 };
 /** Refresh every list on screen whose path equals or sits under one of `paths`. */
 export function invalidate(paths = []) {
+  forget(paths);
   for (const [key, fns] of lists) {
     if (paths.some((p) => key === p || key.startsWith(`${p}/`))) fns.forEach((f) => f());
   }
 }
 
+
+// Page memory: the last answer for each address, so a page opened before shows at once and then refreshes quietly
+// (02-design-system.md, "Page memory"). In this tab's memory only, never saved to the device. The key holds the person,
+// the business, the branch and the address, so nobody sees another person's or business's answer. Newest 80 are kept.
+const memo = new Map();
+const MEMO_MAX = 80;
+/** The remembered answer for `key`, or undefined. */
+export function recall(key) {
+  if (!key || !memo.has(key)) return undefined;
+  const v = memo.get(key);
+  memo.delete(key); memo.set(key, v); // most recently used last
+  return v;
+}
+/** Remembers `res` under `key`, dropping the oldest when more than 80 are kept. */
+export function remember(key, res) {
+  if (!key) return;
+  memo.delete(key); memo.set(key, res);
+  while (memo.size > MEMO_MAX) memo.delete(memo.keys().next().value);
+}
+/** Forgets every remembered answer whose address equals or sits under one of `paths` (after a write), or all of them. */
+export function forget(paths) {
+  if (!paths) { memo.clear(); return; }
+  for (const key of [...memo.keys()]) {
+    const addr = key.slice(key.lastIndexOf("|") + 1).split("?")[0];
+    if (paths.some((p) => addr === p || addr.startsWith(`${p}/`))) memo.delete(key);
+  }
+}

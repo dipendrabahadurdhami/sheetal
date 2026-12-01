@@ -273,3 +273,7 @@
   .sh-app .pf-cat-list li > :last-child:not(.pf-two + *) { margin-left: auto; }
   .sh-app .pf-cat-list .pf-row-actions { flex-direction: row; }
 }
+
+/* the grey loading rows wait 150 ms before they show, so a page that answers fast never flashes them */
+.sh-app .pf-loading { animation: sh-late 0s linear .15s both; }
+@keyframes sh-late { from { visibility: hidden; } to { visibility: visible; } }
