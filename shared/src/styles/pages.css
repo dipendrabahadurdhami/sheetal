@@ -262,3 +262,7 @@
 .sh-app .pf-table .pf-two > b:not(.tnum) { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word; min-width: 10ch; }
 .sh-app .pf-table .pf-two > small:not(.tnum) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sh-app .pf-table .pf-person { max-width: 100%; }
+
+/* icon + name rows with any number of buttons after them (home sections, listing setup, form setup): every extra button
+   gets its own column on the same line, so a switch never drops under the name */
+.sh-app .pf-cat-list li { grid-template-columns: 34px minmax(0, 1fr); grid-auto-flow: column; grid-auto-columns: auto; }
