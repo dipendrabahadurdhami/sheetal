@@ -274,10 +274,13 @@ function Workspace() {
   const serverNotifs = useServerNotifs(bizApi, "/notifications", true, tenant.id);
   const notifs = serverNotifs;
   // Search (Ctrl K) also finds the business's real records: fetched when search opens, only from lists this role may read.
-  const canListings = any("listings.listing.read+listings.listing.create+listings.listing.update+listings.listing.delete+listings.listing.publish");
-  const canBookings = stays && can(role, "hotel.booking.read");
-  const canLeads = can(role, "crm.lead.read");
-  const canTeam = can(role, "workspace.team.read");
+  // Only lists whose page is in this person's menu (the menu already applied role, plan and apps), so a search never asks
+  // for something the business hasn't got (which would pop up the upgrade panel).
+  const inMenu = (to) => nav.some((g) => g.items.some((i) => i.to === to));
+  const canListings = inMenu("/business/listings");
+  const canBookings = inMenu("/business/bookings") && can(role, "hotel.booking.read");
+  const canLeads = inMenu("/business/inbox") && can(role, "crm.lead.read");
+  const canTeam = inMenu("/business/team") && can(role, "workspace.team.read");
   const loadRecords = React.useCallback(async () => {
     const get = (ok, path) => (ok ? bizApi("GET", path).then((r) => r.data).catch(() => null) : Promise.resolve(null));
     const [listings, bookings, leads, team] = await Promise.all([get(canListings, "/listings"), get(canBookings, "/bookings"), get(canLeads, "/leads?take=200"), get(canTeam, "/team")]);
