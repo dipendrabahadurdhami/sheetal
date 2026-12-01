@@ -53,4 +53,12 @@ describe("panel frame", () => {
     for (const name of ["Profile", "Billing", "Branches"]) expect(html).toContain(`>${name}</a>`);
     expect(html).not.toContain("sh-fab"); // no + New in Settings
   });
+  it("no access and not found say what to do and lead back home", async () => {
+    const { NoAccess, Pending } = await import("./Shell");
+    const wrap = (el) => renderToStaticMarkup(<StoreProvider><I18nProvider lang="en"><RouterProvider mode="hash">{el}</RouterProvider></I18nProvider></StoreProvider>);
+    expect(wrap(<NoAccess home="/business" />)).toContain("owner or manager");
+    expect(wrap(<NoAccess home="/admin" who="Ask a Sheetal super admin." />)).toContain("super admin");
+    expect(wrap(<Pending home="/business" />)).toContain("Page not found");
+    expect(wrap(<Pending home="/business" />)).toContain("btn-outline");
+  });
 });

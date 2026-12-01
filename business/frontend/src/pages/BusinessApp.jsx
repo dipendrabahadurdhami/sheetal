@@ -268,7 +268,7 @@ function Workspace() {
     ? { to: can(role, SETTINGS_ALL) ? "/business/settings" : "/business/billing", groups: setGroups.filter((g) => g.items.length), match: ["/business/settings", "/business/billing", "/business/plans", "/business/marketplace", "/business/domains", "/business/developers", "/business/data", "/business/branches", "/business/channels", "/business/ai-accounts"] }
     : null;
 
-  const guard = (ok, el) => (ok ? el : <NoAccess />);
+  const guard = (ok, el) => (ok ? el : <NoAccess home="/business" />);
   const paid = (ok, el) => (free ? <UpgradeNeeded /> : guard(ok, el));
   const ended = ["suspended", "cancelled"].includes(tenant.status) && s.impersonating !== tenant.id;
   const serverNotifs = useServerNotifs(bizApi, "/notifications", true, tenant.id);
@@ -342,7 +342,7 @@ function Workspace() {
       <BranchProvider key={branchId} value={{ branch, branchId, allowed, canAll, first: openBranches[0] }}>
       {(billingMode === "apps" || billingMode === "shadow") && <BillingPrompts names={(app, edition) => ({ app: appName(app), edition })} />}
       {onApps && hereApp && <ReadOnlyBanner appName={appName(hereApp)} access={ent.accessOf(hereApp)} />}
-      {ended ? <BackupOnly tenant={tenant} /> : <Routes fallback={<Pending part={2} />} routes={[
+      {ended ? <BackupOnly tenant={tenant} /> : <Routes fallback={<Pending home="/business" />} routes={[
         { path: "/business", render: () => (<LiveOverview key={tenant.id} tenant={tenant} role={role} />) },
         { path: "/business/plans", render: () => guard(can(role, "workspace.billing.manage"), <Plans key={tenant.id} tenant={tenant} />) },
         { path: "/business/jobs", render: () => guard(can(role, "workspace.team.invite"), <Jobs key={tenant.id} tenant={tenant} />) },

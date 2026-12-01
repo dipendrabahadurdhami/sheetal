@@ -146,7 +146,7 @@ export default function AdminApp() {
     { id: "templates", label: t("gm.templates"), icon: "file-text", el: isStaffLive() ? <LiveTemplates /> : <AdminMessages only="templates" /> },
     { id: "expiry", label: t("gm.expiry"), icon: "calendar-x", el: isStaffLive() ? <LiveExpiry /> : <AdminMessages only="expiry" /> },
   ]} />;
-  const guard = (perm, el) => (perm === true || (Array.isArray(perm) ? canAny(role, perm) : can(role, perm)) ? el : <NoAccess />);
+  const guard = (perm, el) => (perm === true || (Array.isArray(perm) ? canAny(role, perm) : can(role, perm)) ? el : <NoAccess home={nav[0]?.items[0]?.to} who="Ask a Sheetal super admin to change your staff role." />);
 
   // Signed in as staff: the bell comes from the server (work waiting for Sheetal's team); otherwise the sample's.
   const sampleNotifs = useNotifs("admin", adminLive(db));
@@ -174,7 +174,7 @@ export default function AdminApp() {
         {config.demo && <MenuButton icon="rotate-ccw" onClick={reset}>{t("psettings.resetDemo")}</MenuButton>}
         <MenuButton icon="log-out" onClick={() => { try { localStorage.removeItem("sheetal_token"); } catch { /* storage off */ } window.location.href = "/"; }}>{t("menu.signOut")}</MenuButton>
       </>}>
-      <Routes fallback={<Pending part={3} />} routes={[
+      <Routes fallback={<Pending home={nav[0]?.items[0]?.to} />} routes={[
         // The website admin's home is the website's traffic; the business admin's is the businesses-and-money dashboard.
         { path: "/admin", render: () => guard("platform.dashboard.read", web ? analyticsHub() : isStaffLive() ? <LiveDashboard /> : <AdminDashboard />) },
         { path: "/admin/tenants", render: () => guard("platform.business.read", <AdminTenants />) },

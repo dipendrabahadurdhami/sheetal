@@ -245,20 +245,24 @@ export function MenuButton({ icon, children, onClick }) {
 }
 export const MenuSep = () => <div className="pf-menu-sep" />;
 
-/** A link that is not built yet: shown as "page not found" (the old "part 2 pending" note is gone). */
-export function Pending() {
+/** A link that leads nowhere: "Page not found" with a way back to the panel's home (`home`, optional). */
+export function Pending({ home }) {
+  const t = useT();
   return (
     <div className="card pf-empty-card">
-      <div className="pf-empty"><Icon name="map" size={40} strokeWidth={1.4} /><h3>Page not found</h3><p>This link does not lead to a page. Use the menu or search (Ctrl K) to find what you need.</p></div>
+      <div className="pf-empty"><Icon name="map" size={40} strokeWidth={1.4} /><h3>Page not found</h3><p>This link does not lead to a page. Use the menu or search (Ctrl K) to find what you need.</p>
+        {home && <Link to={home} className="btn btn-outline btn-sm"><Icon name="arrow-left" size={15} />{t("tab.home")}</Link>}</div>
     </div>
   );
 }
 
-export function NoAccess() {
+/** A page this person's role may not open: says so, who can change it (`who`, default: an owner or manager), and a way back home. */
+export function NoAccess({ home, who }) {
   const t = useT();
   return (
     <div className="card pf-empty-card">
-      <div className="pf-empty"><Icon name="lock" size={40} strokeWidth={1.4} /><h3>{t("noaccess.title")}</h3><p>{t("noaccess.text")}</p></div>
+      <div className="pf-empty"><Icon name="lock" size={40} strokeWidth={1.4} /><h3>{t("noaccess.title")}</h3><p>{who || t("noaccess.text")}</p>
+        {home && <Link to={home} className="btn btn-outline btn-sm"><Icon name="arrow-left" size={15} />{t("tab.home")}</Link>}</div>
     </div>
   );
 }
