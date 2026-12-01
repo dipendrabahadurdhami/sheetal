@@ -114,6 +114,10 @@ html.has-brand { --sh-rail-on-ink: var(--accent); }
 }
 @keyframes sh-fab-in { from { opacity: 0; transform: translateY(8px); } }
 
+/* offline: one slim slate line under the top bar (not red: nothing is wrong with the person's work) */
+.sh-offline { position: sticky; top: var(--sh-top-h); z-index: 29; display: flex; align-items: center; gap: 8px; padding: 7px 16px; background: var(--c-slate); color: var(--c-white); font-size: 12.5px; animation: sh-fade .2s ease-out; }
+.sh-offline span { min-width: 0; }
+
 /* thin loading line under the top bar while a page the person opened is fetching */
 .sh-busy { position: sticky; top: var(--sh-top-h); z-index: 29; height: 2px; margin-bottom: -2px; pointer-events: none; overflow: hidden; opacity: 0; transition: opacity .2s; }
 .sh-busy.on { opacity: 1; }

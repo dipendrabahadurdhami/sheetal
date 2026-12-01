@@ -43,6 +43,17 @@ function useBusy(path) {
   return busy;
 }
 
+/** False while the device has no internet connection (the browser says so). */
+function useOnline() {
+  const [on, setOn] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine !== false));
+  useEffect(() => {
+    const up = () => setOn(true), down = () => setOn(false);
+    window.addEventListener("online", up); window.addEventListener("offline", down);
+    return () => { window.removeEventListener("online", up); window.removeEventListener("offline", down); };
+  }, []);
+  return on;
+}
+
 function useWidth() {
   const [w, setW] = useState(() => (typeof window === "undefined" ? 1400 : window.innerWidth));
   useEffect(() => {
@@ -61,6 +72,7 @@ export function Shell({ sub, nav, settings, mark, sideFooter, topExtra, topTools
   const { db, update } = useStore();
   const width = useWidth();
   const busy = useBusy(path);
+  const online = useOnline();
   const phone = width < 900;
   const sideKey = `sheetal_side_${sub || "panel"}`;
   const [sideChoice, setSideChoice] = useState(() => { try { const v = localStorage.getItem(sideKey); return SIDES.includes(v) ? v : null; } catch { return null; } });
@@ -179,6 +191,7 @@ export function Shell({ sub, nav, settings, mark, sideFooter, topExtra, topTools
         {phone && !inSettings && area && area.items.length > 1 && (
           <nav className="sh-phtabs" aria-label={area.label}>{area.items.map((it) => <Link key={it.to} to={it.to} className={isOn(it) ? "on" : undefined} aria-current={isOn(it) ? "page" : undefined}>{it.label || t(it.key)}</Link>)}</nav>
         )}
+        {!online && <div className="sh-offline" role="status"><Icon name="wifi-off" size={15} /><span>You're offline. Showing what was loaded before; changes can't be saved until you're back.</span></div>}
         {banner}
         <div className={`sh-busy ${busy ? "on" : ""}`} role="progressbar" aria-hidden={!busy} aria-label="Loading" />
         <main className="pf-main sh-view" id="main">
