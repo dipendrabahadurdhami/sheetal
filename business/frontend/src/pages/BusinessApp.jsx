@@ -326,7 +326,18 @@ function Workspace() {
         can(role, "workspace.team.read+workspace.team.invite+workspace.team.update+workspace.team.remove") && { icon: "user-plus", label: t("team.invite"), to: "/business/team", area: "people" },
         can(role, "workspace.team.invite") && { icon: "briefcase", label: "Post a job", to: "/business/jobs", area: "people" },
         { icon: "calendar-days", label: t("hr.apply"), to: "/business/people", area: "people" },
-      ].filter(Boolean)}
+        // More create actions, each for the business types and roles it belongs to (owner, 1 Dec: + New shows what this business really makes).
+        stays && any("hotel.calendar.update", "hotel.booking.update") && { icon: "bed-double", label: "Add a room", to: "/business/frontdesk", area: "work" },
+        stays && any("pos.restaurant.use", "pos.frontdesk.use") && { icon: "receipt", label: "New sale at the till", to: "/business/till", area: "work" },
+        stays && any("pos.extra.create", "pos.restaurant.use") && { icon: "package", label: "Add stock", to: "/business/stock", area: "work" },
+        types.includes("developer") && can(role, "projects.project.create") && { icon: "building-2", label: "New project", to: "/business/projects", area: "work" },
+        types.includes("developer") && can(role, "projects.visit.create") && { icon: "calendar-check", label: "Book a site visit", to: "/business/projects", area: "work" },
+        types.includes("sponsor") && can(role, "investments.offering.create") && { icon: "trending-up", label: "New investment offer", to: "/business/investors", area: "work" },
+        types.includes("agency") && can(role, "rentals.rental.create") && { icon: "key-round", label: "New rental lease", to: "/business/rentals", area: "work" },
+        (types.includes("developer") || types.includes("agency")) && can(role, "collections.payment.create") && { icon: "hand-coins", label: "Record a payment", to: "/business/collections", area: "money" },
+        can(role, "expenses.expense.create") && { icon: "wallet", label: "Add an expense", to: "/business/expenses", area: "money" },
+        can(role, "people.person.create") && { icon: "user-plus", label: "Add a staff member", to: "/business/people", area: "people" },
+      ].filter(Boolean).filter((q) => inMenu(q.to.split("/").slice(0, 3).join("/")) || q.to === "/business/listings/new")}
       loadRecords={loadRecords}
       records={[
         ...settingsSections(role, t).flatMap((g) => g.items.map((i) => ({ kind: "setting", icon: i.icon, label: i.label, sub: `Settings · ${g.group}`, keywords: i.keywords, to: i.to }))),

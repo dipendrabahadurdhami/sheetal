@@ -130,7 +130,14 @@ export function Shell({ sub, nav, settings, mark, markImg, sideFooter, topExtra,
   const areaLabel = inSettings ? t("nav.settings") : area?.label;
   // Phone page tabs: the area's pages, or in Settings every settings section, so each opens as its own page.
   const phTabs = inSettings ? setItems : area?.items || [];
-  const news = areaId === "home" ? quickCreate : quickCreate.filter((q) => !q.area || q.area === areaId);
+  // + New lists everything this person can create here (the panel already applied role, plan and business type), grouped by
+  // area, with the open area's group first.
+  const news = quickCreate;
+  const areaOfNew = (q) => (areas.some((a) => a.id === q.area) ? q.area : "");
+  const newGroups = [...new Set([areaId, ...areas.map((a) => a.id), ""])]
+    .map((id) => ({ id, label: areas.find((a) => a.id === id)?.label || "More", items: quickCreate.filter((q) => areaOfNew(q) === id) }))
+    .filter((g) => g.items.length);
+  const showGroups = newGroups.length > 1;
 
   const curLang = LANGS.find((l) => l.id === lang) || LANGS[0];
   const nextLang = LANGS[(LANGS.indexOf(curLang) + 1) % LANGS.length];
@@ -148,7 +155,7 @@ export function Shell({ sub, nav, settings, mark, markImg, sideFooter, topExtra,
   };
   const newMenu = news.length > 0 && (
     <Menu trigger={({ toggle }) => <button type="button" className="btn btn-sm sh-new" onClick={toggle} aria-label={t("cmd.new")}><Icon name="plus" size={15} /><span>{t("cmd.new")}</span></button>}>
-      {news.map((q) => <MenuLink key={q.to + q.label} to={q.to} icon={q.icon}>{q.label}</MenuLink>)}
+      {newGroups.map((g) => <React.Fragment key={g.id || "more"}>{showGroups && <div className="sh-new-grp" aria-hidden="true">{g.label}</div>}{g.items.map((q) => <MenuLink key={q.to + q.label} to={q.to} icon={q.icon}>{q.label}</MenuLink>)}</React.Fragment>)}
     </Menu>
   );
 
@@ -246,7 +253,7 @@ export function Shell({ sub, nav, settings, mark, markImg, sideFooter, topExtra,
         <div className="sh-sheet" ref={sheetRef} role="dialog" aria-modal="true" aria-label={sheet === "more" ? t("tab.menu") : sheet === "new" ? t("tab.new") : "Areas"}>
           <i className="sh-grab" aria-hidden="true" />
           {sheet === "more" && (brandSlot || sideFooter) && <div className="sh-sheet-foot">{brandSlot}{sideFooter}</div>}
-          {sheet === "new" && <><span className="sh-grp">{t("tab.new")}</span>{news.map((q) => <Link key={q.to + q.label} to={q.to} className="sh-sl"><Icon name={q.icon} size={19} /><span>{q.label}</span></Link>)}</>}
+          {sheet === "new" && newGroups.map((g) => <React.Fragment key={g.id || "more"}><span className="sh-grp">{showGroups ? g.label : t("tab.new")}</span>{g.items.map((q) => <Link key={q.to + q.label} to={q.to} className="sh-sl"><Icon name={q.icon} size={19} /><span>{q.label}</span></Link>)}</React.Fragment>)}
           {sheet !== "new" && (sheet === "more" ? areas.slice(4) : areas).map((a) => (
             <Link key={a.id} to={a.items[0].to} className={`sh-sl ${a.id === areaId ? "on" : ""}`}><Icon name={a.icon} size={19} /><span>{a.label}</span></Link>
           ))}

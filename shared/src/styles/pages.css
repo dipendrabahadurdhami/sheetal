@@ -297,3 +297,6 @@
 @media (max-width: 599px) {
   .sh-app .sh-view .input[style*="width"], .sh-app .sh-view .select[style*="width"] { width: auto !important; flex: 1 1 140px; min-width: 0; }
 }
+
+/* the search box inside the search window has no border or focus ring of its own: the window around it is the box */
+.pf-palette-in input, .pf-palette-in input:focus, .pf-palette-in input:focus-visible { border: 0 !important; outline: 0 !important; box-shadow: none !important; background: transparent !important; }
