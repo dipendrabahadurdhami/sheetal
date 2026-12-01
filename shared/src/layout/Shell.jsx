@@ -84,6 +84,26 @@ export function Shell({ sub, nav, settings, mark, sideFooter, topExtra, topTools
   const cycleSide = () => setSide(SIDES[(SIDES.indexOf(side) + 1) % SIDES.length]);
   const [sheet, setSheet] = useState(null); // "areas" | "more" | "new" | null (phone sheets)
   useEffect(() => { setSheet(null); }, [path]);
+  // A sheet takes the focus when it opens (first link, or the open one) and gives it back to the button that opened it;
+  // Tab stays inside the sheet while it is open.
+  const sheetRef = React.useRef(null);
+  const opener = React.useRef(null);
+  useEffect(() => {
+    if (!sheet) { opener.current?.focus?.(); opener.current = null; return undefined; }
+    opener.current = document.activeElement;
+    const box = sheetRef.current;
+    (box?.querySelector(".sh-sl.on") || box?.querySelector("a, button"))?.focus();
+    const trap = (e) => {
+      if (e.key !== "Tab" || !box) return;
+      const all = [...box.querySelectorAll("a[href], button:not([disabled])")];
+      if (!all.length) return;
+      const first = all[0], last = all[all.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
+    document.addEventListener("keydown", trap);
+    return () => document.removeEventListener("keydown", trap);
+  }, [sheet]);
   useEffect(() => {
     const k = (e) => {
       if (e.key === "Escape") setSheet(null);
@@ -223,7 +243,7 @@ export function Shell({ sub, nav, settings, mark, sideFooter, topExtra, topTools
       )}
       {sheet && <>
         <div className="sh-scrim" onClick={() => setSheet(null)} />
-        <div className="sh-sheet" role="dialog" aria-modal="true" aria-label={sheet === "more" ? t("tab.menu") : sheet === "new" ? t("tab.new") : "Areas"}>
+        <div className="sh-sheet" ref={sheetRef} role="dialog" aria-modal="true" aria-label={sheet === "more" ? t("tab.menu") : sheet === "new" ? t("tab.new") : "Areas"}>
           <i className="sh-grab" aria-hidden="true" />
           {sheet === "more" && (brandSlot || sideFooter) && <div className="sh-sheet-foot">{brandSlot}{sideFooter}</div>}
           {sheet === "new" && <><span className="sh-grp">{t("tab.new")}</span>{news.map((q) => <Link key={q.to + q.label} to={q.to} className="sh-sl"><Icon name={q.icon} size={19} /><span>{q.label}</span></Link>)}</>}
