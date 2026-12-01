@@ -313,7 +313,7 @@ function Workspace() {
   return (
     <Shell sub={t("brand.business")} nav={nav}
       // Areas look: Settings sits at the bottom of the rail; the rail mark is the business's initials.
-      settings={settingsArea} mark={(tenant.name || "S").split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase()}
+      settings={settingsArea} markImg={logoOf(tenant)} mark={(tenant.name || "S").split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase()}
       themes={hasColours ? PANEL_THEMES : THEMES} brandSlot={wsSwitcher} preview={PREVIEW} notifications={notifications} notifTo="/business/notifications" onReadAll={notifs.readAll}
       quickCreate={[
         any("listings.listing.read+listings.listing.create+listings.listing.update+listings.listing.delete+listings.listing.publish", "projects.project.read+projects.project.create+projects.project.update+projects.project.delete", "investments.offering.read+investments.offering.create+investments.offering.update+investments.offering.delete", "hotel.calendar.update") && { icon: "house-plus", label: t("listings.new"), to: "/business/listings/new", area: "sales" },

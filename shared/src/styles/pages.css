@@ -281,3 +281,19 @@
 /* listing form: the quiet "Kept on this device" note under the progress bar (auto-save), with Start over */
 .sh-app .sh-wiz-kept { grid-column: 1 / -1; margin: -6px 0 0; display: flex; align-items: center; justify-content: flex-end; gap: 6px; font-size: 12px; color: var(--muted); }
 .sh-app .sh-wiz-kept button { border: 0; background: none; padding: 0 0 0 6px; font: inherit; color: var(--accent-ink); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+
+/* settings rows: a box and its button sit right under their label (not pushed to the far right); a choice bar is as wide as its choices */
+.sh-app .field > .pf-row-actions { justify-content: flex-start; }
+.sh-app .field > .seg { align-self: flex-start; }
+.sh-app .pf-row-actions > .input, .sh-app .pf-row-actions > input { min-width: 0; }
+
+/* Import and export: each export row is the name on the left and its buttons in one line on the right */
+.sh-app .pf-export-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.sh-app .pf-export-list li > .pf-row-actions { flex-wrap: nowrap; gap: 2px; margin-left: auto; }
+/* the drop box: icon, then the line, then the small hint under it */
+.sh-app .pf-drop { display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; }
+
+/* phones: filter boxes with a set width share the row instead of running off the screen */
+@media (max-width: 599px) {
+  .sh-app .sh-view .input[style*="width"], .sh-app .sh-view .select[style*="width"] { width: auto !important; flex: 1 1 140px; min-width: 0; }
+}

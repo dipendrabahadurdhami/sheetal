@@ -98,7 +98,7 @@ export function BusinessData({ tenant }) {
           </div>
         </Panel>
         <Panel title={t("data.export")} sub={t("data.exportSub")} className="side">
-          <ul className="pf-list">{DATASETS[tenant.type].map((d) => (
+          <ul className="pf-list pf-export-list">{DATASETS[tenant.type].map((d) => (
             <li key={d}><div><b>{t(`data.ds_${d}`)}</b></div><div className="pf-row-actions">{TEMPLATES[d] && <Button variant="ghost" size="sm" icon="upload" onClick={() => setImp(d)}>Import</Button>}<Button variant="ghost" size="sm" onClick={() => toast(t("data.toastExport"))}>CSV</Button><Button variant="ghost" size="sm" onClick={() => toast(t("data.toastExport"))}>Excel</Button></div></li>
           ))}</ul>
         </Panel>

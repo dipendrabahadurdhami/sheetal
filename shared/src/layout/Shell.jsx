@@ -65,7 +65,7 @@ function useWidth() {
   return w;
 }
 
-export function Shell({ sub, nav, settings, mark, sideFooter, topExtra, topTools, preview = [], userMenu, banner, notifications = [], notifTo, onReadAll, brandSlot, style, quickCreate = [], records = [], loadRecords, themes = PANEL_THEMES, children }) {
+export function Shell({ sub, nav, settings, mark, markImg, sideFooter, topExtra, topTools, preview = [], userMenu, banner, notifications = [], notifTo, onReadAll, brandSlot, style, quickCreate = [], records = [], loadRecords, themes = PANEL_THEMES, children }) {
   const { path } = useRouter();
   const t = useT();
   const lang = useLang();
@@ -156,7 +156,7 @@ export function Shell({ sub, nav, settings, mark, sideFooter, topExtra, topTools
     <div className={`sh-app side-${side}`} style={style}>
       {!phone && (
         <nav className="sh-rail" aria-label={t("a11y.mainNav")}>
-          <span className="sh-mark" aria-hidden="true">{mark || "S"}</span>
+          <span className={`sh-mark ${markImg ? "has-img" : ""}`} aria-hidden="true">{markImg ? <img src={markImg} alt="" /> : mark || "S"}</span>
           {areas.map((a) => (
             <Link key={a.id} to={a.items[0].to} className={`sh-area ${a.id === areaId ? "on" : ""}`} aria-current={a.id === areaId ? "true" : undefined}>
               <Icon name={a.icon} size={21} /><span>{a.label}</span>{a.badge ? <b className="sh-badge">{a.badge > 99 ? "99+" : a.badge}</b> : null}
