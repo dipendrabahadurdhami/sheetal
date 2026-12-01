@@ -13,17 +13,23 @@ export class ApiError extends Error {
   constructor(status, message, errors) { super(message); this.status = status; this.errors = errors; }
 }
 
+/** Tells the panel frame a request started or ended (the same object both times, `d` 1 then -1), so it can show its thin loading line. Browser only. */
+const netSignal = (d) => { try { if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("sh-net", { detail: d })); } catch { /* no DOM */ } };
+
 export async function adminApi(method, path, body) {
   if (!BASE) throw new ApiError(0, "The admin API isn't connected (VITE_ADMIN_API_URL).");
   const headers = { Accept: "application/json" };
   const t = token();
   if (t) headers.Authorization = `Bearer ${t}`;
   if (body !== undefined) headers["Content-Type"] = "application/json";
-  let res;
+  let res, sig;
   try {
+    sig = { d: 1 }; netSignal(sig);
     res = await fetch(`${BASE}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
   } catch {
     throw new ApiError(0, "Can't reach the server. Check your connection and try again.");
+  } finally {
+    if (sig) { sig.d = -1; netSignal(sig); }
   }
   const json = await res.json().catch(() => null);
   if (!res.ok) throw new ApiError(res.status, json?.message || "Something went wrong.", json?.errors);

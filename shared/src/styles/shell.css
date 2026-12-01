@@ -103,6 +103,25 @@ html.has-brand { --sh-rail-on-ink: var(--accent); }
   .sh-app .sh-bnav .on .sh-ic { background: var(--accent-soft); }
   .sh-bnav .sh-badge { top: 0; right: 4px; border-color: var(--card); }
 }
+/* phone "+ New" button: the area's create actions, above the bottom bar. Hidden where the page has its own bottom bar
+   (save bar, form steps, till tabs, a chat reply box, the tour) so it never covers a button. */
+.sh-fab { display: none; }
+@media (max-width: 899px) {
+  .sh-app .sh-fab { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 41; display: inline-flex; align-items: center; gap: 6px; height: 48px; max-width: calc(100% - 32px); padding: 0 18px 0 15px; border: 0; border-radius: 24px; background: var(--accent); color: var(--btn-ink, #fff); font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; box-shadow: 0 6px 16px color-mix(in srgb, var(--c-slate) 22%, transparent); cursor: pointer; animation: sh-fab-in .22s var(--sh-ease); }
+  .sh-app .sh-fab span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sh-app .sh-fab:active { transform: scale(.97); }
+  .sh-app:has(.pf-savebar, .pf-wiz, .sh-wiz-top, .pf-pos-tabs, .pf-thread, .pf-tour, .pf-drawer, .overlay) .sh-fab { display: none; }
+}
+@keyframes sh-fab-in { from { opacity: 0; transform: translateY(8px); } }
+
+/* thin loading line under the top bar while a page the person opened is fetching */
+.sh-busy { position: sticky; top: var(--sh-top-h); z-index: 29; height: 2px; margin-bottom: -2px; pointer-events: none; overflow: hidden; opacity: 0; transition: opacity .2s; }
+.sh-busy.on { opacity: 1; }
+.sh-busy::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; background: var(--accent); animation: sh-busy 1.1s ease-in-out infinite; }
+.sh-busy:not(.on)::before { animation: none; }
+@keyframes sh-busy { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@media (prefers-reduced-motion: reduce) { .sh-busy::before { animation: none; width: 100%; opacity: .6; } .sh-app .sh-fab { animation: none; } }
+
 .sh-scrim { position: fixed; inset: 0; z-index: 120; background: color-mix(in srgb, var(--c-slate) 40%, transparent); animation: sh-fade .2s ease-out; }
 .sh-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 121; max-height: 85vh; overflow: auto; background: var(--card); border-radius: 20px 20px 0 0; padding: 10px 14px calc(16px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 2px; box-shadow: var(--shadow-lg); animation: sh-up .28s var(--sh-ease); }
 .sh-grab { display: block; width: 40px; height: 4px; border-radius: 2px; background: var(--line-strong); margin: 0 auto 10px; }

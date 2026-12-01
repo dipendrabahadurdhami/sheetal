@@ -21,6 +21,28 @@ import "../styles/pages.css";
 const SIDES = ["full", "mini", "hidden"];
 const SIDE_LABEL = { full: "Make menu smaller", mini: "Hide menu", hidden: "Show menu" };
 
+/** True while a request the person caused (opening a page, a click, a key) is still running for more than 250 ms.
+ *  Requests that start on their own (the notification check every minute) never show the line. */
+function useBusy(path) {
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let last = Date.now(), open = 0, tm;
+    const act = () => { last = Date.now(); };
+    const net = (e) => {
+      const s = e.detail;
+      if (!s) return;
+      if (s.d > 0) { if (Date.now() - last > 1200) return; s.track = true; open += 1; }
+      else if (s.track) { s.track = false; open = Math.max(0, open - 1); } else return;
+      clearTimeout(tm);
+      if (open) tm = setTimeout(() => setBusy(true), 250); else setBusy(false);
+    };
+    window.addEventListener("pointerdown", act, true); window.addEventListener("keydown", act, true); window.addEventListener("sh-net", net); window.addEventListener("sh-route", act);
+    return () => { window.removeEventListener("pointerdown", act, true); window.removeEventListener("keydown", act, true); window.removeEventListener("sh-net", net); window.removeEventListener("sh-route", act); clearTimeout(tm); };
+  }, []);
+  useEffect(() => { window.dispatchEvent(new Event("sh-route")); }, [path]);
+  return busy;
+}
+
 function useWidth() {
   const [w, setW] = useState(() => (typeof window === "undefined" ? 1400 : window.innerWidth));
   useEffect(() => {
@@ -38,13 +60,14 @@ export function Shell({ sub, nav, settings, mark, sideFooter, topExtra, topTools
   const lang = useLang();
   const { db, update } = useStore();
   const width = useWidth();
+  const busy = useBusy(path);
   const phone = width < 900;
   const sideKey = `sheetal_side_${sub || "panel"}`;
   const [sideChoice, setSideChoice] = useState(() => { try { const v = localStorage.getItem(sideKey); return SIDES.includes(v) ? v : null; } catch { return null; } });
   const side = sideChoice || (width < 1200 ? "mini" : "full");
   const setSide = (v) => { setSideChoice(v); try { localStorage.setItem(sideKey, v); } catch { /* storage off */ } };
   const cycleSide = () => setSide(SIDES[(SIDES.indexOf(side) + 1) % SIDES.length]);
-  const [sheet, setSheet] = useState(null); // "areas" | "more" | null (phone sheets)
+  const [sheet, setSheet] = useState(null); // "areas" | "more" | "new" | null (phone sheets)
   useEffect(() => { setSheet(null); }, [path]);
   useEffect(() => {
     const k = (e) => {
@@ -157,6 +180,7 @@ export function Shell({ sub, nav, settings, mark, sideFooter, topExtra, topTools
           <nav className="sh-phtabs" aria-label={area.label}>{area.items.map((it) => <Link key={it.to} to={it.to} className={isOn(it) ? "on" : undefined} aria-current={isOn(it) ? "page" : undefined}>{it.label || t(it.key)}</Link>)}</nav>
         )}
         {banner}
+        <div className={`sh-busy ${busy ? "on" : ""}`} role="progressbar" aria-hidden={!busy} aria-label="Loading" />
         <main className="pf-main sh-view" id="main">
           {previewHere && <div className="pf-preview-note" role="note"><Icon name="eye" size={16} /><span><b>Coming soon.</b> This screen shows how it will work, with sample data. Nothing you enter here is saved or sent yet.</span></div>}
           {children}
@@ -164,6 +188,9 @@ export function Shell({ sub, nav, settings, mark, sideFooter, topExtra, topTools
         <CommandPalette nav={nav} actions={quickCreate} records={records.some((r) => r.kind === "setting") ? records : [...records, ...setItems.map((it) => ({ kind: "setting", icon: it.icon, label: it.label, sub: "Settings", to: it.to }))]} />
       </div>
 
+      {phone && !inSettings && news.length > 0 && (news.length === 1
+        ? <Link to={news[0].to} className="sh-fab"><Icon name="plus" size={18} /><span>{news[0].label}</span></Link>
+        : <button type="button" className="sh-fab" onClick={() => setSheet("new")} aria-expanded={sheet === "new"}><Icon name="plus" size={18} /><span>{t("cmd.new")}</span></button>)}
       {phone && (
         <nav className="sh-bnav" aria-label={t("a11y.mainNav")}>
           {areas.slice(0, 4).map((a) => (
@@ -178,14 +205,14 @@ export function Shell({ sub, nav, settings, mark, sideFooter, topExtra, topTools
       )}
       {sheet && <>
         <div className="sh-scrim" onClick={() => setSheet(null)} />
-        <div className="sh-sheet" role="dialog" aria-modal="true" aria-label={sheet === "more" ? t("tab.menu") : "Areas"}>
+        <div className="sh-sheet" role="dialog" aria-modal="true" aria-label={sheet === "more" ? t("tab.menu") : sheet === "new" ? t("tab.new") : "Areas"}>
           <i className="sh-grab" aria-hidden="true" />
           {sheet === "more" && (brandSlot || sideFooter) && <div className="sh-sheet-foot">{brandSlot}{sideFooter}</div>}
-          {(sheet === "more" ? areas.slice(4) : areas).map((a) => (
+          {sheet === "new" && <><span className="sh-grp">{t("tab.new")}</span>{news.map((q) => <Link key={q.to + q.label} to={q.to} className="sh-sl"><Icon name={q.icon} size={19} /><span>{q.label}</span></Link>)}</>}
+          {sheet !== "new" && (sheet === "more" ? areas.slice(4) : areas).map((a) => (
             <Link key={a.id} to={a.items[0].to} className={`sh-sl ${a.id === areaId ? "on" : ""}`}><Icon name={a.icon} size={19} /><span>{a.label}</span></Link>
           ))}
-          {settings && <Link to={settings.to} className={`sh-sl ${inSettings ? "on" : ""}`}><Icon name="settings" size={19} /><span>{t("nav.settings")}</span></Link>}
-          {sheet === "more" && news.length > 0 && <><span className="sh-grp">{t("tab.new")}</span>{news.map((q) => <Link key={q.to + q.label} to={q.to} className="sh-sl"><Icon name={q.icon} size={19} /><span>{q.label}</span></Link>)}</>}
+          {settings && sheet !== "new" && <Link to={settings.to} className={`sh-sl ${inSettings ? "on" : ""}`}><Icon name="settings" size={19} /><span>{t("nav.settings")}</span></Link>}
         </div>
       </>}
     </div>

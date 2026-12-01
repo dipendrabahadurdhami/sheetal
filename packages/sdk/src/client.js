@@ -29,6 +29,9 @@ export class ApiError extends Error {
  * `support`: send this tab's support-session token (support.js) instead of the sign-in token while one is set.
  * Returns { api, ready, signedIn, setActiveTenant, setActiveBranch, getActiveTenant, getActiveBranch }.
  */
+/** Tells the panel frame a request started or ended (the same object both times, `d` 1 then -1), so it can show its thin loading line. Browser only. */
+const netSignal = (d) => { try { if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("sh-net", { detail: d })); } catch { /* no DOM */ } };
+
 export function createApi({ baseUrl, tokenKey = "sheetal_token", tenantHeader = true, name = "business", envName = "VITE_BUSINESS_API_URL", support = false } = {}) {
   const BASE = (baseUrl || "").replace(/\/+$/, "");
   // A Sheetal support session in this tab (support.js) is sent instead of the person's own sign-in, for the business API only.
@@ -47,11 +50,14 @@ export function createApi({ baseUrl, tokenKey = "sheetal_token", tenantHeader = 
     if (tenantHeader && activeTenant) headers["x-tenant-id"] = activeTenant;
     if (tenantHeader && activeTenant && activeBranch) headers["x-branch"] = activeBranch;
     if (body !== undefined) headers["Content-Type"] = "application/json";
-    let res;
+    let res, sig;
     try {
+      sig = { d: 1 }; netSignal(sig);
       res = await fetch(`${BASE}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
     } catch {
       throw new ApiError(0, "Can't reach the server. Check your connection and try again.");
+    } finally {
+      if (sig) { sig.d = -1; netSignal(sig); }
     }
     const requestId = res.headers.get("x-request-id") || undefined;
     if ((res.headers.get("content-type") || "").includes("application/json")) {
