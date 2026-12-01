@@ -12,7 +12,7 @@ import { DataActions, exportCSV } from "@sheetal/shared/components/DataIO";
 import { DeleteConfirm } from "@sheetal/shared/components/Crud";
 import { useT } from "@sheetal/shared/core/i18n";
 import { fdate, rs, TODAY } from "@sheetal/shared/core/format";
-import { Badge, Button, Drawer, Empty, Field, Input, Modal, PageHead, Seg, Select, Stat, StatusBadge, Table, Tabs, Textarea, ToggleRow, useToast } from "@sheetal/ui/primitives";
+import { Badge, Button, Drawer, Empty, Field, Input, Modal, PageHead, Seg, Select, Stat, StatusBadge, Table, Tabs, Textarea, ToggleRow, useToast, Loading } from "@sheetal/ui/primitives";
 import { Icon } from "@sheetal/shared/core/icons";
 import { Link } from "@sheetal/shared/core/router";
 import { addDays, invoiceRow, nextNo, totals as sampleTotals } from "../invoiceMath.js";
@@ -348,7 +348,7 @@ export function PayoutsView({ tenant, data, actions, settings }) {
           </p>
           {open.note && <p style={{ margin: 0 }}>{open.note}</p>}
           {open.failReason && <div className="pf-note"><Icon name="circle-alert" size={16} />{open.failReason} The money is kept for the next payout.</div>}
-          {open.kind === "batch" && (lines === null ? <p className="muted">Loading…</p> : <Table rows={lines} minWidth={520} empty={<Empty icon="receipt" title="No lines" />} columns={[
+          {open.kind === "batch" && (lines === null ? <Loading /> : <Table rows={lines} minWidth={520} empty={<Empty icon="receipt" title="No lines" />} columns={[
             { key: "w", label: "Payment", render: (l) => <span className="pf-two"><b>{l.what}</b><small className="tnum">{l.ref}</small></span> },
             { key: "d", label: t("billing.date"), num: true, render: (l) => fdate(l.on) },
             { key: "g", label: t("bpay.gross"), num: true, align: "right", render: (l) => rs(l.gross) },

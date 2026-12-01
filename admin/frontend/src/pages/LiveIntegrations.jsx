@@ -7,7 +7,7 @@
 
 import React, { useEffect, useState } from "react";
 import { LIVE_INTEGRATIONS, STATUS_LABEL, STATUS_TONE } from "@sheetal/shared/data/integrations";
-import { Badge, Button, Field, Input, Panel, Seg, useToast } from "@sheetal/shared/core/ui";
+import { Badge, Button, Field, Input, Panel, Seg, useToast, Loading } from "@sheetal/shared/core/ui";
 import { adminApi } from "../api";
 
 const firstError = (e) => Object.values(e.errors || {}).flat()[0] || e.message;
@@ -23,7 +23,7 @@ function Card({ meta }) {
 
   const load = () => adminApi("GET", base).then(({ data }) => { setInfo(data); setV({}); }).catch((e) => toast(e.message));
   useEffect(() => { load(); }, []);
-  if (!info) return <Panel title={meta.name} pad><p className="muted">Loading…</p></Panel>;
+  if (!info) return <Panel title={meta.name} pad><Loading /></Panel>;
 
   const shown = meta.id === "whatsapp" && (v.mode ?? info.mode ?? "cloud") === "qr" ? meta.fields.filter((f) => f.key === "mode" || f.key === "qrStatus") : meta.fields.filter((f) => f.key !== "qrStatus");
   const dirty = Object.values(v).some((x) => x !== undefined && x !== "");

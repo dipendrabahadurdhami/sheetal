@@ -10,7 +10,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { bizApi } from "@sheetal/sdk/client";
 import { fdatetime } from "@sheetal/shared/core/format";
 import { useRouter } from "@sheetal/shared/core/router";
-import { Badge, Button, Empty, Field, Input, Modal, PageHead, Panel, Tabs, Textarea, Toggle, useToast } from "@sheetal/shared/core/ui";
+import { Badge, Button, Empty, Field, Input, Modal, PageHead, Panel, Tabs, Textarea, Toggle, useToast, Loading } from "@sheetal/shared/core/ui";
 import { STATUS_TONE, STATUS_WORDS, emptyInbox, ruleBody, ruleHint, rupees } from "../access/approvals";
 
 export function Approvals({ tenant, tab = "pending", live = true, api = bizApi }) {
@@ -42,7 +42,7 @@ function Inbox({ status, api, onRules }) {
       .finally(() => { setBusy(false); setDeciding(null); setNote(""); load(); });
   };
 
-  if (state.loading) return <Panel><p className="pf-pad small muted">Loading…</p></Panel>;
+  if (state.loading) return <Panel><Loading /></Panel>;
   if (state.error) return <Panel><Empty icon="circle-alert" title="Approvals could not be loaded" action={<Button size="sm" onClick={load}>Try again</Button>}>{state.error}</Empty></Panel>;
   const { rows, rulesOn } = state.data;
   if (!rows.length) {
@@ -95,7 +95,7 @@ function Rules({ api }) {
     return api("PUT", "/approvals/rules", ruleBody(rule, patch)).then((r) => toast(r.message)).catch((e) => toast(e.message)).finally(() => { setBusy(null); load(); });
   };
 
-  if (state.loading) return <Panel><p className="pf-pad small muted">Loading…</p></Panel>;
+  if (state.loading) return <Panel><Loading /></Panel>;
   if (state.error) return <Panel><Empty icon="circle-alert" title="The rules could not be loaded" action={<Button size="sm" onClick={load}>Try again</Button>}>{state.error}</Empty></Panel>;
   const { rules, canEdit } = state.data;
   if (!rules.length) return <Panel><Empty icon="shield-check" title="No action needs approval yet">Your apps have no action that can ask for a second person. More arrive as apps are added.</Empty></Panel>;

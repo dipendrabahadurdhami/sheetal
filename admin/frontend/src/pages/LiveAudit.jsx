@@ -4,7 +4,7 @@
 
 import React, { useEffect, useState } from "react";
 import { fdatetime } from "@sheetal/shared/core/format";
-import { Button, Empty, Input, PageHead, Select, useToast } from "@sheetal/shared/core/ui";
+import { Button, Empty, Input, PageHead, Select, useToast, Loading } from "@sheetal/shared/core/ui";
 import { Icon } from "@sheetal/shared/core/icons";
 import { Link } from "@sheetal/shared/core/router";
 import { adminApi, adminDownload } from "../api";
@@ -37,7 +37,7 @@ export function LiveAudit() {
           <Input type="date" value={f.from} onChange={(e) => set({ from: e.target.value })} aria-label="From" style={{ width: 150 }} />
           <Input type="date" value={f.to} onChange={(e) => set({ to: e.target.value })} aria-label="To" style={{ width: 150 }} />
         </div>
-        {d === null ? <p className="pf-pad muted">Loading…</p> : rows.length ? (
+        {d === null ? <Loading /> : rows.length ? (
           <ul className="pf-feed">{rows.map((a) => (
             <li key={a.id}><Icon name="history" size={16} />
               <span><b>{a.actor?.userName || "System"}</b> {words(a.action)}{a.target ? <>: <span className="muted">{a.target}</span></> : null}

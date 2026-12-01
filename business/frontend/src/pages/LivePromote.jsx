@@ -15,7 +15,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useBranch } from "@sheetal/shared/core/branch";
 import { useRouter } from "@sheetal/shared/core/router";
 import { fdate, rs } from "@sheetal/shared/core/format";
-import { Badge, Button, Drawer, Empty, Field, Input, PageHead, Panel, Seg, Select, Stat, Table, Tabs, ToggleRow, useToast } from "@sheetal/shared/core/ui";
+import { Badge, Button, Drawer, Empty, Field, Input, PageHead, Panel, Seg, Select, Stat, Table, Tabs, ToggleRow, useToast, Loading } from "@sheetal/shared/core/ui";
 import { Icon } from "@sheetal/shared/core/icons";
 import { bizApi, fileToBase64 } from "../api";
 import { ManualProof, goToGateway } from "./LiveBilling";
@@ -76,7 +76,7 @@ export function LivePromote({ tenant, tab = "boosts", code }) {
     return { live: live.length, views: shown.reduce((s, b) => s + b.views, 0), clicks: shown.reduce((s, b) => s + b.clicks, 0), leads: shown.reduce((s, b) => s + b.leads, 0) };
   }, [d]);
 
-  if (d === null) return <><PageHead title="Promote" /><p className="muted pf-pad">Loading…</p></>;
+  if (d === null) return <><PageHead title="Promote" /><Loading /></>;
   if (d === false) return <><PageHead title="Promote" /><Empty icon="circle-alert" title="Promote couldn't load">Try again in a moment.</Empty></>;
   const awaiting = d.boosts.filter((b) => b.phase === "awaiting" && b.invoice?.status === "open");
   const onSite = d.listings.filter((l) => l.onSite);
@@ -151,7 +151,7 @@ export function LivePromote({ tenant, tab = "boosts", code }) {
 
       <Drawer open={!!pay} onClose={() => !busy && setPay(null)} title="How do you want to pay?" sub={pay ? `${pay.label} · ${rs(pay.total)}` : ""}>
         {pay && <div className="pf-stack">
-          {!billing ? <p className="muted">Loading…</p> : billing.methods.map((m) => (
+          {!billing ? <Loading /> : billing.methods.map((m) => (
             <button key={m.id} type="button" className="pf-choice" disabled={busy} onClick={() => startPay(m.id)}>
               <Icon name={METHOD_ICON[m.id] || "credit-card"} size={20} /><span className="pf-two" style={{ flex: 1 }}><b>{m.name}{m.test ? " (test mode)" : ""}</b>
                 <small>{m.id === "manual" ? "Scan Sheetal's Fonepay QR with any bank or wallet app, then upload the payment screenshot. The boost starts once Sheetal confirms it." : `You'll go to ${m.name} to pay, then come back. The boost starts as soon as it's paid.`}</small></span><Icon name="arrow-right" size={16} />
@@ -273,7 +273,7 @@ function BannerTab({ onPay }) {
     const tm = setTimeout(() => bizApi("GET", `/promote/banners/quote?days=${f.days}${f.startOn ? `&startOn=${f.startOn}` : ""}`).then((r) => setQ(r.data)).catch((e) => toast(e.message)), 250);
     return () => clearTimeout(tm);
   }, [f?.days, f?.startOn, f?.id]);
-  if (d === null) return <p className="muted pf-pad">Loading…</p>;
+  if (d === null) return <Loading />;
   if (d === false) return <Empty icon="circle-alert" title="Banners couldn't load">Try again in a moment.</Empty>;
   const set = (p) => setF((x) => ({ ...x, ...p }));
   // Three kinds: one of my listings, my business page (covers of my newest listings), or my own pictures.

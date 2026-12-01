@@ -6,7 +6,7 @@
 
 import React, { useEffect, useState } from "react";
 import { fdate, fdatetime } from "@sheetal/shared/core/format";
-import { Badge, Button, Drawer, Empty, Field, PageHead, Panel, Seg, Table, Textarea, useToast } from "@sheetal/shared/core/ui";
+import { Badge, Button, Drawer, Empty, Field, PageHead, Panel, Seg, Table, Textarea, useToast, Loading } from "@sheetal/shared/core/ui";
 import { adminApi } from "../api";
 import { decideBody, rsPaisa } from "./pricingLogic";
 
@@ -29,7 +29,7 @@ export function PlatformApprovals() {
       <PageHead title="Approvals" sub="A second staff member checks price rises with paying customers and refunds. You can't approve your own request."
         actions={<Seg label="Show" value={status} onChange={setStatus} options={[{ id: "pending", label: "Waiting" }, { id: "done", label: "Decided" }]} />} />
       <Panel>
-        {!rows ? <p className="muted pf-pad">Loading…</p> : (
+        {!rows ? <Loading /> : (
           <Table rows={rows} minWidth={760} empty={<Empty icon="shield-check" title={status === "pending" ? "Nothing waiting" : "Nothing decided yet"} />} columns={[
             { key: "w", label: "Request", render: (r) => <span className="pf-two"><b>{r.label}</b><small>{r.makerNote}</small></span> },
             { key: "m", label: "Asked by", render: (r) => `${r.maker || "—"} · ${fdate(r.createdAt)}` },

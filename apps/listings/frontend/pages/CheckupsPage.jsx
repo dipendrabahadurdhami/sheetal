@@ -6,7 +6,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useStore } from "@sheetal/shared/core/store";
-import { Badge, Button, Checkbox, Drawer, Empty, Field, Input, PageHead, Panel, Seg, Tabs, useToast } from "@sheetal/ui/primitives";
+import { Badge, Button, Checkbox, Drawer, Empty, Field, Input, PageHead, Panel, Seg, Tabs, useToast, Loading } from "@sheetal/ui/primitives";
 import { Icon } from "@sheetal/shared/core/icons";
 import { bizApi } from "@sheetal/sdk/client";
 
@@ -50,7 +50,7 @@ export function LiveCheckups({ tenant }) {
 
 function Today({ data, onDone, toast }) {
   const [edit, setEdit] = useState(null);
-  if (!data) return <Panel pad><p className="muted small">Loading…</p></Panel>;
+  if (!data) return <Panel pad><Loading /></Panel>;
   if (data.error) return <Panel pad><p className="small">{data.error}</p></Panel>;
   const send = (l, action, changes = {}) => bizApi("POST", `/checkups/review/${encodeURIComponent(l.id)}`, { action, changes }).then((r) => { toast(r.message); setEdit(null); onDone(); }).catch((e) => toast(e.message));
   return (
@@ -102,7 +102,7 @@ function Decisions({ toast, branch }) {
   return (
     <Panel title="Changes waiting for you" sub="Where reviewers chose different values, pick the right one. Changes most reviewers agreed on are applied on their own at the end of the day."
       actions={<Button size="sm" variant="outline" icon="git-merge" onClick={decideNow}>Decide today's changes now</Button>} pad>
-      {!rows ? <p className="muted small">Loading…</p> : !rows.length ? <Empty icon="circle-check" title="Nothing to decide">Every change so far was agreed.</Empty> : (
+      {!rows ? <Loading /> : !rows.length ? <Empty icon="circle-check" title="Nothing to decide">Every change so far was agreed.</Empty> : (
         <div className="pf-stack">{rows.map((l) => (
           <div key={l.id} className="card pf-pad pf-stack">
             <b>{l.title} <span className="muted small">{l.id}</span></b>
@@ -131,7 +131,7 @@ function History({ branch }) {
   useEffect(() => { bizApi("GET", `/checkups/history?days=${days}`).then((r) => setRows(r.data)).catch(() => setRows([])); }, [days, branch]);
   return (
     <Panel title="Who reviewed what" sub="Every review in this branch: all correct, skipped or changed, and whether it was decided." actions={<Seg value={days} onChange={setDays} options={[["1", "Today"], ["7", "7 days"], ["30", "30 days"], ["365", "1 year"]].map(([id, label]) => ({ id, label }))} />}>
-      {!rows ? <p className="pf-pad muted small">Loading…</p> : !rows.length ? <p className="pf-pad muted small">No reviews in this time.</p> : (
+      {!rows ? <Loading /> : !rows.length ? <p className="pf-pad muted small">No reviews in this time.</p> : (
         <div className="pf-table-wrap"><table className="table pf-table"><thead><tr><th>Day</th><th>Who</th><th>Listing</th><th>What</th><th>Changes</th></tr></thead>
           <tbody>{rows.map((r) => (
             <tr key={r.id}><td className="tnum">{r.day}</td><td>{r.by}</td><td><span className="pf-two"><b>{r.title}</b><small>{r.listing}</small></span></td>

@@ -5,7 +5,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { fdate, fdatetime, rs } from "@sheetal/shared/core/format";
-import { Badge, Button, Drawer, Empty, Field, Input, Seg, Select, Stat, Table, Textarea, useToast } from "@sheetal/shared/core/ui";
+import { Badge, Button, Drawer, Empty, Field, Input, Seg, Select, Stat, Table, Textarea, useToast, Loading } from "@sheetal/shared/core/ui";
 import { Icon } from "@sheetal/shared/core/icons";
 import { adminApi } from "../api";
 
@@ -31,7 +31,7 @@ export function LiveLeads() {
     return d.leads.filter((l) => (stage === "open" ? !["won", "lost"].includes(l.stage) : stage === "follow" ? l.follow && l.follow <= today() && !["won", "lost"].includes(l.stage) : stage === "all" || l.stage === stage)
       && (!s || [l.name, l.phone, l.email, l.message, l.ref].some((x) => (x || "").toLowerCase().includes(s))));
   }, [d, stage, q]);
-  if (d === null) return <p className="muted pf-pad">Loading…</p>;
+  if (d === null) return <Loading />;
   if (d === false) return <Empty icon="circle-alert" title="Leads couldn't load">Try again in a moment.</Empty>;
   const cur = d.leads.find((l) => l.id === open);
   const due = d.leads.filter((l) => l.follow && l.follow <= today() && !["won", "lost"].includes(l.stage)).length;

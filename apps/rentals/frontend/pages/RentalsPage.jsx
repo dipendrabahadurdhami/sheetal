@@ -10,7 +10,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "@sheetal/shared/core/router";
 import { fdate, rs } from "@sheetal/shared/core/format";
-import { Badge, Button, Drawer, Empty, Field, Input, PageHead, Panel, Select, Stat, Table, Tabs, Textarea, useToast } from "@sheetal/ui/primitives";
+import { Badge, Button, Drawer, Empty, Field, Input, PageHead, Panel, Select, Stat, Table, Tabs, Textarea, useToast, Loading } from "@sheetal/ui/primitives";
 import { Icon } from "@sheetal/shared/core/icons";
 import { bizApi } from "@sheetal/sdk/client";
 import { useApiGet } from "@sheetal/sdk/hooks";
@@ -81,7 +81,7 @@ export function RentalsPage({ tenant, tab = "overview" }) {
       byProperty: d.units.reduce((m, u) => { (m[u.property] = m[u.property] || []).push(u); return m; }, {}) };
   }, [d]);
 
-  if (d === null) return <><PageHead title="Rentals" /><p className="muted pf-pad">Loading…</p></>;
+  if (d === null) return <><PageHead title="Rentals" /><Loading /></>;
   if (d === false) return <><PageHead title="Rentals" /><Empty icon="circle-alert" title="Rentals couldn't load">Try again in a moment.</Empty></>;
   const can = d.canManage;
   const ownerOpts = d.owners.map((o) => ({ id: o.id, label: `${o.name} · ${o.feePct}% fee${o.branch ? " · " + o.branch : ""}` }));
@@ -221,7 +221,7 @@ function Statements({ tenant, today }) {
         <Select value={month} onChange={setMonth} style={{ width: 180 }} aria-label="Month" options={months.map((m) => ({ id: m, label: monthName(m) }))} />
         <Button variant="ghost" size="sm" icon="download" disabled={!rows.length} onClick={() => exportCsv(`owner-statements-${month}`, ["Owner", "Month", "Rent collected", "Fee %", "Fee", "Repairs", "Owed to owner", "Paid to", "Saved"], rows.map((r) => [r.owner, month, r.collected, r.feePct, r.fee, r.repairs, r.payable, r.bank, r.saved ? "yes" : "no"]))}>CSV</Button>
       </div>}>
-      {!s ? <p className="muted pf-pad">Loading…</p> : <Table rows={rows} minWidth={920} empty={<Empty icon="wallet" title="No owners yet" />} columns={[
+      {!s ? <Loading /> : <Table rows={rows} minWidth={920} empty={<Empty icon="wallet" title="No owners yet" />} columns={[
         { key: "o", label: "Owner", render: (r) => <Two a={r.owner} b={r.bank} /> },
         { key: "c", label: "Collected", num: true, render: (r) => rs(r.collected) },
         { key: "f", label: "Your fee", num: true, render: (r) => `${rs(r.fee)} (${r.feePct}%)` },

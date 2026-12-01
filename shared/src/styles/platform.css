@@ -1817,3 +1817,7 @@ button.pf-card-row { cursor: pointer; }
 .pf-rich-area:focus { outline: none; }
 .pf-rich-area ul, .pf-rich-area ol { padding-left: 1.3em; margin: 4px 0; }
 .pf-rich-area p { margin: 0 0 6px; }
+/* loading rows also outside the panels' frame (sh-skel lives in pages.css for the panels) */
+@keyframes sh-skel { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.pf-loading { display: grid; gap: 10px; padding: 16px; }
+.pf-loading .pf-skel-row { display: block; height: 14px; border-radius: 6px; background: var(--surface-2); }

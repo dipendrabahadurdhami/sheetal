@@ -3,7 +3,7 @@
 
 import React, { useEffect, useState } from "react";
 import { fdatetime } from "@sheetal/shared/core/format";
-import { Badge, Button, Empty, Field, Input, PageHead, Panel, Select, Stat, Table, Textarea, useToast } from "@sheetal/shared/core/ui";
+import { Badge, Button, Empty, Field, Input, PageHead, Panel, Select, Stat, Table, Textarea, useToast, Loading } from "@sheetal/shared/core/ui";
 import { bizApi } from "../api";
 
 function useApi(path, deps = []) {
@@ -25,7 +25,7 @@ export function LiveChannels({ tenant }) {
     <>
       <PageHead title="Channels and other sites" sub="Messages from WhatsApp, Messenger and Instagram in your Inbox; rooms kept in step with Booking.com, Airbnb and others." />
       <Panel title="Messaging" sub="Connect your own WhatsApp Business number or Facebook page. Messages land in the Inbox and replies go back there.">
-        {!channels ? <p className="muted pf-pad">Loading…</p> : <Table rows={channels} minWidth={520} empty={<Empty icon="message-circle" title="Nothing connected yet" />} columns={[
+        {!channels ? <Loading /> : <Table rows={channels} minWidth={520} empty={<Empty icon="message-circle" title="Nothing connected yet" />} columns={[
           { key: "n", label: "Account", render: (r) => <span className="pf-two"><b>{r.name}</b><small>{r.kind} · {r.externalId}</small></span> },
           { key: "s", label: "Status", render: (r) => <Badge tone={r.active ? "done" : "neutral"}>{r.active ? "Connected" : "Off"}</Badge> },
           { key: "x", label: "", align: "right", render: (r) => <Button size="sm" variant="ghost" onClick={() => window.confirm(`Disconnect ${r.name}?`) && act(bizApi("POST", `/channels/${r.id}/disconnect`), reload)}>Disconnect</Button> },
@@ -39,7 +39,7 @@ export function LiveChannels({ tenant }) {
         </div>
       </Panel>
       <Panel title="Calendar sync with other sites" sub="Stays booked on other sites block your rooms here (checked every 2 hours), and your bookings close the dates there.">
-        {!feeds ? <p className="muted pf-pad">Loading…</p> : <>
+        {!feeds ? <Loading /> : <>
           {!feeds.exports.length ? <p className="muted pf-pad">Add rooms first; then each room type gets a calendar link.</p> : <div className="pf-pad pf-stack">
             <b>Give these links to the other sites ("import calendar"):</b>
             {feeds.exports.map((x) => <Field key={x.type} label={x.type}><Input readOnly value={x.url} onFocus={(e) => e.target.select()} /></Field>)}
@@ -85,7 +85,7 @@ export function LiveLeadFinder({ tenant }) {
 export function LiveAnalytics({ tenant }) {
   const [days, setDays] = useState(30);
   const [d] = useApi(`/analytics?days=${days}`, [tenant.id]);
-  if (!d) return <p className="muted pf-pad">Loading…</p>;
+  if (!d) return <Loading />;
   const max = Math.max(1, ...d.byDay.map((x) => x.visitors));
   return (
     <>

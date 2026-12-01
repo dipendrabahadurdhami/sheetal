@@ -10,7 +10,7 @@
 
 import React, { useEffect, useState } from "react";
 import { fdate, fdatetime } from "@sheetal/shared/core/format";
-import { Badge, Button, Empty, Field, Input, PageHead, Panel, Seg, Stat, Table, Tabs, Textarea, Drawer, useToast } from "@sheetal/shared/core/ui";
+import { Badge, Button, Empty, Field, Input, PageHead, Panel, Seg, Stat, Table, Tabs, Textarea, Drawer, useToast, Loading } from "@sheetal/shared/core/ui";
 import { Icon } from "@sheetal/shared/core/icons";
 import { adminApi, adminDownload } from "../api";
 import { rsPaisa } from "./pricingLogic";
@@ -150,7 +150,7 @@ function VatTab({ r }) {
   const res = useReport(`/admin/billing/vat${q}`, [q]);
   return (
     <Panel title="VAT per Nepal month" actions={<CsvButton path={`/admin/billing/vat${rangeQuery(r, {}, "csv")}`} name="sheetal-vat.csv" />}>
-      {!res ? <p className="muted pf-pad">Loading…</p> : <Table rows={res.data || []} rowKey="month" minWidth={820} empty={<Empty icon="receipt" title="No tax invoices in this range" />} columns={[
+      {!res ? <Loading /> : <Table rows={res.data || []} rowKey="month" minWidth={820} empty={<Empty icon="receipt" title="No tax invoices in this range" />} columns={[
         { key: "m", label: "Month", render: (x) => x.month },
         { key: "i", label: "Invoices", num: true, render: (x) => x.invoices },
         { key: "t", label: "Taxable", num: true, align: "right", render: (x) => rsPaisa(x.taxablePaisa) },
@@ -170,7 +170,7 @@ function InvoicesTab({ r }) {
   const res = useReport(`/admin/billing/tax-invoices${q}`, [q]);
   return (
     <Panel title="Tax invoices and credit notes" actions={<Seg label="Kind" value={kind} onChange={(k) => { setKind(k); setPage(1); }} options={[{ id: "all", label: "All" }, { id: "subscription", label: "Invoices" }, { id: "credit", label: "Credit notes" }]} />}>
-      {!res ? <p className="muted pf-pad">Loading…</p> : <Table rows={res.data || []} minWidth={760} empty={<Empty icon="receipt" title="None in this range" />} columns={[
+      {!res ? <Loading /> : <Table rows={res.data || []} minWidth={760} empty={<Empty icon="receipt" title="None in this range" />} columns={[
         { key: "n", label: "Number", render: (x) => <span className="pf-two"><b className="tnum">{x.number}</b>{x.creditFor && <small>for {x.creditFor}</small>}</span> },
         { key: "b", label: "Business", render: (x) => x.business || x.tenantId },
         { key: "d", label: "Issued", num: true, render: (x) => fdate(x.issuedAt) },
@@ -188,7 +188,7 @@ function IrdTab() {
   const res = useReport("/admin/billing/ird", []);
   return (
     <Panel title="Not sent to IRD" sub="The IRD (CBMS) link is not built yet, so every issued tax invoice is listed here. Nothing is blocked by it.">
-      {!res ? <p className="muted pf-pad">Loading…</p> : <Table rows={res.data || []} minWidth={560} empty={<Empty icon="check" title="Nothing waiting" />} columns={[
+      {!res ? <Loading /> : <Table rows={res.data || []} minWidth={560} empty={<Empty icon="check" title="Nothing waiting" />} columns={[
         { key: "n", label: "Number", render: (x) => <b className="tnum">{x.number}</b> },
         { key: "d", label: "Issued", num: true, render: (x) => fdate(x.issuedAt) },
         { key: "t", label: "Total", num: true, align: "right", render: (x) => rsPaisa(x.totalPaisa) },
@@ -206,7 +206,7 @@ function RefundsTab() {
   const markSent = () => adminApi("POST", `/admin/refunds/${sent.id}/sent`, { ref: ref.trim() }).then((r) => { toast(r.message || "Saved."); setSent(null); setRef(""); setTick((n) => n + 1); }).catch((e) => toast(e.message));
   return (
     <Panel title="Refunds" sub="Asked by one person, approved by another (Approvals), then the money is sent and its reference recorded.">
-      {!res ? <p className="muted pf-pad">Loading…</p> : <Table rows={res.data || []} minWidth={820} empty={<Empty icon="rotate-ccw" title="No refunds" />} columns={[
+      {!res ? <Loading /> : <Table rows={res.data || []} minWidth={820} empty={<Empty icon="rotate-ccw" title="No refunds" />} columns={[
         { key: "b", label: "Business", render: (x) => <span className="pf-two"><b>{x.business || "—"}</b><small>{x.invoiceNumber}{x.creditNumber ? ` → ${x.creditNumber}` : ""}</small></span> },
         { key: "a", label: "Amount", num: true, align: "right", render: (x) => (x.amountPaisa != null ? rsPaisa(x.amountPaisa) : "—") },
         { key: "w", label: "Asked", num: true, render: (x) => fdate(x.createdAt) },
@@ -225,7 +225,7 @@ function ShadowTab() {
   const d = res?.data;
   return (
     <Panel title="Shadow check (last 7 days)" sub="Businesses in shadow mode whose new per-app answer gave less than today's plan. It must be zero before any business moves.">
-      {!d ? <p className="muted pf-pad">Loading…</p> : <>
+      {!d ? <Loading /> : <>
         <div className="pf-stats pf-pad">
           <Stat label="Businesses checked" value={String(d.businesses)} />
           <Stat label="With less under apps" value={String(d.businessesWithLess)} tone={d.businessesWithLess ? "action" : undefined} />

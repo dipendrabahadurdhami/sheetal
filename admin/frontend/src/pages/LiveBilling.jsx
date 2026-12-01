@@ -5,7 +5,7 @@
 import React, { useEffect, useState } from "react";
 import { useStore } from "@sheetal/shared/core/store";
 import { fdate, fdatetime, rs } from "@sheetal/shared/core/format";
-import { Badge, Button, Drawer, Empty, Field, Input, Panel, Select, Stat, Table, Tabs, Textarea, ToggleRow, useToast } from "@sheetal/shared/core/ui";
+import { Badge, Button, Drawer, Empty, Field, Input, Panel, Select, Stat, Table, Tabs, Textarea, ToggleRow, useToast, Loading } from "@sheetal/shared/core/ui";
 import { adminApi } from "../api";
 
 const API_FILES = (import.meta.env.VITE_ADMIN_API_URL || "").replace(/\/v1\/?$/, "");
@@ -57,7 +57,7 @@ export function LiveAdminBilling() {
 
       {tab === "payments" && <section className="card pf-panel">
         <div className="pf-toolbar"><Select value={show} onChange={setShow} style={{ width: 220 }} aria-label="Show" options={[["pending_review", "Payments to check"], ["paid", "Paid"], ["failed", "Failed"], ["refunded", "Refunded"], ["all", "All"]].map(([id, label]) => ({ id, label }))} /></div>
-        {!payments.data ? <p className="muted pf-pad">Loading…</p> : <Table rows={payments.data} minWidth={820} empty={<Empty icon="circle-check" title="Nothing here" />} columns={[
+        {!payments.data ? <Loading /> : <Table rows={payments.data} minWidth={820} empty={<Empty icon="circle-check" title="Nothing here" />} columns={[
           { key: "t", label: "Business", render: (r) => <span className="pf-two"><b>{r.tenant?.name || "—"}</b><small className="tnum">{r.invoice.number} · {planWord(r.invoice.planId)} · {r.invoice.months} mo</small></span> },
           { key: "m", label: "Method", render: (r) => <span className="pf-two"><b>{PROVIDER[r.provider]}</b><small className="tnum">{r.providerRef || r.ref}</small></span> },
           { key: "a", label: "Amount", num: true, align: "right", render: (r) => rs(r.amount) },
@@ -72,7 +72,7 @@ export function LiveAdminBilling() {
       </section>}
 
       {tab === "invoices" && <Panel title="Invoices" sub="Businesses pay open invoices from their billing page." actions={<><Button variant="outline" onClick={() => adminApi("POST", "/admin/billing/run-cycle").then((r) => { toast(r.message); invoices.reload(); summary.reload(); }).catch((e) => toast(e.message))}>Run renewals now</Button><Button icon="plus" onClick={() => setBill({ tenantId: "", planId: "", months: 1 })}>Bill a business</Button></>}>
-        {!invoices.data ? <p className="muted pf-pad">Loading…</p> : <Table rows={invoices.data} minWidth={720} empty={<Empty icon="receipt" title="No invoices yet" />} columns={[
+        {!invoices.data ? <Loading /> : <Table rows={invoices.data} minWidth={720} empty={<Empty icon="receipt" title="No invoices yet" />} columns={[
           { key: "n", label: "Invoice", render: (r) => <span className="pf-two"><b className="tnum">{r.number}</b><small>{r.tenant || "—"}</small></span> },
           { key: "p", label: "Plan", render: (r) => `${r.planId || "App purchase"} · ${r.months} mo` },
           { key: "a", label: "Total (VAT)", num: true, align: "right", render: (r) => <span className="pf-two" style={{ alignItems: "flex-end" }}><b>{rs(r.total)}</b><small className="muted">VAT {rs(r.vat)}</small></span> },
@@ -119,7 +119,7 @@ function RentPaymentsPanel() {
         <Select value={status} onChange={setStatus} style={{ width: 180 }} aria-label="Show" options={[["pending", "To check"], ["confirmed", "Confirmed"], ["rejected", "Rejected"], ["all", "All"]].map(([id, label]) => ({ id, label }))} />
         <Select value={to} onChange={setTo} style={{ width: 220 }} aria-label="Paid to" options={[["sheetal", "Paid to Sheetal"], ["business", "Paid to the business"], ["all", "Paid to anyone"]].map(([id, label]) => ({ id, label }))} />
       </div>
-      {!list.data ? <p className="muted pf-pad">Loading…</p> : <Table rows={list.data} minWidth={980} empty={<Empty icon="circle-check" title="Nothing here" />} columns={[
+      {!list.data ? <Loading /> : <Table rows={list.data} minWidth={980} empty={<Empty icon="circle-check" title="Nothing here" />} columns={[
         { key: "t", label: "Tenant", render: (r) => <span className="pf-two"><b>{r.renter}</b><small>{r.tenant} · {r.unit}</small></span> },
         { key: "b", label: "Bill", render: (r) => <span className="pf-two"><b className="tnum">{r.bill}</b><small>{r.month} · {r.lease}</small></span> },
         { key: "m", label: "Paid by", render: (r) => <span className="pf-two"><b>{r.method}</b><small className="tnum">{r.ref}{r.to === "business" ? " · to the business" : ""}</small></span> },
@@ -167,7 +167,7 @@ function PayoutsPanel() {
       </div>
       <Panel title="Payouts" sub="Make the payouts, send the transfers from the bank, then mark each one paid." actions={<><Button variant="outline" icon="plus" onClick={() => setManual({ tenantId: "", settleWaiting: false, gross: "", fee: "0", paidOn: new Date().toISOString().slice(0, 10), bankRef: "", note: "" })}>Manual payout</Button><Button icon="wallet" onClick={() => window.confirm("Make payouts from all waiting money that is past the hold days?") && run()}>Run payouts</Button></>}>
         <div className="pf-toolbar"><Select value={show} onChange={setShow} style={{ width: 200 }} aria-label="Show" options={[["pending", "To send"], ["paid", "Paid"], ["failed", "Failed"], ["all", "All"]].map(([id, label]) => ({ id, label }))} /></div>
-        {!list.data ? <p className="muted pf-pad">Loading…</p> : <Table rows={list.data.rows} minWidth={860} empty={<Empty icon="wallet" title="No payouts here" />} columns={[
+        {!list.data ? <Loading /> : <Table rows={list.data.rows} minWidth={860} empty={<Empty icon="wallet" title="No payouts here" />} columns={[
           { key: "p", label: "Payout", render: (r) => <span className="pf-two"><b className="tnum">{r.no}</b><small>{r.kind === "manual" ? "Manual" : "Run"} · {fdate(r.scheduledOn)}</small></span> },
           { key: "t", label: "Business", render: (r) => <span className="pf-two"><b>{r.tenant}</b><small>{r.branch}</small></span> },
           { key: "b", label: "Send to", render: (r) => <span className="pf-two"><b>{r.bank.bank || "—"}</b><small className="tnum">{r.bank.holder}{r.bank.account ? ` · ${r.bank.account}` : ""}</small></span> },
@@ -229,7 +229,7 @@ function BillingSettings() {
     <>
     <div className="pf-split">
       <Panel title="Payment methods" className="grow" sub="Only the super admin can change keys." pad>
-        {!g ? <p className="muted">Loading…</p> : <div className="pf-stack">
+        {!g ? <Loading /> : <div className="pf-stack">
           {g.testMerchant && <p className="small muted" style={{ margin: 0 }}>Not in production: eSewa's public test merchant (EPAYTEST) works until real keys are saved.</p>}
           {gateway("esewa", "eSewa", "productCode", "Merchant (product) code")}
           {gateway("khalti", "Khalti")}
@@ -239,7 +239,7 @@ function BillingSettings() {
         </div>}
       </Panel>
       <Panel title="Billing" className="side" pad>
-        {!b ? <p className="muted">Loading…</p> : <div className="pf-stack">
+        {!b ? <Loading /> : <div className="pf-stack">
           <Field label="VAT (%)" hint="Plan prices include VAT; invoices show it separately."><Input className="input tnum" value={b.vatRate} onChange={(e) => setB({ ...b, vatRate: e.target.value })} /></Field>
           <Field label="Grace period (days)" hint="After a plan ends unpaid, everything keeps working this long, then it moves to Starter."><Input className="input tnum" value={b.graceDays} onChange={(e) => setB({ ...b, graceDays: e.target.value })} /></Field>
           <Field label="Reminders (days before)"><Input value={b.reminderDays} onChange={(e) => setB({ ...b, reminderDays: e.target.value })} /></Field>
@@ -267,7 +267,7 @@ function PayoutSettings() {
   const rate = (k, label) => <Field label={label}><Input className="input tnum" inputMode="decimal" disabled={!p.canEdit} value={p.commission[k]} onChange={(e) => setP({ ...p, commission: { ...p.commission, [k]: e.target.value.replace(/[^\d.]/g, "") } })} /></Field>;
   return (
     <Panel title="Payouts" sub={p && !p.canEdit ? "Only the super admin can change these." : "What Sheetal keeps from money it collects for a business, and when it pays the rest out."} pad>
-      {!p ? <p className="muted">Loading…</p> : <div className="pf-stack">
+      {!p ? <Loading /> : <div className="pf-stack">
         <div className="pf-grid-2 tight">
           {rate("stays", "Commission: hotels and hosts (%)")}
           {rate("projects", "Commission: developers (%)")}

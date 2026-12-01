@@ -8,7 +8,7 @@
 
 import React, { useEffect, useState } from "react";
 import { fdate, TODAY } from "@sheetal/shared/core/format";
-import { Badge, Button, Drawer, Empty, Field, Input, PageHead, Select, Stat, Table, Tabs, Textarea, useToast } from "@sheetal/ui/primitives";
+import { Badge, Button, Drawer, Empty, Field, Input, PageHead, Select, Stat, Table, Tabs, Textarea, useToast, Loading } from "@sheetal/ui/primitives";
 import { bizApi } from "@sheetal/sdk/client";
 import { useApiGet } from "@sheetal/sdk/hooks";
 import { exportCsv } from "@sheetal/ui/crud";
@@ -61,7 +61,7 @@ function TodayTab({ tenant, me, reload }) {
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState(null);
   const [types] = useLoad("/people/leave-types", tenant.id);
-  if (me === null) return <p className="muted">Loading…</p>;
+  if (me === null) return <Loading />;
   if (me === false) return <Empty icon="clock" title="Couldn't load this" />;
   const go = async (what) => {
     setBusy(true);

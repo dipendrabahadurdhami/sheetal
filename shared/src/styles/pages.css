@@ -249,3 +249,9 @@
   .sh-app .pf-table th:first-child, .sh-app .pf-table td:first-child { padding-left: 14px; }
   .sh-app .pf-table th:last-child, .sh-app .pf-table td:last-child { padding-right: 14px; }
 }
+
+/* loading placeholder rows (Loading in primitives.jsx) */
+.pf-loading { display: grid; gap: 10px; padding: 16px; }
+.pf-loading .pf-skel-row { display: block; height: 14px; border-radius: 6px; background: linear-gradient(90deg, var(--surface-2), var(--surface), var(--surface-2)); background-size: 200% 100%; animation: sh-skel 1.3s ease-in-out infinite; }
+.pf-loading .pf-skel-row:first-child { height: 18px; }
+@media (prefers-reduced-motion: reduce) { .pf-loading .pf-skel-row { animation: none; } }

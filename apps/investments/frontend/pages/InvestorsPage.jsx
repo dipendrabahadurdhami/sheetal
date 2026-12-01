@@ -6,7 +6,7 @@
 import React, { useEffect, useState } from "react";
 import { fdatetime, rs } from "@sheetal/shared/core/format";
 import { can } from "@sheetal/shared/core/rbac";
-import { Badge, Button, Drawer, Empty, Field, Input, PageHead, Panel, Table, Textarea, useToast } from "@sheetal/ui/primitives";
+import { Badge, Button, Drawer, Empty, Field, Input, PageHead, Panel, Table, Textarea, useToast, Loading } from "@sheetal/ui/primitives";
 import { bizApi } from "@sheetal/sdk/client";
 import { useApiGet } from "@sheetal/sdk/hooks";
 
@@ -24,7 +24,7 @@ export function InvestorsPage({ tenant, role }) {
   const [list, reload] = useApi("/investments");
   const [add, setAdd] = useState(null);
   const [post, setPost] = useState(null);
-  if (!list) return <p className="muted pf-pad">Loading…</p>;
+  if (!list) return <Loading />;
   return (
     <>
       <PageHead title="Investors" sub="Pledges, payments and updates for each investment." />

@@ -12,7 +12,7 @@ import { useBranch } from "@sheetal/shared/core/branch";
 import { useStore } from "@sheetal/shared/core/store";
 import { useRouter, Link } from "@sheetal/shared/core/router";
 import { fdatetime, rs } from "@sheetal/shared/core/format";
-import { Badge, Button, Drawer, Empty, Field, Input, Modal, PageHead, Panel, Select, Table, Tabs, useToast } from "@sheetal/shared/core/ui";
+import { Badge, Button, Drawer, Empty, Field, Input, Modal, PageHead, Panel, Select, Table, Tabs, useToast, Loading } from "@sheetal/shared/core/ui";
 import { Icon } from "@sheetal/shared/core/icons";
 import { CATALOG } from "@sheetal/shared/data/catalog";
 import { DESTS, DEST_LABEL, FIELD_TYPES, formFromTemplate, templatesFor } from "@sheetal/shared/core/forms";
@@ -142,7 +142,7 @@ function LiveBuilder({ tenant, id }) {
   const [res] = useLoad(`/forms/${id}`, tenant.id);
   const [share, setShare] = useState(null);
   const [status, setStatus] = useState(null);
-  if (res === null) return <p className="muted pf-pad">Loading…</p>;
+  if (res === null) return <Loading />;
   if (!res) return <section className="card pf-empty-card"><Empty icon="file-text" title="Form not found" action={<Button onClick={() => navigate("/business/forms")}>All forms</Button>} /></section>;
   const form = res.data;
   const site = form.url.slice(0, form.url.length - `/f/${form.slug}`.length);

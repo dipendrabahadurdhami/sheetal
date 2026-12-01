@@ -7,7 +7,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { fdate, fdatetime, rs } from "@sheetal/shared/core/format";
 import { can } from "@sheetal/shared/core/rbac";
-import { Badge, Button, Drawer, Empty, Field, Input, PageHead, Panel, Select, Stat, Table, Tabs, Textarea, ToggleRow, useToast } from "@sheetal/ui/primitives";
+import { Badge, Button, Drawer, Empty, Field, Input, PageHead, Panel, Select, Stat, Table, Tabs, Textarea, ToggleRow, useToast, Loading } from "@sheetal/ui/primitives";
 import { Icon } from "@sheetal/shared/core/icons";
 import { bizApi } from "@sheetal/sdk/client";
 import { useApiGet } from "@sheetal/sdk/hooks";
@@ -128,7 +128,7 @@ export function BookingsPage({ tenant, role }) {
       {online && <section className="card pf-panel pf-pad"><ToggleRow title="Online booking on your listings" sub={online.on ? "On: guests book and pay your Fonepay QR on your website listings; requests appear here as Requested." : "Off: your listings show Enquire only. Add your real rooms and prices first, then switch this on."} checked={!!online.on} disabled={!online.canChange} onChange={switchOnline} /></section>}
       <section className="card pf-panel">
         <div className="pf-pad-x"><Tabs value={tab} onChange={setTab} tabs={Object.keys(groups).map((g) => ({ id: g, label: { upcoming: "Upcoming", inhouse: "In house", past: "Past", cancelled: "Cancelled" }[g], count: (rows || []).filter((b) => groups[g].includes(b.status)).length }))} /></div>
-        {!rows ? <p className="muted pf-pad">Loading…</p> : <Table rows={list} onRowClick={(b) => setOpen(b.id)} minWidth={820} empty={<Empty icon="clipboard-list" title="No bookings here" />} columns={[
+        {!rows ? <Loading /> : <Table rows={list} onRowClick={(b) => setOpen(b.id)} minWidth={820} empty={<Empty icon="clipboard-list" title="No bookings here" />} columns={[
           { key: "c", label: "Booking", render: (b) => <span className="pf-two"><b className="tnum">{b.code}</b><small>{b.source}</small></span> },
           { key: "g", label: "Guest", render: (b) => <span className="pf-two"><b>{b.guest}</b><small className="tnum">{b.phone}</small></span> },
           { key: "r", label: "Room", render: (b) => <span className="pf-two"><b className="tnum">{b.room || "—"}</b><small>{b.type}</small></span> },

@@ -10,7 +10,7 @@
 import React, { useEffect, useState } from "react";
 import { fdate } from "@sheetal/shared/core/format";
 import { useRouter } from "@sheetal/shared/core/router";
-import { Badge, Button, Empty, Field, Input, PageHead, Panel, Seg, Stat, Toggle, useToast } from "@sheetal/shared/core/ui";
+import { Badge, Button, Empty, Field, Input, PageHead, Panel, Seg, Stat, Toggle, useToast, Loading } from "@sheetal/shared/core/ui";
 import { Icon } from "@sheetal/shared/core/icons";
 import { bizApi } from "../api";
 import { useCart } from "./Cart";
@@ -50,7 +50,7 @@ export function AiPlan({ tenant }) {
 
       <div className="pf-split">
         <Panel title="Sheetal AI credits" className="grow" pad>
-          {credits === false ? <p className="muted" style={{ margin: 0 }}>Only people who manage billing can see the credits.</p> : !credits ? <p className="muted">Loading…</p> : <>
+          {credits === false ? <p className="muted" style={{ margin: 0 }}>Only people who manage billing can see the credits.</p> : !credits ? <Loading /> : <>
             <div className="pf-stats">
               <Stat label="Credits left" value={m.left.toLocaleString("en-IN")} note={m.nextExpiry ? `First expiry ${fdate(m.nextExpiry)}` : "No credits"} />
               <Stat label="Used this month" value={m.usedThisMonth.toLocaleString("en-IN")} note={`${credits.thisMonth.sheetalUses} Sheetal AI uses · ${credits.thisMonth.ownUses} on your key`} />
@@ -99,7 +99,7 @@ export function AiPlan({ tenant }) {
       </Panel>
 
       <Panel title="Your own AI accounts" sub="Your key is stored sealed. It is never shown again, not even to you or Sheetal.">
-        {conns === false ? <p className="muted pf-pad">Only people who change business settings can connect AI accounts.</p> : !conns ? <p className="muted pf-pad">Loading…</p> : (
+        {conns === false ? <p className="muted pf-pad">Only people who change business settings can connect AI accounts.</p> : !conns ? <Loading /> : (
           <ul className="pf-list">{OWN_AI.map((p) => <OwnKey key={p.id} p={p} c={conns.find((x) => x.spec.id === p.id)} busy={busy} run={run} />)}</ul>
         )}
       </Panel>

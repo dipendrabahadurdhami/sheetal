@@ -7,7 +7,7 @@
 import React, { useEffect, useState } from "react";
 import { fdatetime, rs } from "@sheetal/shared/core/format";
 import { can } from "@sheetal/shared/core/rbac";
-import { Button, Drawer, Empty, Field, Input, PageHead, Panel, Select, useToast } from "@sheetal/ui/primitives";
+import { Button, Drawer, Empty, Field, Input, PageHead, Panel, Select, useToast, Loading } from "@sheetal/ui/primitives";
 import { Icon } from "@sheetal/shared/core/icons";
 import { bizApi } from "@sheetal/sdk/client";
 import { useApiGet } from "@sheetal/sdk/hooks";
@@ -49,7 +49,7 @@ export function PosPage({ tenant, role }) {
           {can(role, "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete") && <Button variant="outline" icon="plus" onClick={() => setNewItem({ name: "", price: "", category: "Food", outlet: here })}>Menu item</Button>}</>} />
       <div className="pf-split">
         <Panel title={here} className="grow" actions={outlets.length > 1 && <Select value={here} onChange={setOutlet} options={outlets.map((o) => ({ id: o, label: o }))} style={{ width: 180 }} />}>
-          {!menu ? <p className="muted pf-pad">Loading…</p> : !items.length ? <Empty icon="utensils" title="No menu items yet">Add items with “Menu item”.</Empty>
+          {!menu ? <Loading /> : !items.length ? <Empty icon="utensils" title="No menu items yet">Add items with “Menu item”.</Empty>
             : <div className="pf-menu-grid pf-pad">{items.map((m) => <button key={m.id} type="button" className="card pf-menu-item" onClick={() => add(m)}><b>{m.name}</b><span className="small muted">{m.category}</span><span className="tnum">{rs(m.price)}</span></button>)}</div>}
         </Panel>
         <Panel title="Bill" className="side" pad>

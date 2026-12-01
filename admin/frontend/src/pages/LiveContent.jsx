@@ -4,7 +4,7 @@
 
 import React, { useEffect, useState } from "react";
 import { fdate, fdatetime, rs } from "@sheetal/shared/core/format";
-import { Badge, Button, Drawer, Empty, Field, Input, Panel, Select, Table, Tabs, Textarea, ToggleRow, useToast } from "@sheetal/shared/core/ui";
+import { Badge, Button, Drawer, Empty, Field, Input, Panel, Select, Table, Tabs, Textarea, ToggleRow, useToast, Loading } from "@sheetal/shared/core/ui";
 import { Icon } from "@sheetal/shared/core/icons";
 import { adminApi } from "../api";
 import { ApplicationAnswers, JobFormFields } from "@sheetal/shared/components/JobApplicationBits";
@@ -67,7 +67,7 @@ export function LiveBlog() {
     <>
       <Tabs value={tab} onChange={setTab} tabs={[{ id: "posts", label: "Posts", icon: "newspaper", count: posts.data?.length }, { id: "comments", label: "Comments to check", icon: "message-circle", count: comments.data?.length }, { id: "categories", label: "Categories", icon: "list" }]} />
       {tab === "posts" && <Panel title="Blog posts" sub="Drafts stay private. Published posts show on the website's blog." actions={<Button icon="plus" onClick={() => open(null)}>New post</Button>}>
-        {!posts.data ? <p className="muted pf-pad">Loading…</p> : <Table rows={posts.data} onRowClick={(r) => open(r.id)} minWidth={720} empty={<Empty icon="newspaper" title="No posts yet">Write the first one with “New post”.</Empty>} columns={[
+        {!posts.data ? <Loading /> : <Table rows={posts.data} onRowClick={(r) => open(r.id)} minWidth={720} empty={<Empty icon="newspaper" title="No posts yet">Write the first one with “New post”.</Empty>} columns={[
           { key: "title", label: "Post", render: (r) => <span className="pf-two"><b>{r.title}</b><small>{r.category?.name || "No category"} · {r.words} words{r.pendingComments ? ` · ${r.pendingComments} comments to check` : ""}</small></span> },
           { key: "status", label: "Status", render: (r) => (r.status === "published" ? (new Date(r.publishedAt) > new Date() ? <Badge tone="progress" icon="clock">Scheduled · {fdate(r.publishedAt)}</Badge> : <Badge tone="done">Published</Badge>) : <Badge tone="neutral">Draft</Badge>) },
           { key: "views", label: "Views", num: true, align: "right", render: (r) => r.views.toLocaleString("en-IN") },
@@ -133,7 +133,7 @@ export function LiveCareers() {
   return (
     <>
       <Panel title="Jobs" sub="Open jobs show on the website's careers page until their deadline." actions={<Button icon="plus" onClick={() => setEdit({ title: "", jobType: "full_time", location: "Kathmandu", remote: false, description: "", vacancies: 1, showSalary: false, status: "draft", form: defaultJobForm() })}>New job</Button>}>
-        {!jobs.data ? <p className="muted pf-pad">Loading…</p> : <Table rows={jobs.data} onRowClick={(r) => setEdit({ ...r, deadline: r.deadline ? String(r.deadline).slice(0, 10) : "" })} minWidth={720} empty={<Empty icon="briefcase" title="No jobs yet" />} columns={[
+        {!jobs.data ? <Loading /> : <Table rows={jobs.data} onRowClick={(r) => setEdit({ ...r, deadline: r.deadline ? String(r.deadline).slice(0, 10) : "" })} minWidth={720} empty={<Empty icon="briefcase" title="No jobs yet" />} columns={[
           { key: "t", label: "Job", render: (r) => <span className="pf-two"><b>{r.title}</b><small>{[r.department, JOB_TYPES.find((x) => x[0] === r.jobType)?.[1], r.location].filter(Boolean).join(" · ")}</small></span> },
           { key: "s", label: "Status", render: (r) => <Badge tone={r.status === "open" ? "done" : "neutral"}>{r.status === "open" ? "Open" : r.status === "closed" ? "Closed" : "Draft"}</Badge> },
           { key: "d", label: "Deadline", num: true, render: (r) => (r.deadline ? fdate(r.deadline) : "—") },
@@ -163,7 +163,7 @@ export function LiveCareers() {
         </div>}
       </Drawer>
       <Drawer open={!!appsOf} onClose={() => setAppsOf(null)} title={appsOf ? `Applications: ${appsOf.title}` : ""}>
-        {!apps ? <p className="muted">Loading…</p> : !apps.length ? <Empty icon="inbox" title="No applications yet" /> : <ul className="pf-list">{apps.map((a) => (
+        {!apps ? <Loading /> : !apps.length ? <Empty icon="inbox" title="No applications yet" /> : <ul className="pf-list">{apps.map((a) => (
           <li key={a.id}><div className="pf-two" style={{ flex: 1 }}><b>{a.name}</b><small>{a.email}{a.phone ? ` · ${a.phone}` : ""} · {fdatetime(a.createdAt)}</small>{a.coverLetter && <span className="small">{a.coverLetter.slice(0, 300)}</span>}<ApplicationAnswers app={a} form={appsOf?.form} /></div>
             {a.cv && <Button size="sm" variant="outline" icon="file-text" onClick={() => openPrivate(a.cv, toast)}>CV</Button>}
             <Select value={a.status} onChange={(v) => setStatus(a, v)} options={APP_STATUS.map(([id, label]) => ({ id, label }))} style={{ width: 150 }} aria-label="Status" /></li>))}</ul>}
@@ -189,7 +189,7 @@ function BusinessJobs() {
     <>
       <Panel title="Jobs from businesses" sub="Businesses post jobs from their panel. Verified businesses go live at once; others wait here for your check."
         actions={<Select value={show} onChange={setShow} options={[{ id: "pending", label: `To check${list.meta?.waiting ? ` (${list.meta.waiting})` : ""}` }, { id: "all", label: "All business jobs" }]} style={{ width: 200 }} aria-label="Show" />}>
-        {!list.data ? <p className="muted pf-pad">Loading…</p> : <Table rows={list.data} onRowClick={setLook} minWidth={720} empty={<Empty icon="circle-check" title={show === "pending" ? "Nothing to check" : "No business jobs yet"} />} columns={[
+        {!list.data ? <Loading /> : <Table rows={list.data} onRowClick={setLook} minWidth={720} empty={<Empty icon="circle-check" title={show === "pending" ? "Nothing to check" : "No business jobs yet"} />} columns={[
           { key: "t", label: "Job", render: (r) => <span className="pf-two"><b>{r.title}</b><small>{r.tenant?.name}{r.tenant?.verification === "verified" ? " · Verified" : ""} · {[JOB_TYPES.find((x) => x[0] === r.jobType)?.[1], r.location].filter(Boolean).join(" · ")}</small></span> },
           { key: "s", label: "Status", render: (r) => r.status !== "open" ? <Badge tone="neutral">{r.status === "closed" ? "Closed" : "Draft"}</Badge> : <Badge tone={REVIEW[r.review]?.[0]}>{REVIEW[r.review]?.[1]}</Badge> },
           { key: "u", label: "Updated", num: true, render: (r) => fdate(r.updatedAt) },
@@ -227,7 +227,7 @@ export function LiveRequirements() {
       <div className="grow pf-stack">
         <Tabs value={show} onChange={setShow} tabs={[{ id: "fee_pending", label: "Payments to check", count: list.meta?.waiting }, { id: "public", label: "On the board" }, { id: "hidden", label: "Hidden" }, { id: "all", label: "All" }]} />
         <section className="card pf-panel">
-          {!list.data ? <p className="muted pf-pad">Loading…</p> : <Table rows={list.data} minWidth={760} empty={<Empty icon="circle-check" title="Nothing here" />} columns={[
+          {!list.data ? <Loading /> : <Table rows={list.data} minWidth={760} empty={<Empty icon="circle-check" title="Nothing here" />} columns={[
             { key: "c", label: "Requirement", render: (r) => <span className="pf-two"><b>{r.code} · {r.details?.property_type || "Property"}{r.details?.location ? ` in ${r.details.location}` : ""}</b><small>{r.name} · {r.phone || ""} {r.email || ""}</small></span> },
             { key: "b", label: "Budget", render: (r) => [r.details?.min_budget, r.details?.max_budget].filter(Boolean).map((x) => rs(Number(x) || 0)).join(" – ") || "—" },
             { key: "f", label: "Fee", render: (r) => (r.feeStatus ? <span className="pf-two"><Badge tone={r.feeStatus === "confirmed" ? "done" : r.feeStatus === "rejected" ? "problem" : "action"}>{r.feeStatus}</Badge><small>{r.feeAmount ? rs(r.feeAmount) : ""}{r.feeRef ? ` · ${r.feeRef}` : ""}</small></span> : "—") },
@@ -242,7 +242,7 @@ export function LiveRequirements() {
       </div>
       <div className="side">
         <Panel title="Requirement fee" sub="Buyers pay this to post a requirement on the board. Off means it's free." pad>
-          {!f ? <p className="muted">Loading…</p> : <div className="pf-stack">
+          {!f ? <Loading /> : <div className="pf-stack">
             <ToggleRow title="Charge a fee" checked={!!f.enabled} onChange={(v) => setF({ ...f, enabled: v })} />
             <Field label="Amount (Rs.)"><Input className="input tnum" value={f.amount || ""} onChange={(e) => setF({ ...f, amount: e.target.value.replace(/\D/g, "") })} /></Field>
             <Field label="How to pay" hint="Shown on the requirement form, e.g. the eSewa number."><Textarea rows={3} value={f.note || ""} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>

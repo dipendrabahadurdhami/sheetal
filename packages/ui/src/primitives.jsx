@@ -321,3 +321,13 @@ export function SaveBar({ dirty, onSave, onDiscard, disabled, label = "You have 
     </div>
   );
 }
+
+/** While a page or a card loads (Areas look): grey rows in the shape of content, not a bare "Loading…" line.
+ *  `rows` sets how many lines; screen readers hear "Loading". */
+export function Loading({ rows = 4, label = "Loading" }) {
+  return (
+    <div className="pf-loading" role="status" aria-busy="true" aria-label={label}>
+      {Array.from({ length: rows }, (_, i) => <span key={i} className="pf-skel-row" style={{ width: `${[100, 92, 84, 70, 96, 78][i % 6]}%` }} />)}
+    </div>
+  );
+}

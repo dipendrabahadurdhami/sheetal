@@ -8,7 +8,7 @@
 // except the running difference in the new-entry form, to help the person balance it.
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Badge, Button, Drawer, Empty, Field, Input, PageHead, Panel, Select, Stat, Table, Tabs, useToast } from "@sheetal/ui/primitives";
+import { Badge, Button, Drawer, Empty, Field, Input, PageHead, Panel, Select, Stat, Table, Tabs, useToast, Loading } from "@sheetal/ui/primitives";
 import { bizApi } from "@sheetal/sdk/client";
 import { can } from "@sheetal/shared/core/rbac";
 
@@ -106,7 +106,7 @@ function Journal({ fy, canPost, onChange }) {
           <span style={{ flex: 1 }} />
           {canPost && <Button icon="plus" onClick={() => setForm({ date: today(), memo: "", lines: [{ accountId: "", debit: "", credit: "" }, { accountId: "", debit: "", credit: "" }] })}>New entry</Button>}
         </div>
-        {!rows ? <p className="muted pf-pad">Loading…</p> : <Table rows={rows} onRowClick={(e) => setOpen(e)} minWidth={640} empty={<Empty icon="book-open" title="No entries in this fiscal year" />} columns={[
+        {!rows ? <Loading /> : <Table rows={rows} onRowClick={(e) => setOpen(e)} minWidth={640} empty={<Empty icon="book-open" title="No entries in this fiscal year" />} columns={[
           { key: "n", label: "Entry", render: (e) => <span className="pf-two"><b className="tnum">{e.no}</b><small>{SOURCE_WORD[e.source] || e.source}</small></span> },
           { key: "d", label: "Date", num: true, render: (e) => e.date },
           { key: "m", label: "What for", render: (e) => e.memo },
@@ -163,7 +163,7 @@ function Accounts({ fy, canManage }) {
   return (
     <>
       {canManage && <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 12 }}><Button icon="plus" onClick={() => setForm({ code: "", name: "", type: "expense" })}>Add account</Button></div>}
-      {!rows ? <p className="muted pf-pad">Loading…</p> : groups.map((g) => g.rows.length > 0 && (
+      {!rows ? <Loading /> : groups.map((g) => g.rows.length > 0 && (
         <Panel key={g.t} title={TYPE_WORD[g.t]}>
           <Table rows={g.rows} onRowClick={(a) => setOpen(a)} minWidth={480} columns={[
             { key: "c", label: "Code", render: (a) => <b className="tnum">{a.code}</b> },
@@ -175,7 +175,7 @@ function Accounts({ fy, canManage }) {
       <Drawer open={!!open} onClose={() => setOpen(null)} title={open ? `${open.code} ${open.name}` : ""} sub={open ? TYPE_WORD[open.type] : ""}>
         {open && <div className="pf-stack">
           <PeriodPicker fy={fy} value={period} onChange={setPeriod} />
-          {!ledger ? <p className="muted">Loading…</p> : <>
+          {!ledger ? <Loading /> : <>
             <p className="small" style={{ margin: 0 }}>Opening {money(ledger.opening)} · Closing <b>{money(ledger.closing)}</b></p>
             <Table rows={ledger.lines} minWidth={520} empty={<Empty icon="book-open" title="Nothing on this account in this year" />} columns={[
               { key: "d", label: "Date", render: (l) => <span className="pf-two"><b className="tnum">{l.date}</b><small>{l.no}</small></span> },
@@ -216,7 +216,7 @@ function Reports({ fy }) {
         <Select value={report} onChange={setReport} aria-label="Report" style={{ width: 220 }} options={[{ id: "profit-loss", label: "Profit and loss" }, { id: "balance-sheet", label: "Balance sheet" }, { id: "trial-balance", label: "Trial balance" }, { id: "vat", label: "VAT (13%)" }]} />
         <PeriodPicker fy={fy} value={period} onChange={setPeriod} />
       </div></section>
-      {!data ? <p className="muted pf-pad">Loading…</p>
+      {!data ? <Loading />
         : report === "profit-loss" ? <><Panel title={`Income · ${data.from} to ${data.to}`} pad>{list(data.income)}{total("Total income", data.totalIncome)}</Panel>
             <Panel title="Expenses" pad>{list(data.expenses)}{total("Total expenses", data.totalExpenses)}</Panel>
             <Panel pad>{total(data.profit >= 0 ? "Profit" : "Loss", data.profit)}</Panel></>

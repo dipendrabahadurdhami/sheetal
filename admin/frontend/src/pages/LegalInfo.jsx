@@ -8,7 +8,7 @@
 import React, { useEffect, useState } from "react";
 import { fdatetime } from "@sheetal/shared/core/format";
 import { Link } from "@sheetal/shared/core/router";
-import { Button, Checkbox, Field, Input, PageHead, Panel, Textarea, useToast } from "@sheetal/shared/core/ui";
+import { Button, Checkbox, Field, Input, PageHead, Panel, Textarea, useToast, Loading } from "@sheetal/shared/core/ui";
 import { Icon } from "@sheetal/shared/core/icons";
 import { adminApi } from "../api";
 import { companyBody, panOk } from "./reportsLogic";
@@ -32,7 +32,7 @@ export function LegalInfo() {
     <>
       <PageHead title="Legal and required info" sub="What Sheetal's tax invoices say about the seller, and where the sale terms and required business details are kept." />
       <Panel title="Company details on invoices" sub="Printed on every tax invoice from the moment it is paid. Never shown on public pages." pad>
-        {!f ? <p className="muted">Loading…</p> : <div className="pf-stack">
+        {!f ? <Loading /> : <div className="pf-stack">
           {data.isDefault && <div className="pf-alert action"><Icon name="circle-alert" size={18} /><div><b>Not filled in yet</b><span>Fill these in before the first paid app sale: invoices show only the site name until then.</span></div></div>}
           <div className="pf-row-actions" style={{ justifyContent: "flex-start", flexWrap: "wrap" }}>
             <Field label="Trade name"><Input disabled={!can} value={f.tradeName} maxLength={120} onChange={set("tradeName")} /></Field>

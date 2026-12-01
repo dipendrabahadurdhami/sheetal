@@ -3,7 +3,7 @@
 
 import React, { useEffect, useState } from "react";
 import { rs } from "@sheetal/shared/core/format";
-import { Badge, Button, Drawer, Field, Input, PageHead, Table, ToggleRow, useToast } from "@sheetal/shared/core/ui";
+import { Badge, Button, Drawer, Field, Input, PageHead, Table, ToggleRow, useToast, Loading } from "@sheetal/shared/core/ui";
 import { adminApi } from "../api";
 
 const TYPES = [["hotel", "Hotels"], ["host", "Homestays and hosts"], ["developer", "Developers"], ["agency", "Agencies"], ["sponsor", "Investment sponsors"]];
@@ -19,7 +19,7 @@ export function LiveAdminAddons() {
   return (
     <>
       <PageHead title="Add-ons" sub="Extra room businesses on a paid plan can buy. They pay monthly with the plan; a new price counts from the next purchase or renewal." />
-      <section className="card pf-panel">{!rows ? <p className="muted pf-pad">Loading…</p> : <Table rows={rows} onRowClick={(a) => setEdit({ ...a, price: String(a.price) })} minWidth={820} columns={[
+      <section className="card pf-panel">{!rows ? <Loading /> : <Table rows={rows} onRowClick={(a) => setEdit({ ...a, price: String(a.price) })} minWidth={820} columns={[
         { key: "n", label: "Add-on", render: (a) => <span className="pf-two"><b>{a.name}</b><small>{a.sub} · +{a.step} {a.limitKey}</small></span> },
         { key: "p", label: "Price", num: true, align: "right", render: (a) => `${rs(a.price)} / ${a.unit} / month` },
         { key: "t", label: "For", render: (a) => <span className="small">{TYPES.filter(([k]) => a.types.includes(k)).map(([, l]) => l).join(", ")}</span> },

@@ -6,7 +6,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { fdate, rs } from "@sheetal/shared/core/format";
-import { Badge, Button, Confirm, Empty, Field, Modal, PageHead, Seg, Table, Textarea, useToast } from "@sheetal/shared/core/ui";
+import { Badge, Button, Confirm, Empty, Field, Modal, PageHead, Seg, Table, Textarea, useToast, Loading } from "@sheetal/shared/core/ui";
 import { adminApi } from "../api";
 import { adminRefresh } from "../live";
 
@@ -34,7 +34,7 @@ export function LiveUpgrades() {
   return (
     <>
       <PageHead title="Upgrade requests" sub="Businesses asking for a bigger plan" actions={<Seg value={status} onChange={setStatus} options={[{ id: "pending", label: "Waiting" }, { id: "done", label: "Approved" }, { id: "declined", label: "Declined" }]} />} />
-      {rows === null ? <p className="muted pf-pad">Loading…</p> : (
+      {rows === null ? <Loading /> : (
         <section className="card pf-panel"><Table rows={rows} minWidth={860}
           empty={<Empty icon="calendar-check" title={status === "pending" ? "No requests waiting" : "Nothing here"}>{status === "pending" ? "New requests show up here when a business asks to upgrade." : "Requests you handle are kept here."}</Empty>}
           columns={[

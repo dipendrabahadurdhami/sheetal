@@ -3,7 +3,7 @@
 
 import React, { useEffect, useState } from "react";
 import { fdate, fdatetime } from "@sheetal/shared/core/format";
-import { Badge, Button, Empty, PageHead, Panel, Select, useToast } from "@sheetal/shared/core/ui";
+import { Badge, Button, Empty, PageHead, Panel, Select, useToast, Loading } from "@sheetal/shared/core/ui";
 import { Icon } from "@sheetal/shared/core/icons";
 import { bizApi, fileToBase64, formatBytes } from "../api";
 import { workspacesReload } from "../live";
@@ -24,7 +24,7 @@ export function Verification({ tenant }) {
   const [busy, setBusy] = useState(false);
   const load = () => bizApi("GET", "/verification").then((r) => setV(r.data)).catch((e) => toast(e.message));
   useEffect(() => { load(); }, [tenant.id]);
-  if (!v) return <p className="muted pf-pad">Loading…</p>;
+  if (!v) return <Loading />;
   const locked = v.status === "pending" || v.status === "verified";
   const have = new Set(v.docs.map((d) => d.kind));
   const missing = v.required.filter((k) => !have.has(k));

@@ -11,7 +11,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "@sheetal/shared/core/router";
 import { fdate, fdatetime } from "@sheetal/shared/core/format";
-import { Badge, Button, Empty, Field, Input, Modal, PageHead, Panel, Seg, Table, Tabs, Textarea, useToast } from "@sheetal/ui/primitives";
+import { Badge, Button, Empty, Field, Input, Modal, PageHead, Panel, Seg, Table, Tabs, Textarea, useToast, Loading } from "@sheetal/ui/primitives";
 import { Icon } from "@sheetal/shared/core/icons";
 import { AgreementFrame } from "@sheetal/shared/components/AgreementFrame";
 import { docLangs, printAgreement } from "@sheetal/shared/core/agreementDoc";
@@ -48,7 +48,7 @@ function List({ tenant, from, fromId }) {
   const defaultKind = from === "lease" ? "rent" : ["hotel", "host"].includes(tenant.type) ? "booking" : tenant.type === "agency" ? "rent" : "sale";
   const [make, setMake] = useState(from ? { kind: defaultKind, lang: "both" } : null);
   const [busy, setBusy] = useState(false);
-  if (d === null) return <><PageHead title="Agreements" /><p className="muted pf-pad">Loading…</p></>;
+  if (d === null) return <><PageHead title="Agreements" /><Loading /></>;
   if (d === false) return <><PageHead title="Agreements" /><div className="card pf-empty-card"><Empty icon="circle-alert" title="Agreements couldn't load" action={<div className="pf-row-actions" style={{ justifyContent: "center" }}><Button variant="outline" icon="refresh-cw" onClick={() => window.location.reload()}>Try again</Button><Button icon="layout-grid" onClick={() => navigate("/business/billing")}>See my apps</Button></div>}>Your internet may have dropped, or your apps or role may not include Agreements. Nothing was lost.</Empty></div></>;
   const rows = d.rows.filter((a) => tab === "all" || a.status === tab);
   const create = () => {
@@ -130,7 +130,7 @@ function Editor({ tenant, id }) {
     return () => clearTimeout(tm);
   }, [f]);
 
-  if (a === null || (a && !tpl)) return <><PageHead title="Agreement" /><p className="muted pf-pad">Loading…</p></>;
+  if (a === null || (a && !tpl)) return <><PageHead title="Agreement" /><Loading /></>;
   if (a === false) return <><PageHead title="Agreement" /><Empty icon="file-pen-line" title="Agreement not found" action={<Button onClick={() => navigate("/business/agreements")}>All agreements</Button>} /></>;
 
   const draft = a.status === "draft";

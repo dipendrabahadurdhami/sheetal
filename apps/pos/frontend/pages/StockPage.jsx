@@ -11,7 +11,7 @@ import React, { useEffect, useState } from "react";
 import { useBranch } from "@sheetal/shared/core/branch";
 import { DataActions } from "@sheetal/shared/components/DataIO";
 import { rs } from "@sheetal/shared/core/format";
-import { Badge, Button, Drawer, Empty, Field, Input, PageHead, Select, Stat, Table, Tabs, Textarea, useToast } from "@sheetal/ui/primitives";
+import { Badge, Button, Drawer, Empty, Field, Input, PageHead, Select, Stat, Table, Tabs, Textarea, useToast, Loading } from "@sheetal/ui/primitives";
 import { Icon } from "@sheetal/shared/core/icons";
 import { bizApi } from "@sheetal/sdk/client";
 import { useApiGet } from "@sheetal/sdk/hooks";
@@ -109,7 +109,7 @@ function ItemsTab({ tenant, head, onChanged }) {
           <DataActions kind="stock" rows={exportRows} onImport={canManage ? importRows : undefined} onlyExport={!canManage} />
           {canManage && <Button icon="plus" onClick={() => setEd(blank())}>Add item</Button>}
         </div>
-        {data === null ? <p className="muted small">Loading…</p> : <Table rows={items} minWidth={860} onRowClick={canManage ? (x) => setEd({ ...x, qty: "", cur: x.qty, min: String(x.min), cost: String(x.cost) }) : undefined}
+        {data === null ? <Loading /> : <Table rows={items} minWidth={860} onRowClick={canManage ? (x) => setEd({ ...x, qty: "", cur: x.qty, min: String(x.min), cost: String(x.cost) }) : undefined}
           empty={<Empty icon="package" title={archived ? "No archived items" : onlyLow ? "Nothing is running low" : "No stock items yet"} action={canManage && !archived && !onlyLow ? <Button icon="plus" onClick={() => setEd(blank())}>Add item</Button> : undefined}>{archived || onlyLow ? "Try another filter." : "Add what you keep in the kitchen, bar and store, or import a list."}</Empty>}
           columns={[
             { key: "n", label: "Item", render: (x) => <span className="pf-two"><b>{x.name}</b><small>{cap(x.place)}{many ? ` · ${x.branch}` : ""}</small></span> },
@@ -180,7 +180,7 @@ function MovesTab({ tenant }) {
         <Field label="From" optional><Input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setLimit(100); }} /></Field>
         <Field label="To" optional><Input type="date" value={to} onChange={(e) => { setTo(e.target.value); setLimit(100); }} /></Field>
       </div>
-      {data === null ? <p className="muted small">Loading…</p> : <Table rows={rows} minWidth={820} empty={<Empty icon="history" title="No moves yet">Stock in, out, waste, counts and sales show here.</Empty>} columns={[
+      {data === null ? <Loading /> : <Table rows={rows} minWidth={820} empty={<Empty icon="history" title="No moves yet">Stock in, out, waste, counts and sales show here.</Empty>} columns={[
         { key: "t", label: "When", render: (m) => new Date(m.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) },
         { key: "i", label: "Item", render: (m) => <span className="pf-two"><b>{m.item}</b><small>{cap(m.place)}{many ? ` · ${m.branch}` : ""}</small></span> },
         { key: "k", label: "Type", render: (m) => <Badge tone={m.kind === "in" ? "done" : m.kind === "waste" ? "action" : undefined}>{KIND[m.kind]}</Badge> },
@@ -217,7 +217,7 @@ function RecipesTab({ tenant }) {
   return (
     <section className="card pf-panel">
       <p className="muted small">What one sale of a menu item takes out of stock. Menu items with no recipe don't touch stock.</p>
-      {data === null ? <p className="muted small">Loading…</p> : <Table rows={menu} minWidth={640} onRowClick={canManage ? (m) => setEd({ id: m.id, name: m.name, lines: m.lines.map((l) => ({ itemId: l.itemId, qty: String(l.qty) })) }) : undefined}
+      {data === null ? <Loading /> : <Table rows={menu} minWidth={640} onRowClick={canManage ? (m) => setEd({ id: m.id, name: m.name, lines: m.lines.map((l) => ({ itemId: l.itemId, qty: String(l.qty) })) }) : undefined}
         empty={<Empty icon="chef-hat" title="No menu items">Add items to the menu in Point of sale first.</Empty>} columns={[
           { key: "n", label: "Menu item", render: (m) => <span className="pf-two"><b>{m.name}</b><small>{m.outlet}</small></span> },
           { key: "u", label: "Uses per sale", render: (m) => (m.lines.length ? m.lines.map((l) => `${l.qty} ${l.unit} ${l.name}`).join(", ") : <span className="muted">Nothing</span>) },

@@ -7,7 +7,7 @@
 // who can change business settings see this. Sheetal can switch own keys off for everyone.
 
 import React, { useEffect, useState } from "react";
-import { Badge, Button, Empty, Field, Input, PageHead, Select, Stat, useToast } from "@sheetal/shared/core/ui";
+import { Badge, Button, Empty, Field, Input, PageHead, Select, Stat, useToast, Loading } from "@sheetal/shared/core/ui";
 import { bizApi } from "../api";
 
 export function LiveAiAccounts({ tenant }) {
@@ -27,7 +27,7 @@ export function LiveAiAccounts({ tenant }) {
   const put = (body) => run(async () => { const r = await bizApi("PUT", "/ai-account", body); toast(r.message); fill(r.data); });
   const test = () => run(async () => { const r = await bizApi("POST", "/ai-account/test"); toast(r.message); });
   const remove = () => { if (!window.confirm("Remove your key? The AI included with your plan is used again.")) return; run(async () => { const r = await bizApi("DELETE", "/ai-account"); toast(r.message); fill(r.data); }); };
-  if (d === null) return <p className="muted">Loading…</p>;
+  if (d === null) return <Loading />;
   if (d === false) return <Empty icon="sparkles" title="Couldn't load this" />;
   const changed = model !== d.model || Number(cap || 0) !== d.cap;
   return (

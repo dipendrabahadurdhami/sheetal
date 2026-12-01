@@ -4,7 +4,7 @@
 
 import React, { useEffect, useState } from "react";
 import { fdatetime } from "@sheetal/shared/core/format";
-import { Badge, Button, Empty, Textarea, useToast } from "@sheetal/shared/core/ui";
+import { Badge, Button, Empty, Textarea, useToast, Loading } from "@sheetal/shared/core/ui";
 import { Icon } from "@sheetal/shared/core/icons";
 import { adminApi } from "../api";
 import { openPrivate } from "./LiveContent";
@@ -33,7 +33,7 @@ export function LiveVerifications() {
           <button key={id} type="button" className={`chip ${status === id ? "active" : ""}`} aria-pressed={status === id} onClick={() => setStatus(id)}>{label}</button>
         ))}
       </div>
-      {!rows ? <p className="muted">Loading…</p> : !rows.length ? <Empty icon="badge-check" title={status === "pending" ? "Nothing to check" : "None here"} sub={status === "pending" ? "Businesses that send documents appear here." : undefined} /> : (
+      {!rows ? <Loading /> : !rows.length ? <Empty icon="badge-check" title={status === "pending" ? "Nothing to check" : "None here"} sub={status === "pending" ? "Businesses that send documents appear here." : undefined} /> : (
         <div className="pf-stack">
           {rows.map((t) => (
             <div key={t.id} className="card pf-pad">

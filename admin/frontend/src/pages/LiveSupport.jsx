@@ -3,7 +3,7 @@
 
 import React, { useEffect, useState } from "react";
 import { fdatetime } from "@sheetal/shared/core/format";
-import { Badge, Button, Drawer, Empty, Seg, Select, Stat, Table, Textarea, useToast } from "@sheetal/shared/core/ui";
+import { Badge, Button, Drawer, Empty, Seg, Select, Stat, Table, Textarea, useToast, Loading } from "@sheetal/shared/core/ui";
 import { Icon } from "@sheetal/shared/core/icons";
 import { Link } from "@sheetal/shared/core/router";
 import { adminApi } from "../api";
@@ -18,7 +18,7 @@ export function LiveSupport() {
   const [open, setOpen] = useState(null);
   const load = () => adminApi("GET", `/admin/support?status=${status}${mine ? "&mine=1" : ""}`).then((r) => setD(r.data)).catch((e) => { setD(false); toast(e.message); });
   useEffect(() => { load(); }, [status, mine]);
-  if (d === null) return <p className="muted pf-pad">Loading…</p>;
+  if (d === null) return <Loading />;
   if (d === false) return <Empty icon="circle-alert" title="Support messages couldn't load">Try again in a moment.</Empty>;
   return (
     <>

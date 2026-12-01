@@ -5,7 +5,7 @@
 
 import React, { useEffect, useState } from "react";
 import { fdate, fdatetime } from "@sheetal/shared/core/format";
-import { Badge, Button, Drawer, Empty, Field, Input, PageHead, Panel, Select, Table, Textarea, ToggleRow, useToast } from "@sheetal/shared/core/ui";
+import { Badge, Button, Drawer, Empty, Field, Input, PageHead, Panel, Select, Table, Textarea, ToggleRow, useToast, Loading } from "@sheetal/shared/core/ui";
 import { Icon } from "@sheetal/shared/core/icons";
 import { Link } from "@sheetal/shared/core/router";
 import { bizApi } from "../api";
@@ -83,7 +83,7 @@ export function Jobs({ tenant }) {
         <Link to="/business/settings/verification" className="btn btn-outline btn-sm">Get verified</Link>
       </div>}
       <Panel title="Your jobs">
-        {!rows ? <p className="muted pf-pad">Loading…</p> : <Table rows={rows} onRowClick={open} minWidth={720}
+        {!rows ? <Loading /> : <Table rows={rows} onRowClick={open} minWidth={720}
           empty={<Empty icon="briefcase" title="No jobs yet" action={<Button icon="plus" onClick={() => open(null)}>Post a job</Button>}>Hiring? Post the job here and it shows on the website's Careers page.</Empty>}
           columns={[
             { key: "t", label: "Job", render: (r) => <span className="pf-two"><b>{r.title}</b><small>{[r.department, typeName(r.jobType), r.location].filter(Boolean).join(" · ")}</small></span> },
@@ -132,7 +132,7 @@ export function Jobs({ tenant }) {
       </Drawer>
 
       <Drawer open={!!appsOf} onClose={() => setAppsOf(null)} title={appsOf ? `Applications: ${appsOf.title}` : ""}>
-        {!apps ? <p className="muted">Loading…</p> : !apps.length ? <Empty icon="inbox" title="No applications yet">They show here as soon as someone applies.</Empty> : <ul className="pf-list">{apps.map((a) => (
+        {!apps ? <Loading /> : !apps.length ? <Empty icon="inbox" title="No applications yet">They show here as soon as someone applies.</Empty> : <ul className="pf-list">{apps.map((a) => (
           <li key={a.id}><div className="pf-two" style={{ flex: 1 }}><b>{a.name}</b><small><a href={`mailto:${a.email}`}>{a.email}</a>{a.phone ? <> · <a href={`tel:${a.phone}`}>{a.phone}</a></> : ""} · {fdatetime(a.createdAt)}</small>{a.coverLetter && <span className="small">{a.coverLetter.slice(0, 400)}</span>}<ApplicationAnswers app={a} form={appsOf?.form} /></div>
             {a.cv && <Button size="sm" variant="outline" icon="file-text" onClick={() => openCv(a)}>CV</Button>}
             <Select value={a.status} onChange={(v) => setStatus(a, v)} options={APP_STATUS.map(([id, label]) => ({ id, label }))} style={{ width: 150 }} aria-label="Status" /></li>))}</ul>}

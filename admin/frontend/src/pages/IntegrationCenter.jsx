@@ -10,7 +10,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { fdatetime } from "@sheetal/shared/core/format";
 import { Link } from "@sheetal/shared/core/router";
-import { Badge, Button, Confirm, Empty, Field, Input, Modal, PageHead, Panel, Select, Tabs, Textarea, useToast } from "@sheetal/shared/core/ui";
+import { Badge, Button, Confirm, Empty, Field, Input, Modal, PageHead, Panel, Select, Tabs, Textarea, useToast, Loading } from "@sheetal/shared/core/ui";
 import { Icon } from "@sheetal/shared/core/icons";
 import { adminApi } from "../api";
 import { GROUPS, actionsOf, badgeOf, countLive, hasSecret, saveBody, tabsOf } from "./integrationWords";
@@ -28,7 +28,7 @@ export function IntegrationCenter({ id, api = adminApi }) {
 
 function List({ api }) {
   const [state, load] = useLoad("/admin/integrations", api);
-  if (state.loading) return <><PageHead title="Setup center" sub="Every outside service Sheetal uses." /><Panel><p className="pf-pad small muted">Loading…</p></Panel></>;
+  if (state.loading) return <><PageHead title="Setup center" sub="Every outside service Sheetal uses." /><Panel><Loading /></Panel></>;
   if (state.error) return <><PageHead title="Setup center" /><Panel><Empty icon="circle-alert" title="The connections could not be loaded" action={<Button size="sm" onClick={load}>Try again</Button>}>{state.error}</Empty></Panel></>;
   // Only the connections whose code is built are listed (launch clean-up): the others are in the registry and appear here by themselves the
   // day their provider code lands. One that already holds saved details stays visible so nothing typed is hidden.
@@ -77,7 +77,7 @@ function Detail({ id, api }) {
   const [confirm, setConfirm] = useState(null);     // "golive" | "disconnect"
   const back = <Link to="/admin/integrations" className="btn btn-outline"><Icon name="arrow-left" size={16} />Setup center</Link>;
 
-  if (state.loading) return <><PageHead title="Connection" actions={back} /><Panel><p className="pf-pad small muted">Loading…</p></Panel></>;
+  if (state.loading) return <><PageHead title="Connection" actions={back} /><Panel><Loading /></Panel></>;
   if (state.error) return <><PageHead title="Connection" actions={back} /><Panel><Empty icon="circle-alert" title="This connection could not be loaded" action={<Button size="sm" onClick={load}>Try again</Button>}>{state.error}</Empty></Panel></>;
 
   const row = state.data;
@@ -155,7 +155,7 @@ function Detail({ id, api }) {
         </div>
 
         <Panel title={guide.data?.title || "How to connect"} pad>
-          {guide.loading ? <p className="small muted">Loading…</p> : !guide.data?.steps?.length ? <p className="small muted">No guide yet.</p> : (
+          {guide.loading ? <Loading /> : !guide.data?.steps?.length ? <p className="small muted">No guide yet.</p> : (
             <ol className="pf-guide">{guide.data.steps.map((s, i) => (
               <li key={i}><b>{s.title}</b><p className="small">{s.body}</p>
                 {(s.links || []).map((l) => <a key={l.url} className="link small" href={l.url} target="_blank" rel="noopener noreferrer">{l.label}<Icon name="external-link" size={12} /></a>)}</li>

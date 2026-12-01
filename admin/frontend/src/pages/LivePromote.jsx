@@ -5,7 +5,7 @@
 
 import React, { useEffect, useState } from "react";
 import { fdate, rs } from "@sheetal/shared/core/format";
-import { Badge, Button, Drawer, Field, Input, PageHead, Panel, Seg, Stat, Table, ToggleRow, useToast } from "@sheetal/shared/core/ui";
+import { Badge, Button, Drawer, Field, Input, PageHead, Panel, Seg, Stat, Table, ToggleRow, useToast, Loading } from "@sheetal/shared/core/ui";
 import { Icon } from "@sheetal/shared/core/icons";
 import { useRouter } from "@sheetal/shared/core/router";
 import { adminApi } from "../api";
@@ -23,7 +23,7 @@ export function LiveAdminPromote() {
   const [edit, setEdit] = useState(null);
   const load = () => adminApi("GET", `/admin/promote?show=${show}`).then((r) => setD(r.data)).catch((e) => { setD(false); toast(e.message); });
   useEffect(() => { load(); }, [show]);
-  if (d === null) return <><PageHead title="Promote" /><p className="muted pf-pad">Loading…</p></>;
+  if (d === null) return <><PageHead title="Promote" /><Loading /></>;
   if (d === false) return <><PageHead title="Promote" /><p className="muted pf-pad">Promote couldn't load.</p></>;
   const save = () => {
     const body = { lengths: edit.lengths.split(/[ ,]+/).map(Number).filter((n) => n > 0) };

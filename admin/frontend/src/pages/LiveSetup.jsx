@@ -5,7 +5,7 @@
 
 import React, { useEffect, useState } from "react";
 import { fdatetime } from "@sheetal/shared/core/format";
-import { Badge, Button, Field, Input, Panel, Stat, ToggleRow, useToast } from "@sheetal/shared/core/ui";
+import { Badge, Button, Field, Input, Panel, Stat, ToggleRow, useToast, Loading } from "@sheetal/shared/core/ui";
 import { adminApi } from "../api";
 
 function useApi(path) {
@@ -30,7 +30,7 @@ export function LiveSetup() {
     <>
     <div className="pf-split">
       <Panel title="AI (Claude)" className="grow" sub="Ask AI on the website and the lead finder in /business. Only the super admin can change the key." pad>
-        {!a ? <p className="muted">Loading…</p> : <div className="pf-stack">
+        {!a ? <Loading /> : <div className="pf-stack">
           <ToggleRow title="AI switched on" checked={a.enabled} onChange={(v) => setA({ ...a, enabled: v })} />
           <Field label="Model" hint="claude-opus-5-5 is the default."><Input value={a.model} onChange={(e) => setA({ ...a, model: e.target.value })} /></Field>
           <Field label="Anthropic API key" hint={ai.hasKey ? "A key is saved. Leave empty to keep it." : ai.envKey ? "Using ANTHROPIC_API_KEY from the server's environment." : "From console.anthropic.com → API keys."}>
@@ -41,7 +41,7 @@ export function LiveSetup() {
         </div>}
       </Panel>
       <Panel title="Meta (WhatsApp, Messenger, Instagram)" className="side" sub="From Sheetal's Meta app. Businesses then connect their own number or page in /business → Channels." pad>
-        {!meta ? <p className="muted">Loading…</p> : <div className="pf-stack">
+        {!meta ? <Loading /> : <div className="pf-stack">
           <Field label="Webhook URL" hint="Paste this in the Meta app's webhook settings."><Input readOnly value={meta.webhookUrl} onFocus={(e) => e.target.select()} /></Field>
           <Field label="App secret" hint={meta.hasAppSecret ? "Saved. Leave empty to keep it." : "Meta app → Settings → Basic."}><Input type="password" autoComplete="new-password" value={m.appSecret} onChange={(e) => setM({ ...m, appSecret: e.target.value })} /></Field>
           <Field label="Verify token" hint={meta.hasVerifyToken ? "Saved. Leave empty to keep it." : "Any long random text; type the same in Meta."}><Input type="password" autoComplete="new-password" value={m.verifyToken} onChange={(e) => setM({ ...m, verifyToken: e.target.value })} /></Field>
@@ -64,7 +64,7 @@ function CaptchaPanel() {
   const save = (body) => adminApi("PUT", "/admin/settings/captcha", body).then((r) => { toast(r.message); reload(); }).catch((e) => toast(e.message));
   return (
     <Panel title="Robot check on every public form" sub="Cloudflare Turnstile (free) on sign-in, sign-up, enquiries, reviews, comments, job applications, post property, rent payment and online forms. Most people see nothing. dash.cloudflare.com → Turnstile → Add widget, domain sheetalproperty.com. Only the super admin can change the keys." pad>
-      {!c ? <p className="muted">Loading…</p> : <div className="pf-stack">
+      {!c ? <Loading /> : <div className="pf-stack">
         <span>{c.on ? <Badge tone="done">On</Badge> : <Badge tone="neutral">Off</Badge>}</span>
         <div className="pf-grid-2 tight">
           <Field label="Site key" hint="Shown on the form page."><Input value={v.siteKey} onChange={(e) => setV({ ...v, siteKey: e.target.value })} /></Field>
@@ -81,7 +81,7 @@ function CaptchaPanel() {
 
 export function LiveStatus() {
   const [s, reload] = useApi("/admin/system/status");
-  if (!s) return <p className="muted pf-pad">Loading…</p>;
+  if (!s) return <Loading />;
   const ok = (v, label) => <Badge tone={v ? "done" : "action"}>{label ?? (v ? "OK" : "Not set up")}</Badge>;
   return (
     <Panel title="System status" sub="Live from the server." actions={<Button variant="outline" size="sm" onClick={reload}>Refresh</Button>} pad>
@@ -104,7 +104,7 @@ export function LiveStatus() {
 export function LiveAnalytics() {
   const [days, setDays] = useState(30);
   const [d] = useApi(`/admin/analytics?days=${days}`);
-  if (!d) return <p className="muted pf-pad">Loading…</p>;
+  if (!d) return <Loading />;
   const change = d.visitorsBefore ? Math.round(((d.visitors - d.visitorsBefore) / d.visitorsBefore) * 100) : null;
   const max = Math.max(1, ...d.byDay.map((x) => x.visitors));
   return (
@@ -153,7 +153,7 @@ export function LiveOutbox() {
         ))}
         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by email or subject" style={{ maxWidth: 260 }} aria-label="Search system emails" />
       </div>
-      {!list ? <p className="muted">Loading…</p> : !list.data.length ? <p className="muted">No emails here.</p> : (
+      {!list ? <Loading /> : !list.data.length ? <p className="muted">No emails here.</p> : (
         <div className="pf-table-wrap"><table className="table">
           <thead><tr><th>To</th><th>Subject</th><th>Status</th><th>When</th><th /></tr></thead>
           <tbody>{list.data.map((e) => (

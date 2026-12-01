@@ -9,7 +9,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { fdatetime } from "@sheetal/shared/core/format";
 import { Link } from "@sheetal/shared/core/router";
-import { Badge, Button, Empty, Field, Input, PageHead, Panel, Select, Tabs, Textarea, Toggle, useToast } from "@sheetal/shared/core/ui";
+import { Badge, Button, Empty, Field, Input, PageHead, Panel, Select, Tabs, Textarea, Toggle, useToast, Loading } from "@sheetal/shared/core/ui";
 import { Icon } from "@sheetal/shared/core/icons";
 import { adminApi, adminDownload } from "../api";
 import { FIELD_TYPES, FILLED_BY, changeWords, isHex, moveField, newField, patchField, previewVars, rupees, setArchived } from "./settingsWords";
@@ -23,7 +23,7 @@ function useLoad(path, api) {
 }
 const Waiting = ({ state, load, title }) => (state.error
   ? <Panel><Empty icon="circle-alert" title={`${title} could not be loaded`} action={<Button size="sm" onClick={load}>Try again</Button>}>{state.error}</Empty></Panel>
-  : <Panel><p className="pf-pad small muted">Loading…</p></Panel>);
+  : <Panel><Loading /></Panel>);
 
 /** The three links shown under today's settings. */
 export function MoreSettings() {
@@ -194,7 +194,7 @@ export function RevenuePage({ api = adminApi }) {
           </Panel>
         </>
       )}
-      {!s ? (share.error ? null : <Panel><p className="pf-pad small muted">Loading…</p></Panel>) : (
+      {!s ? (share.error ? null : <Panel><Loading /></Panel>) : (
         <Panel title="Revenue share" sub="Applies to payments from the start date on. Earlier days are never rewritten." pad>
           <div className="pf-form-stack">
             <Field label="Sheetal's commission on online payments (%)"><Input type="number" min="0" max="100" step="0.25" disabled={!share.data.canChange} value={s.commissionPct} onChange={(e) => setDraft({ ...s, commissionPct: num(e.target.value) })} /></Field>

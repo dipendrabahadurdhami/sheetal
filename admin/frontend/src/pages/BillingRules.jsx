@@ -10,7 +10,7 @@
 
 import React, { useEffect, useState } from "react";
 import { fdatetime } from "@sheetal/shared/core/format";
-import { Button, Field, Input, Panel, Toggle, useToast } from "@sheetal/shared/core/ui";
+import { Button, Field, Input, Panel, Toggle, useToast, Loading } from "@sheetal/shared/core/ui";
 import { Icon } from "@sheetal/shared/core/icons";
 import { adminApi } from "../api";
 import { RULE_FIELDS, bodyOf, formOf, problemsOf, rulesDirty } from "./billingRulesLogic";
@@ -24,7 +24,7 @@ export function BillingRules() {
   const [busy, setBusy] = useState(false);
   const load = () => adminApi("GET", "/admin/settings/store/platform.billing").then((r) => { setData(r.data); setF(formOf(r.data.value)); }).catch((e) => toast(e.message));
   useEffect(() => { load(); }, []);
-  if (!data || !f) return <Panel title="Billing rules" pad><p className="muted">Loading…</p></Panel>;
+  if (!data || !f) return <Panel title="Billing rules" pad><Loading /></Panel>;
 
   const can = data.canChange;
   const set = (k) => (v) => setF((x) => ({ ...x, [k]: v?.target ? v.target.value : v }));

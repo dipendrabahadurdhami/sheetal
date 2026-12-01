@@ -7,7 +7,7 @@
 // platform asks for (the server says how many); only stays can be sold on other sites.
 
 import React, { useEffect, useState } from "react";
-import { Badge, Button, Drawer, Field, Input, Textarea, useToast } from "@sheetal/ui/primitives";
+import { Badge, Button, Drawer, Field, Input, Textarea, useToast, Loading } from "@sheetal/ui/primitives";
 import { Icon } from "@sheetal/shared/core/icons";
 import { bizApi, fileToBase64 } from "@sheetal/sdk/client";
 
@@ -74,7 +74,7 @@ export function LiveOtaDrawer({ tenant, listing, onClose }) {
     <Drawer open={!!listing} onClose={close} title="Sell on other sites" sub={listing?.title}
       footer={ask ? <><Button variant="ghost" onClick={() => setAsk(null)}>Back</Button><Button icon="send" disabled={busy} onClick={send}>Send to Sheetal</Button></>
         : reply ? <><Button variant="ghost" onClick={() => setReply(null)}>Back</Button><Button icon="send" disabled={busy || (!reply.text.trim() && !reply.files.length)} onClick={answer}>Send answer</Button></> : null}>
-      {listing && !meta && <p className="muted">Loading…</p>}
+      {listing && !meta && <Loading />}
       {listing && meta && !ask && !reply && (
         <div className="pf-stack">
           <div className="pf-note"><Icon name="shield-check" size={16} /><span>Sheetal posts this listing on each site under <b>Sheetal's partner account</b>. You don't sign up, sign contracts or verify with the sites. You need at least {meta.minPhotos} photos on the listing, and money reaches you {meta.payoutDays} days after checkout.</span></div>
