@@ -161,7 +161,7 @@ export function Shell({ sub, nav, settings, mark, sideFooter, topExtra, topTools
           {previewHere && <div className="pf-preview-note" role="note"><Icon name="eye" size={16} /><span><b>Coming soon.</b> This screen shows how it will work, with sample data. Nothing you enter here is saved or sent yet.</span></div>}
           {children}
         </main>
-        <CommandPalette nav={settings ? [...nav, { items: setItems.map((it) => ({ ...it, key: it.label })) }] : nav} actions={quickCreate} records={records} />
+        <CommandPalette nav={nav} actions={quickCreate} records={records.some((r) => r.kind === "setting") ? records : [...records, ...setItems.map((it) => ({ kind: "setting", icon: it.icon, label: it.label, sub: "Settings", to: it.to }))]} />
       </div>
 
       {phone && (

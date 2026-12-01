@@ -310,10 +310,10 @@ function Workspace() {
       ].filter(Boolean)}
       records={[
         ...settingsSections(role, t).flatMap((g) => g.items.map((i) => ({ kind: "setting", icon: i.icon, label: i.label, sub: `Settings · ${g.group}`, keywords: i.keywords, to: i.to }))),
-        ...(opsOf(db, tenant.id).bookings || []).map((b) => ({ icon: "clipboard-list", label: `${b.id} · ${b.guest}`, sub: b.type, to: "/business/bookings" })),
-        ...db.listings.filter((l) => l.tenantId === tenant.id).map((l) => ({ icon: "house", label: l.title, sub: l.id, to: "/business/listings" })),
-        ...(db.agreements[tenant.id] || []).map((a) => ({ icon: "file-pen-line", label: a.title, sub: a.id, to: "/business/agreements" })),
-        ...(db.members[tenant.id] || []).map((m) => ({ icon: "user", label: m.name, sub: m.email, to: "/business/team" })),
+        ...(opsOf(db, tenant.id).bookings || []).map((b) => ({ group: "Bookings", icon: "clipboard-list", label: `${b.id} · ${b.guest}`, sub: b.type, to: "/business/bookings" })),
+        ...db.listings.filter((l) => l.tenantId === tenant.id).map((l) => ({ group: "Listings", icon: "house", label: l.title, sub: l.id, to: "/business/listings" })),
+        ...(db.agreements[tenant.id] || []).map((a) => ({ group: "Agreements", icon: "file-pen-line", label: a.title, sub: a.id, to: "/business/agreements" })),
+        ...(db.members[tenant.id] || []).map((m) => ({ group: "People", icon: "user", label: m.name, sub: m.email, to: "/business/team" })),
       ]}
       style={brand ? { "--accent": brand, "--accent-ink": inkFor(brand), "--btn-bg": brand, "--btn-ink": btnInkFor(brand), "--btn-bg-hover": `color-mix(in srgb, ${brand} 82%, white)`, "--accent-soft": `color-mix(in srgb, ${brand} 10%, var(--card))` } : undefined}
       banner={<><SupportBanner tenantId={tenant.id} /><DemoBar email={s.userEmail} /><WebmailNudge tenantId={tenant.id} isOwner={role === owner && !s.impersonating} />{role !== owner && <div className="pf-branchbar"><span>Previewing as {roleName(role, t)}. Pages this role can't use are hidden.</span><button onClick={() => update((d) => { d.session.previewRoleId = null; })}>Back to my view</button></div>}{branch !== "all" && <div className="pf-branchbar"><span>{t("br.viewing", { b: branch })}</span>{canAll && <button onClick={() => update((d) => { d.session.branchOf = { ...(d.session.branchOf || {}), [tenant.id]: "all" }; })}>{t("br.seeAll")}</button>}</div>}{s.impersonating === tenant.id && (

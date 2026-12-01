@@ -156,7 +156,7 @@ export default function AdminApp() {
     <Shell sub={web ? "Website admin" : "Business admin"} nav={nav} settings={settingsArea} mark="S" preview={isStaffLive() ? PREVIEW : []} notifications={notifs.list.slice(0, 6).map((n) => ({ ...n, onOpen: () => notifs.read(n.id) }))} notifTo="/admin/notifications" onReadAll={notifs.readAll}
       quickCreate={web ? [{ icon: "newspaper", label: t("content.newPost"), to: "/admin/content" }]
         : [{ icon: "building-2", label: t("tenants.add"), to: "/admin/tenants" }, { icon: "layers", label: t("nav.pricingPacks"), to: "/admin/pricing" }, { icon: "user-plus", label: t("team.invite"), to: "/admin/staff" }]}
-      records={db.tenants.map((x) => ({ icon: "building-2", label: x.name, sub: `${x.city} · ${x.owner}`, to: `/admin/tenants/${x.id}` }))}
+      records={db.tenants.map((x) => ({ group: "Businesses", icon: "building-2", label: x.name, sub: `${x.city} · ${x.owner}`, to: `/admin/tenants/${x.id}` }))}
       // The panel name sits at the foot of the page column (the top bar keeps search and the person).
       brandSlot={<div className="sh-panel-id"><span className="sh-mark" aria-hidden="true">S</span><span><b>{web ? "Website admin" : "Business admin"}</b><small>{db.platformSettings.mainDomain}{web ? "/web/admin" : "/business/admin"}</small></span></div>}
       sideFooter={config.demo && <div className="pf-side-foot"><span className="small muted">{t("preview.signedInAs")}</span>
