@@ -49,7 +49,7 @@ function List({ tenant, from, fromId }) {
   const [make, setMake] = useState(from ? { kind: defaultKind, lang: "both" } : null);
   const [busy, setBusy] = useState(false);
   if (d === null) return <><PageHead title="Agreements" /><p className="muted pf-pad">Loading…</p></>;
-  if (d === false) return <><PageHead title="Agreements" /><Empty icon="circle-alert" title="Agreements couldn't load">Your plan or role may not include them.</Empty></>;
+  if (d === false) return <><PageHead title="Agreements" /><div className="card pf-empty-card"><Empty icon="circle-alert" title="Agreements couldn't load" action={<div className="pf-row-actions" style={{ justifyContent: "center" }}><Button variant="outline" icon="refresh-cw" onClick={() => window.location.reload()}>Try again</Button><Button icon="layout-grid" onClick={() => navigate("/business/billing")}>See my apps</Button></div>}>Your internet may have dropped, or your apps or role may not include Agreements. Nothing was lost.</Empty></div></>;
   const rows = d.rows.filter((a) => tab === "all" || a.status === tab);
   const create = () => {
     setBusy(true);
