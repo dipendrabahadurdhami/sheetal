@@ -58,7 +58,8 @@ export function ListingWizard({ tenant, Ai, onChanged }) {
   const mustPick = !editId && br.branch === "all" && choices.length > 1;
   const [branchId, setBranchId] = useState(null);
   const pickedBranch = branchId || choices[0]?.id;
-  React.useEffect(() => { if (!fillTick) return; const d2 = db.drafts[tenant.id]; if (d2 && FORMS[d2.kind]) { setKind(d2.kind); setStep(0); setV(d2.values || {}); } }, [fillTick, db.drafts, tenant.id]);
+  const fillDone = useRef(0);
+  React.useEffect(() => { if (!fillTick || fillDone.current === fillTick) return; fillDone.current = fillTick; const d2 = db.drafts[tenant.id]; if (d2 && FORMS[d2.kind]) { setKind(d2.kind); setStep(0); setV(d2.values || {}); } }, [fillTick, db.drafts, tenant.id]);
   const aiDrawer = <Drawer open={aiOpen} onClose={() => setAiOpen(false)} title={t("ai.listingTitle")} sub={t("ai.listingSub")}><Ai tenant={tenant} only="listing" onFill={() => { setAiOpen(false); setFillTick((n) => n + 1); }} /></Drawer>;
 
   // The form as Sheetal staff arranged it in Listing setup → Listing forms (built-in form when nothing changed).
@@ -106,11 +107,29 @@ export function ListingWizard({ tenant, Ai, onChanged }) {
     });
     return () => cancelAnimationFrame(id);
   }, [err, step]);
+  // Auto-save (design system, form template): what is typed is kept on this device 0.8 s after the last change, so a closed tab,
+  // a reload or a dropped connection loses nothing. Opening the form again continues where it was left. Sending clears it.
+  const [keptAt, setKeptAt] = useState(draft?.values && Object.keys(draft.values).length ? 1 : 0);
+  const sent = useRef(false);
+  React.useEffect(() => {
+    if (!kind || sent.current || (!editId && !Object.keys(v).length)) return undefined;
+    const tm = setTimeout(() => {
+      if (sent.current) return;
+      update((d) => { d.drafts[tenant.id] = { ...(d.drafts[tenant.id] || {}), kind, step, values: v, editId, opened: loaded.current }; });
+      setKeptAt(Date.now());
+    }, 800);
+    return () => clearTimeout(tm);
+  }, [kind, step, v, editId, tenant.id, update]);
+  const startOver = () => {
+    sent.current = false;
+    update((d) => { delete d.drafts[tenant.id]; });
+    setKind(kinds.length === 1 ? kinds[0] : null); setStep(0); setV({}); setErr({}); setKeptAt(0);
+  };
   const send = (submit) => {
     const title = v.title || suggestTitle(kind, v, label);
     setBusy(true);
     live.save(editId, { kind, values: { ...v, title }, summary: summaryOf(kind, { ...v, title }, C), submit, ...(mustPick ? { branchId: pickedBranch } : {}) })
-      .then(() => { update((d) => { delete d.drafts[tenant.id]; }); navigate("/business/listings"); })
+      .then(() => { sent.current = true; update((d) => { delete d.drafts[tenant.id]; }); navigate("/business/listings"); })
       .catch((e) => { if (e.errors) setErr(Object.fromEntries(Object.entries(e.errors).map(([k, m]) => [k, [].concat(m)[0]]))); })
       .finally(() => setBusy(false));
   };
@@ -156,6 +175,8 @@ export function ListingWizard({ tenant, Ai, onChanged }) {
         <b className="tnum">{t("wiz.stepOf", { a: step + 1, b: steps.length })} · {L(cur.label)}</b>
         <div className="bar" role="progressbar" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={step + 1}><i style={{ width: `${Math.round(((step + 1) / steps.length) * 100)}%` }} /></div>
         <span className="small muted tnum">{pct}% {lang === "ne" ? "तयार" : "ready"}</span>
+        {keptAt > 0 && <p className="sh-wiz-kept"><Icon name="check" size={13} />{lang === "ne" ? "यो उपकरणमा राखिएको" : "Kept on this device"}
+          {!editId && <button type="button" onClick={startOver}>{lang === "ne" ? "फेरि सुरु गर्नुहोस्" : "Start over"}</button>}</p>}
       </div>
       <div className="pf-wiz">
         <ol className="pf-wiz-steps" aria-label={t("wiz.steps")}>

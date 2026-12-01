@@ -27,6 +27,14 @@ describe("Listings screens on the kit", () => {
     expect(api).toMatch(/const done = \(\) => \{ listingsChanged\(\); onChanged\?\.\(\); \}/);
     expect(api).toContain('bizApi("POST", "/listings/status", { ids, status })');
   });
+  it("the listing form keeps the work on this device by itself, and clears it once sent", () => {
+    const w = pages.wizard;
+    expect(w).toMatch(/setTimeout\(\(\) => \{[\s\S]*?d\.drafts\[tenant\.id\] = \{[\s\S]*?\}, 800\)/);
+    expect(w).toContain("sent.current = true; update((d) => { delete d.drafts[tenant.id]; })");
+    expect(w).toContain("Kept on this device");
+    // an AI fill is applied once, not again on every auto-save
+    expect(w).toContain("fillDone.current === fillTick");
+  });
   it("the old paths are shims that pass in the panel's parts", () => {
     expect(biz("ListingsManager.jsx")).toContain("<Page {...props} onChanged={workRefresh} />");
     expect(biz("ListingWizard.jsx")).toContain("<Wizard {...props} Ai={AIStudio} onChanged={workRefresh} />");

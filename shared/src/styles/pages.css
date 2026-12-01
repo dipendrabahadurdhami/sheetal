@@ -277,3 +277,7 @@
 /* the grey loading rows wait 150 ms before they show, so a page that answers fast never flashes them */
 .sh-app .pf-loading { animation: sh-late 0s linear .15s both; }
 @keyframes sh-late { from { visibility: hidden; } to { visibility: visible; } }
+
+/* listing form: the quiet "Kept on this device" note under the progress bar (auto-save), with Start over */
+.sh-app .sh-wiz-kept { grid-column: 1 / -1; margin: -6px 0 0; display: flex; align-items: center; justify-content: flex-end; gap: 6px; font-size: 12px; color: var(--muted); }
+.sh-app .sh-wiz-kept button { border: 0; background: none; padding: 0 0 0 6px; font: inherit; color: var(--accent-ink); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
