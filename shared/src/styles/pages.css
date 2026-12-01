@@ -267,8 +267,8 @@
    gets its own column on the same line, so a switch never drops under the name */
 .sh-app .pf-cat-list li { grid-template-columns: 34px minmax(0, 1fr); grid-auto-flow: column; grid-auto-columns: auto; }
 @media (max-width: 599px) {
-  .sh-app .pf-cat-list li { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; row-gap: 6px; }
-  .sh-app .pf-cat-list li > .pf-two { flex: 1 1 calc(100% - 46px); }
+  .sh-app .pf-cat-list li { display: flex; flex-wrap: wrap; align-items: center; column-gap: 4px; row-gap: 6px; }
+  .sh-app .pf-cat-list li > .pf-two { flex: 1 1 calc(100% - 46px); margin-left: 8px; }
   .sh-app .pf-cat-list li > .pf-two + * { margin-left: 46px; }
   .sh-app .pf-cat-list li > :last-child:not(.pf-two + *) { margin-left: auto; }
   .sh-app .pf-cat-list .pf-row-actions { flex-direction: row; }
