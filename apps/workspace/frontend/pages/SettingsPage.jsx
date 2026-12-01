@@ -16,7 +16,7 @@ import { Badge, Field, Input, PageHead, Panel, SaveBar, Select, Seg, ToggleRow, 
 import { Icon } from "@sheetal/shared/core/icons";
 import { Link } from "@sheetal/shared/core/router";
 
-export function SettingsPage({ tenant, tab: tabProp, Branding, CodePrefix, onChanged }) {
+export function SettingsPage({ tenant, tab: tabProp, Branding, CodePrefix, onChanged, bare = false }) {
   const t = useT();
   const { db } = useStore();
   const toast = useToast();
@@ -26,7 +26,10 @@ export function SettingsPage({ tenant, tab: tabProp, Branding, CodePrefix, onCha
   const savedKey = JSON.stringify(saved);
   const [s, setS] = useState(() => structuredClone(saved));
   const tab = ["profile", "branding", "payments", "notifications", "listings", "documents", "voice"].includes(tabProp) ? tabProp : "profile";
-  const [adv, setAdv] = useState(false);
+  // Short sections share a page (owner, 1 Dec: fewer, fuller settings pages): profile with brand, listings with documents.
+  const PAGES = { profile: ["profile", "branding"], branding: ["profile", "branding"], listings: ["listings", "documents"], documents: ["listings", "documents"] };
+  const shown = PAGES[tab] || [tab];
+  const [advOpen, setAdvOpen] = useState(null);
   const allowOwn = db.platformSettings.ownGatewayTypes?.includes?.(tenant.type) ?? true;
   const set = (path, v) => setS((x) => { const n = structuredClone(x); const ks = path.split("."); let o = n; ks.slice(0, -1).forEach((k) => (o = o[k] = o[k] ?? {})); o[ks.at(-1)] = v; return n; });
   const get = (path) => path.split(".").reduce((o, k) => o?.[k], s);
@@ -73,14 +76,19 @@ export function SettingsPage({ tenant, tab: tabProp, Branding, CodePrefix, onCha
     try { set(`payments.own.${k}.qr`, (await bizApi("POST", "/workspace/settings/qr", { data: await fileToBase64(file) })).data.url); toast("QR uploaded. Save to keep it."); } catch (e) { toast(e.message); }
   };
   const qrLabel = (k) => { const q = get(`payments.own.${k}.qr`); return q ? (String(q).startsWith("http") ? "Change QR" : q) : t("pay.uploadQr"); };
-  React.useEffect(() => setAdv(false), [tab]);
+  React.useEffect(() => setAdvOpen(null), [tab]);
+  // Opened on the second card of a shared page (brand, documents): bring that card into view.
+  React.useEffect(() => { if (loaded.data && shown[0] !== tab) document.getElementById(`set-${tab}`)?.scrollIntoView({ block: "start" }); }, [tab, !!loaded.data]);
 
+  // bare: shown under another settings page (Team alerts under Channels, Payments under Plan): no page title of its own.
+  if (!loaded.data && bare) return null;
   if (!loaded.data) return loaded.error ? <PageHead title={t("bsettings.title")} sub={loaded.error.message} /> : <div className="sk" style={{ height: 420, borderRadius: "var(--r)" }} />;
   return (
     <>
-      <PageHead title={t("bsettings.title")} sub={t("bsettings.sub")}
-        actions={!dirty && <span className="small muted">{t("common.allSaved")}</span>} />
-      <Panel title={t(`bsettings.${tab}`)} sub={t(`bsettings.${tab}Sub`)} pad className="grow">
+      {!bare && <PageHead title={t("bsettings.title")} sub={t("bsettings.sub")}
+        actions={!dirty && <span className="small muted">{t("common.allSaved")}</span>} />}
+      {shown.map((tab) => (
+      <Panel key={tab} id={`set-${tab}`} title={t(`bsettings.${tab}`)} sub={t(`bsettings.${tab}Sub`)} pad className="grow">
           <div className="pf-stack">
             {tab === "voice" && <div className="pf-note"><Icon name="phone-call" size={16} /><span>The AI voice assistant has its own page now, with setup steps and call history: <Link to="/business/voice" className="link">open AI voice assistant</Link>.</span></div>}
             {tab === "profile" && <>
@@ -104,7 +112,7 @@ export function SettingsPage({ tenant, tab: tabProp, Branding, CodePrefix, onCha
             {tab === "branding" && <>
               {Branding && <Branding tenant={tenant} canEdit paid />}
               <h4 className="pf-subhead">Receipts</h4>
-              <Advanced open={adv} onToggle={() => setAdv(!adv)}>
+              <Advanced open={advOpen === tab} onToggle={() => setAdvOpen(advOpen === tab ? null : tab)}>
                 <Field label={t("brand.receiptHeader")}><Input value={get("branding.receiptHeader")} onChange={(e) => set("branding.receiptHeader", e.target.value)} /></Field>
                 <Field label={t("brand.receiptFooter")}><Input value={get("branding.receiptFooter")} onChange={(e) => set("branding.receiptFooter", e.target.value)} /></Field>
                 <ToggleRow title={t("brand.poweredBy")} sub={t("brand.poweredBySub")} checked={get("branding.showPoweredBy")} onChange={(v) => set("branding.showPoweredBy", v)} />
@@ -143,7 +151,7 @@ export function SettingsPage({ tenant, tab: tabProp, Branding, CodePrefix, onCha
                 ))}
                 <div className="pf-note"><Icon name="info" size={16} />{t("pay.ownNote")}</div>
               </>}
-              <Advanced open={adv} onToggle={() => setAdv(!adv)}>
+              <Advanced open={advOpen === tab} onToggle={() => setAdvOpen(advOpen === tab ? null : tab)}>
                 <Field label={t("pay.advance")}><Seg value={String(get("payments.advancePct"))} onChange={(v) => set("payments.advancePct", Number(v))} options={["0", "20", "30", "50", "100"].map((x) => ({ id: x, label: `${x}%` }))} /></Field>
                 <ToggleRow title={t("pay.partial")} sub={t("pay.partialSub")} checked={get("payments.partialAllowed")} onChange={(v) => set("payments.partialAllowed", v)} />
                 <ToggleRow title={t("pay.autoReceipt")} sub={t("pay.autoReceiptSub")} checked={get("payments.autoReceipt")} onChange={(v) => set("payments.autoReceipt", v)} />
@@ -159,7 +167,7 @@ export function SettingsPage({ tenant, tab: tabProp, Branding, CodePrefix, onCha
                   ))}</div>
                 ))}
               </div>
-              <Advanced open={adv} onToggle={() => setAdv(!adv)}>
+              <Advanced open={advOpen === tab} onToggle={() => setAdvOpen(advOpen === tab ? null : tab)}>
                 <ToggleRow title={t("notif.daily")} sub={t("notif.dailySub")} checked={get("notifications.dailySummary")} onChange={(v) => set("notifications.dailySummary", v)} />
                 <ToggleRow title={t("notif.quiet")} sub={t("notif.quietSub")} checked={get("notifications.quietHours")} onChange={(v) => set("notifications.quietHours", v)} />
               </Advanced>
@@ -171,7 +179,7 @@ export function SettingsPage({ tenant, tab: tabProp, Branding, CodePrefix, onCha
                 <Seg value={get("listings.defaultVisibility")} onChange={(v) => set("listings.defaultVisibility", v)} options={["public", "unlisted", "private"].map((x) => ({ id: x, label: t(`vis.${x}`) }))} />
               </Field>
               <Field label={t("bsettings.showPhone")}><Seg value={get("listings.showPhone")} onChange={(v) => set("listings.showPhone", v)} options={["always", "after_login", "never"].map((x) => ({ id: x, label: t(`bsettings.phone_${x}`) }))} /></Field>
-              <Advanced open={adv} onToggle={() => setAdv(!adv)}>
+              <Advanced open={advOpen === tab} onToggle={() => setAdvOpen(advOpen === tab ? null : tab)}>
                 <ToggleRow title={t("bsettings.watermark")} sub={t("bsettings.watermarkSub")} checked={get("listings.watermark")} onChange={(v) => set("listings.watermark", v)} />
                 <ToggleRow title={t("bsettings.autoRenew")} sub={t("bsettings.autoRenewSub")} checked={get("listings.autoRenew")} onChange={(v) => set("listings.autoRenew", v)} />
               </Advanced>
@@ -186,6 +194,7 @@ export function SettingsPage({ tenant, tab: tabProp, Branding, CodePrefix, onCha
             </>}
           </div>
         </Panel>
+      ))}
       <SaveBar dirty={dirty && !busy} onSave={save} onDiscard={() => setS(structuredClone(saved))} />
     </>
   );
