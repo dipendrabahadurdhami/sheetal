@@ -174,7 +174,7 @@ export function CalendarPage(props) {
   // Prices and closed dates belong to one branch: with several branches, pick one at the top first.
   const br = useBranch();
   if (br.branch === "all" && br.allowed.length > 1) {
-    return <><PageHead title="Calendar and prices" sub="Night prices, closed dates and stay rules for each branch." /><Empty icon="map-pin" title="Pick a branch" sub="Choose a branch at the top of the page to see and change its calendar." /></>;
+    return <><PageHead title="Calendar and prices" sub="Night prices, closed dates and stay rules for each branch." /><div className="card pf-empty-card"><Empty icon="map-pin" title="Pick a branch">Prices and closed dates belong to one branch. Open the branch box at the top of the page (it shows “All branches” now) and choose one; on a phone it is under your photo.</Empty></div></>;
   }
   return <BranchCalendar {...props} />;
 }

@@ -111,7 +111,7 @@ export function ListingsPage({ tenant, canEdit, onChanged }) {
                 {stays && <td>{isStayListing(l) && l.status === "published" ? <OtaCell listing={l} onOpen={() => setOta(l)} /> : <span className="small muted">{isStayListing(l) ? "Publish first" : "—"}</span>}</td>}
                 <td style={{ textAlign: "right" }}>
                   <div className="pf-row-actions" style={{ justifyContent: "flex-end" }}>
-                    {canEdit && <Button variant="ghost" size="sm" icon="pencil" onClick={() => edit(l)}>Edit</Button>}
+                    {canEdit && <Button variant="ghost" size="sm" icon="pencil" title="Edit" onClick={() => edit(l)}>Edit</Button>}
                     {live && l.status === "published" && <Button variant="ghost" size="sm" icon="rocket" title="Show it first on the website" onClick={() => navigate(`/business/promote/boost/${encodeURIComponent(l.id)}`)}>Boost</Button>}
                     <Menu trigger={({ toggle: tg, open }) => <button type="button" className="btn btn-ghost btn-icon btn-sm" aria-haspopup="menu" aria-expanded={open} aria-label={"More actions for " + l.title} onClick={tg}><Icon name="list" size={16} /></button>}>
                       {live

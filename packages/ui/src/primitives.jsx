@@ -239,8 +239,9 @@ export function Confirm({ open, onClose, onConfirm, title, children, confirmLabe
   );
 }
 
-export const Empty = ({ icon = "search", title, children, action }) => (
-  <div className="pf-empty"><Icon name={icon} size={40} strokeWidth={1.4} /><h3>{title}</h3>{children && <p>{children}</p>}{action}</div>
+// `sub` is accepted as another name for the text (a few screens pass it that way).
+export const Empty = ({ icon = "search", title, children, sub, action }) => (
+  <div className="pf-empty"><Icon name={icon} size={40} strokeWidth={1.4} /><h3>{title}</h3>{(children || sub) && <p>{children || sub}</p>}{action}</div>
 );
 
 export function Avatar({ name, size = 36, src }) {
