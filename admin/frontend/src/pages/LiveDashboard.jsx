@@ -9,7 +9,7 @@ import { Link, useRouter } from "@sheetal/shared/core/router";
 import { rs, rsShort } from "@sheetal/shared/core/format";
 import { Badge, Button, Empty, PageHead, Panel, Stat } from "@sheetal/shared/core/ui";
 import { Icon } from "@sheetal/shared/core/icons";
-import { adminApi } from "../api";
+import { adminApi, seenAdmin } from "../api";
 
 const TYPE = { hotel: "Hotels", host: "Homestays and hosts", developer: "Developers", agency: "Agencies", sponsor: "Investment sponsors" };
 const STATUS = { active: "Active", trial: "On trial", past_due: "Past due", suspended: "Suspended", cancelled: "Cancelled", pending_verification: "Waiting for verification" };
@@ -17,7 +17,7 @@ const monthName = (m) => new Date(m + "-01T00:00:00Z").toLocaleDateString("en-GB
 
 export function LiveDashboard() {
   const { navigate } = useRouter();
-  const [d, setD] = useState(null);
+  const [d, setD] = useState(() => seenAdmin("/admin/dashboard")?.data ?? null);
   const [failed, setFailed] = useState(false);
   const load = useCallback(() => adminApi("GET", "/admin/dashboard").then((r) => { setD(r.data); setFailed(false); }).catch(() => setFailed(true)), []);
   useEffect(() => { load(); const every = setInterval(load, 60_000); return () => clearInterval(every); }, [load]);

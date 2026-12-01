@@ -6,7 +6,7 @@ import React, { useEffect, useState } from "react";
 import { useStore } from "@sheetal/shared/core/store";
 import { fdate, fdatetime, rs } from "@sheetal/shared/core/format";
 import { Badge, Button, Drawer, Empty, Field, Input, Panel, Select, Stat, Table, Tabs, Textarea, ToggleRow, useToast, Loading } from "@sheetal/shared/core/ui";
-import { adminApi } from "../api";
+import { adminApi, seenAdmin } from "../api";
 
 const API_FILES = (import.meta.env.VITE_ADMIN_API_URL || "").replace(/\/v1\/?$/, "");
 const PROVIDER = { esewa: "eSewa", khalti: "Khalti", fonepay: "Fonepay", manual: "Fonepay QR" };
@@ -17,7 +17,7 @@ const STATUS_WORD = { paid: "Paid", pending_review: "To check", failed: "Failed"
 export const planWord = (planId) => (planId ? planId.split("-").pop() : "apps");
 
 function useApi(path) {
-  const [s, setS] = useState({ data: null });
+  const [s, setS] = useState(() => ({ data: seenAdmin(path)?.data ?? null }));
   const [tick, setTick] = useState(0);
   useEffect(() => { let gone = false; adminApi("GET", path).then((r) => !gone && setS({ data: r.data })).catch(() => !gone && setS({ data: null, failed: true })); return () => { gone = true; }; }, [path, tick]);
   return { ...s, reload: () => setTick((n) => n + 1) };

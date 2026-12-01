@@ -3,11 +3,19 @@
 // Rules: set VITE_ADMIN_API_URL in admin/frontend/.env.local (e.g. http://localhost:4002/v1); without it the panel
 // shows sample data only.
 
+import { forget, recall, remember } from "@sheetal/sdk/requests";
+
 const BASE = (import.meta.env.VITE_ADMIN_API_URL || "").replace(/\/+$/, "");
 
 export const adminApiReady = () => !!BASE;
 const token = () => { try { return localStorage.getItem("sheetal_token"); } catch { return null; } };
 export const signedIn = () => !!token();
+
+// Page memory (02-design-system.md): the last answer to each GET, kept in this tab's memory only, so a page opened before
+// draws at once and then refreshes. A write forgets what was remembered under the same section (/admin/billing/... ).
+const memoKey = (path) => `admin|${(token() || "").slice(-16)}|${path}`;
+/** The last answer to GET `path` in this tab, or undefined. Pages use it as their first state. */
+export const seenAdmin = (path) => recall(memoKey(path));
 
 export class ApiError extends Error {
   constructor(status, message, errors) { super(message); this.status = status; this.errors = errors; }
@@ -33,6 +41,8 @@ export async function adminApi(method, path, body) {
   }
   const json = await res.json().catch(() => null);
   if (!res.ok) throw new ApiError(res.status, json?.message || "Something went wrong.", json?.errors);
+  if (method === "GET") remember(memoKey(path), json);
+  else forget([path.split("?")[0].split("/").slice(0, 3).join("/")]);
   return json;
 }
 

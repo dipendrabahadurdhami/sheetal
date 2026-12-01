@@ -6,10 +6,10 @@
 import React, { useEffect, useState } from "react";
 import { fdatetime } from "@sheetal/shared/core/format";
 import { Badge, Button, Field, Input, Panel, Stat, ToggleRow, useToast, Loading } from "@sheetal/shared/core/ui";
-import { adminApi } from "../api";
+import { adminApi, seenAdmin } from "../api";
 
 function useApi(path) {
-  const [data, setData] = useState(null);
+  const [data, setData] = useState(() => seenAdmin(path)?.data ?? null);
   const [tick, setTick] = useState(0);
   useEffect(() => { adminApi("GET", path).then((r) => setData(r.data)).catch(() => setData(null)); }, [path, tick]);
   return [data, () => setTick((n) => n + 1)];

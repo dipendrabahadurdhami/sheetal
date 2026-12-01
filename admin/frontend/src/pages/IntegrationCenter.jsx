@@ -12,11 +12,11 @@ import { fdatetime } from "@sheetal/shared/core/format";
 import { Link } from "@sheetal/shared/core/router";
 import { Badge, Button, Confirm, Empty, Field, Input, Modal, PageHead, Panel, Select, Tabs, Textarea, useToast, Loading } from "@sheetal/shared/core/ui";
 import { Icon } from "@sheetal/shared/core/icons";
-import { adminApi } from "../api";
+import { adminApi, seenAdmin } from "../api";
 import { GROUPS, actionsOf, badgeOf, countLive, hasSecret, saveBody, tabsOf } from "./integrationWords";
 
 function useLoad(path, api) {
-  const [state, setState] = useState({ loading: true });
+  const [state, setState] = useState(() => { const r = api === adminApi ? seenAdmin(path) : undefined; return r ? { data: r.data, meta: r.meta } : { loading: true }; });
   const load = useCallback(() => api("GET", path).then((r) => setState({ data: r.data, meta: r.meta })).catch((e) => setState({ error: e.message })), [api, path]);
   useEffect(() => { load(); }, [load]);
   return [state, load, setState];

@@ -6,7 +6,7 @@ import React, { useEffect, useState } from "react";
 import { fdate, fdatetime, rs } from "@sheetal/shared/core/format";
 import { Badge, Button, Drawer, Empty, Field, Input, Panel, Select, Table, Tabs, Textarea, ToggleRow, useToast, Loading } from "@sheetal/shared/core/ui";
 import { Icon } from "@sheetal/shared/core/icons";
-import { adminApi } from "../api";
+import { adminApi, seenAdmin } from "../api";
 import { ApplicationAnswers, JobFormFields } from "@sheetal/shared/components/JobApplicationBits";
 import { defaultJobForm } from "@sheetal/shared/data/jobForm";
 
@@ -16,7 +16,7 @@ const toHtml = (s) => (/<[a-z][\s\S]*>/i.test(s) ? s : s.split(/\n{2,}/).map((p)
 const fileToBase64 = (file) => new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = () => bad(r.error); r.readAsDataURL(file); });
 
 function useApi(path, deps = []) {
-  const [state, setState] = useState({ data: null, meta: null, error: null });
+  const [state, setState] = useState(() => { const r = seenAdmin(path); return { data: r?.data ?? null, meta: r?.meta ?? null, error: null }; });
   const [tick, setTick] = useState(0);
   useEffect(() => {
     let gone = false;

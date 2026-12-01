@@ -12,7 +12,7 @@ import React, { useEffect, useState } from "react";
 import { fdate, fdatetime } from "@sheetal/shared/core/format";
 import { Badge, Button, Empty, Field, Input, PageHead, Panel, Seg, Stat, Table, Tabs, Textarea, Drawer, useToast, Loading } from "@sheetal/shared/core/ui";
 import { Icon } from "@sheetal/shared/core/icons";
-import { adminApi, adminDownload } from "../api";
+import { adminApi, seenAdmin, adminDownload } from "../api";
 import { rsPaisa } from "./pricingLogic";
 import { changeLabel, customOk, nepalToday, RANGES, rangeQuery, totalsMatch } from "./reportsLogic";
 
@@ -39,8 +39,8 @@ function CsvButton({ path, name }) {
 
 const useReport = (path, deps) => {
   const toast = useToast();
-  const [res, setRes] = useState(null);
-  useEffect(() => { let live = true; setRes(null); adminApi("GET", path).then((r) => { if (live) setRes(r); }).catch((e) => { if (live) { setRes({ error: e.message }); toast(e.message); } }); return () => { live = false; }; }, deps);
+  const [res, setRes] = useState(() => seenAdmin(path) ?? null);
+  useEffect(() => { let live = true; setRes(seenAdmin(path) ?? null); adminApi("GET", path).then((r) => { if (live) setRes(r); }).catch((e) => { if (live) { setRes({ error: e.message }); toast(e.message); } }); return () => { live = false; }; }, deps);
   return res;
 };
 
