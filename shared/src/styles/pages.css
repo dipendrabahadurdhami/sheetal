@@ -238,3 +238,5 @@
   .sh-app .pf-stats:has(> :nth-child(5):last-child) > * { grid-column: span 2; }
   .sh-app .pf-stats:has(> :nth-child(5):last-child) > :nth-child(n+4) { grid-column: span 3; }
 }
+/* laptops: Kind (a filter above the table) and Views (in Reports) give their room to the listing name */
+@media (max-width: 1279px) { .sh-app .lm-table .lm-opt { display: none; } .sh-app .lm-table { min-width: 0 !important; } .sh-app .lm-table .lm-title { min-width: 200px; } }

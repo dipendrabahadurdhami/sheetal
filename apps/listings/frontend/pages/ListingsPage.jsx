@@ -96,17 +96,17 @@ export function ListingsPage({ tenant, canEdit, onChanged }) {
           <div className="pf-table-wrap"><table className="table pf-table lm-table" style={{ minWidth: 820 }}>
             <thead><tr>
               {canEdit && <th style={{ width: 44 }}><Checkbox checked={allOn} onChange={toggleAll} label="" /></th>}
-              <th>{t("listings.listing")}</th><th>{t("listings.kind")}</th><th>{t("common.status")}</th>
-              <th style={{ textAlign: "right" }}>{t("listings.price")}</th><th style={{ textAlign: "right" }}>{t("listings.views")}</th><th style={{ textAlign: "right" }}>{t("listings.leads")}</th>
+              <th>{t("listings.listing")}</th><th className="lm-opt">{t("listings.kind")}</th><th>{t("common.status")}</th>
+              <th style={{ textAlign: "right" }}>{t("listings.price")}</th><th className="lm-opt" style={{ textAlign: "right" }}>{t("listings.views")}</th><th style={{ textAlign: "right" }}>{t("listings.leads")}</th>
               {stays && <th>Other sites</th>}<th />
             </tr></thead>
             <tbody>{rows.slice(0, shown).map((l) => (
               <tr key={l.id} className={sel.includes(l.id) ? "lm-on" : undefined}>
                 {canEdit && <td><Checkbox checked={sel.includes(l.id)} onChange={(v) => toggle(l.id, v)} label="" /></td>}
                 <td><button type="button" className="lm-title" onClick={() => canEdit && edit(l)}><b>{l.title}</b><small className="tnum">{l.id}{l.branch && showBranch ? ` · ${l.branch}` : ""} · {t("listings.updated")} {l.updated}</small>{l.issues?.length > 0 && <small className="lm-issues">{l.issues.join(" · ")}</small>}</button></td>
-                <td>{kindName(l.kind)}</td><td><ListingStatus s={l.status} /></td>
+                <td className="lm-opt">{kindName(l.kind)}</td><td><ListingStatus s={l.status} /></td>
                 <td className="tnum" style={{ textAlign: "right" }}>{rsShort(l.price)}</td>
-                <td className="tnum" style={{ textAlign: "right" }}>{(l.views || 0).toLocaleString("en-IN")}</td>
+                <td className="tnum lm-opt" style={{ textAlign: "right" }}>{(l.views || 0).toLocaleString("en-IN")}</td>
                 <td className="tnum" style={{ textAlign: "right" }}><a href="#" onClick={(e) => { e.preventDefault(); navigate("/business/inbox"); }}>{l.leads || 0}</a></td>
                 {stays && <td>{isStayListing(l) && l.status === "published" ? <OtaCell listing={l} onOpen={() => setOta(l)} /> : <span className="small muted">{isStayListing(l) ? "Publish first" : "—"}</span>}</td>}
                 <td style={{ textAlign: "right" }}>
