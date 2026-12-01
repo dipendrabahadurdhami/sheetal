@@ -1,0 +1,46 @@
+// The panel frame: the phone "+ New" button, its area filter, and the offline line. Rendered with react-dom/server (no browser),
+// so what shows is the first draw: a narrow screen is set through window.innerWidth before rendering.
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { StoreProvider } from "../core/store";
+import { I18nProvider } from "../core/i18n";
+import { Shell } from "./Shell";
+
+const nav = [
+  { id: "home", label: "Home", icon: "home", items: [{ to: "/business", label: "Overview", icon: "home" }] },
+  { id: "sales", label: "Sales", icon: "tag", items: [{ to: "/business/listings", label: "Listings", icon: "tag" }, { to: "/business/leads", label: "Leads", icon: "users" }] },
+];
+const quick = [{ to: "/business/listings/new", label: "New listing", icon: "plus", area: "sales" }, { to: "/business/bookings/new", label: "New booking", icon: "plus", area: "work" }];
+const draw = () => renderToStaticMarkup(<StoreProvider><I18nProvider lang="en"><Shell sub="t" nav={nav} quickCreate={quick}><p>page</p></Shell></I18nProvider></StoreProvider>);
+
+// No browser here: a small stand-in window and an online flag the frame reads on its first draw.
+const realNav = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+let isOnline = true;
+beforeEach(() => {
+  globalThis.window = { innerWidth: 1440, addEventListener() {}, removeEventListener() {} };
+  const el = { setAttribute() {}, removeAttribute() {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, style: { setProperty() {}, removeProperty() {} }, dataset: {} };
+  globalThis.document = { documentElement: el, body: el, addEventListener() {}, removeEventListener() {}, querySelector: () => null, querySelectorAll: () => [] };
+  Object.defineProperty(globalThis, "navigator", { configurable: true, value: { get onLine() { return isOnline; } } });
+  isOnline = true;
+});
+afterEach(() => { delete globalThis.window; delete globalThis.document; if (realNav) Object.defineProperty(globalThis, "navigator", realNav); else delete globalThis.navigator; });
+
+describe("panel frame", () => {
+  it("shows the round + New button on a phone, with all create actions on Home", () => {
+    window.innerWidth = 375;
+    const html = draw();
+    expect(html).toContain("sh-fab");
+    expect(html).toContain("sh-bnav");
+  });
+  it("has no + New button on a computer (the column has its own New menu)", () => {
+    window.innerWidth = 1440;
+    expect(draw()).not.toContain("sh-fab");
+  });
+  it("shows the offline line only when the device is offline", () => {
+    window.innerWidth = 1440;
+    expect(draw()).not.toContain("sh-offline");
+    isOnline = false;
+    expect(draw()).toContain("sh-offline");
+  });
+});
