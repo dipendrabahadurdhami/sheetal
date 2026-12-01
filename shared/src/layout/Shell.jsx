@@ -72,6 +72,9 @@ export function Shell({ sub, nav, settings, mark, sideFooter, topExtra, topTools
   const { db, update } = useStore();
   const width = useWidth();
   const busy = useBusy(path);
+  const phTabsRef = React.useRef(null);
+  // The open tab slides into view in the phone tab strip (sections further right would otherwise stay hidden).
+  useEffect(() => { phTabsRef.current?.querySelector(".on")?.scrollIntoView?.({ block: "nearest", inline: "center" }); }, [path]);
   const online = useOnline();
   const phone = width < 900;
   const sideKey = `sheetal_side_${sub || "panel"}`;
@@ -105,6 +108,8 @@ export function Shell({ sub, nav, settings, mark, sideFooter, topExtra, topTools
   const area = areaNow || (inSettings ? null : areas.find((a) => a.id === lastArea) || areas[0]);
   const areaId = inSettings ? "settings" : area?.id;
   const areaLabel = inSettings ? t("nav.settings") : area?.label;
+  // Phone page tabs: the area's pages, or in Settings every settings section, so each opens as its own page.
+  const phTabs = inSettings ? setItems : area?.items || [];
   const news = areaId === "home" ? quickCreate : quickCreate.filter((q) => !q.area || q.area === areaId);
 
   const curLang = LANGS.find((l) => l.id === lang) || LANGS[0];
@@ -188,8 +193,8 @@ export function Shell({ sub, nav, settings, mark, sideFooter, topExtra, topTools
             {phone && <><MenuSep /><MenuButton icon="languages" onClick={() => update((d) => { d.session.lang = nextLang.id; })}>{`Language: ${curLang.label}`}</MenuButton><MenuButton icon={curTheme.icon} onClick={() => update((d) => { d.session.theme = nextTheme.id; })}>{`Look: ${t(`theme.${curTheme.id}`)}`}</MenuButton></>}
           </Menu>
         </header>
-        {phone && !inSettings && area && area.items.length > 1 && (
-          <nav className="sh-phtabs" aria-label={area.label}>{area.items.map((it) => <Link key={it.to} to={it.to} className={isOn(it) ? "on" : undefined} aria-current={isOn(it) ? "page" : undefined}>{it.label || t(it.key)}</Link>)}</nav>
+        {phone && phTabs.length > 1 && (
+          <nav className="sh-phtabs" aria-label={areaLabel} ref={phTabsRef}>{phTabs.map((it) => <Link key={it.to} to={it.to} className={isOn(it) ? "on" : undefined} aria-current={isOn(it) ? "page" : undefined}>{it.label || t(it.key)}</Link>)}</nav>
         )}
         {!online && <div className="sh-offline" role="status"><Icon name="wifi-off" size={15} /><span>You're offline. Showing what was loaded before; changes can't be saved until you're back.</span></div>}
         {banner}

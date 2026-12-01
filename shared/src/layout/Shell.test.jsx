@@ -5,6 +5,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { StoreProvider } from "../core/store";
 import { I18nProvider } from "../core/i18n";
+import { RouterProvider } from "../core/router";
 import { Shell } from "./Shell";
 
 const nav = [
@@ -12,13 +13,14 @@ const nav = [
   { id: "sales", label: "Sales", icon: "tag", items: [{ to: "/business/listings", label: "Listings", icon: "tag" }, { to: "/business/leads", label: "Leads", icon: "users" }] },
 ];
 const quick = [{ to: "/business/listings/new", label: "New listing", icon: "plus", area: "sales" }, { to: "/business/bookings/new", label: "New booking", icon: "plus", area: "work" }];
-const draw = () => renderToStaticMarkup(<StoreProvider><I18nProvider lang="en"><Shell sub="t" nav={nav} quickCreate={quick}><p>page</p></Shell></I18nProvider></StoreProvider>);
+const settings = { to: "/business/settings", groups: [{ group: "Business", items: [{ to: "/business/settings", label: "Profile", icon: "settings" }, { to: "/business/billing", label: "Billing", icon: "receipt" }, { to: "/business/branches", label: "Branches", icon: "map-pin" }] }] };
+const draw = () => renderToStaticMarkup(<StoreProvider><I18nProvider lang="en"><RouterProvider mode="hash"><Shell sub="t" nav={nav} settings={settings} quickCreate={quick}><p>page</p></Shell></RouterProvider></I18nProvider></StoreProvider>);
 
 // No browser here: a small stand-in window and an online flag the frame reads on its first draw.
 const realNav = Object.getOwnPropertyDescriptor(globalThis, "navigator");
 let isOnline = true;
 beforeEach(() => {
-  globalThis.window = { innerWidth: 1440, addEventListener() {}, removeEventListener() {} };
+  globalThis.window = { innerWidth: 1440, location: { hash: "", pathname: "/" }, addEventListener() {}, removeEventListener() {} };
   const el = { setAttribute() {}, removeAttribute() {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, style: { setProperty() {}, removeProperty() {} }, dataset: {} };
   globalThis.document = { documentElement: el, body: el, addEventListener() {}, removeEventListener() {}, querySelector: () => null, querySelectorAll: () => [] };
   Object.defineProperty(globalThis, "navigator", { configurable: true, value: { get onLine() { return isOnline; } } });
@@ -42,5 +44,13 @@ describe("panel frame", () => {
     expect(draw()).not.toContain("sh-offline");
     isOnline = false;
     expect(draw()).toContain("sh-offline");
+  });
+  it("on a phone, Settings shows every section as page tabs", () => {
+    window.innerWidth = 375;
+    window.location.hash = "#/business/billing";
+    const html = draw();
+    expect(html).toContain("sh-phtabs");
+    for (const name of ["Profile", "Billing", "Branches"]) expect(html).toContain(`>${name}</a>`);
+    expect(html).not.toContain("sh-fab"); // no + New in Settings
   });
 });
