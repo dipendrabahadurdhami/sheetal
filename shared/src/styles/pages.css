@@ -255,3 +255,10 @@
 .pf-loading .pf-skel-row { display: block; height: 14px; border-radius: 6px; background: linear-gradient(90deg, var(--surface-2), var(--surface), var(--surface-2)); background-size: 200% 100%; animation: sh-skel 1.3s ease-in-out infinite; }
 .pf-loading .pf-skel-row:first-child { height: 18px; }
 @media (prefers-reduced-motion: reduce) { .pf-loading .pf-skel-row { animation: none; } }
+
+/* table cells with a name and a line under it: when the table is squeezed, a long name wraps to two lines (then "…")
+   instead of running into the next column; the line under it is cut with "…". Short names still sit on one line. */
+.sh-app .pf-table .pf-person > img { flex: none; }
+.sh-app .pf-table .pf-two > b:not(.tnum) { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word; min-width: 10ch; }
+.sh-app .pf-table .pf-two > small:not(.tnum) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sh-app .pf-table .pf-person { max-width: 100%; }
