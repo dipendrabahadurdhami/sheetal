@@ -115,7 +115,7 @@ export function CommandPalette({ nav, actions = [], records = [] }) {
               <React.Fragment key={x.group + x.label + x.to + k}>
                 {head}
                 <li role="option" aria-selected={k === i} className={k === i ? "on" : ""} onMouseEnter={() => setI(k)} onClick={() => go(x)}>
-                  <Icon name={x.icon || "file-text"} size={16} /><span><Marked text={x.label} words={words} />{x.sub && <small><Marked text={x.sub} words={words} /></small>}</span>
+                  <Icon name={x.icon || "file-text"} size={16} /><span><b className="pf-pal-l"><Marked text={x.label} words={words} /></b>{x.sub && <small><Marked text={x.sub} words={words} /></small>}</span>
                 </li>
               </React.Fragment>
             );

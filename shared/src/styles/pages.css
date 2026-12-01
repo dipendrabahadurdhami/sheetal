@@ -216,3 +216,5 @@
   .sh-app .pf-palette { width: 100%; max-height: none; height: 100%; border-radius: 0; }
   .sh-app .pf-pal-tip, .sh-app .pf-palette-foot span:nth-child(3) { display: none; }
 }
+.sh-app .pf-palette li .pf-pal-l { display: block; font-weight: 500; color: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sh-app .pf-palette li small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
