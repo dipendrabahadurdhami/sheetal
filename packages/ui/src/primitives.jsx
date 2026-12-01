@@ -196,16 +196,27 @@ export function Modal({ open, onClose, title, children, footer, wide }) {
   );
 }
 
-// `dock` (optional, added for the Areas look): on wide screens the panel sits beside the list instead of over it
-// (no grey cover, the list stays clickable); on smaller screens it is the same side panel as before.
+// Docking (Areas look): on wide screens a panel with no box to type text in sits beside the list instead of over it
+// (no grey cover, the list stays clickable, another row just switches it). A panel with text boxes (a form) stays over
+// the page, so nothing typed is lost. `dock` forces docking; otherwise the panel checks its own contents after each render.
+const TEXT_BOX = "textarea, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=range]):not([type=color])";
 export function Drawer({ open, onClose, title, sub, children, footer, dock = false }) {
   const t = useT();
+  const box = useRef(null);
   useEsc(open, onClose);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const docked = dock || !el.querySelector(TEXT_BOX);
+    el.classList.toggle("pf-drawer-dock", docked);
+    el.previousElementSibling?.classList.toggle("pf-scrim-dock", docked);
+    if (docked) el.removeAttribute("aria-modal"); else el.setAttribute("aria-modal", "true");
+  });
   if (!open) return null;
   return (
     <>
-      <div className={dock ? "pf-scrim pf-scrim-dock" : "pf-scrim"} onClick={onClose} />
-      <aside className={dock ? "pf-drawer pf-drawer-dock" : "pf-drawer"} role="dialog" aria-modal={dock ? undefined : "true"} aria-label={title}>
+      <div className="pf-scrim" onClick={onClose} />
+      <aside ref={box} className="pf-drawer" role="dialog" aria-modal="true" aria-label={title}>
         <div className="pf-drawer-head">
           <div><h3>{title}</h3>{sub && <span className="small muted">{sub}</span>}</div>
           <IconButton icon="x" label={t("common.close")} onClick={onClose} />
