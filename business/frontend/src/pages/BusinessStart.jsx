@@ -182,7 +182,7 @@ function Account({ mode, setMode, step, setStep, pick, months }) {
         <label className="field"><span>Your name</span><input className="input" required minLength={2} maxLength={60} autoComplete="name" value={f.name} onChange={set("name")} /></label>
         <label className="field"><span>Business name</span><input className="input" required minLength={2} maxLength={80} autoComplete="organization" placeholder="e.g. Lakeside Homestay" value={f.business} onChange={set("business")} /></label>
         <div className="field"><span>What kind of business?</span>
-          <div className="bs-types">{TYPES.map(([id, l, ic]) => <button type="button" key={id} className={`bs-type ${f.type === id ? "on" : ""}`} aria-pressed={f.type === id} onClick={() => setF({ ...f, type: id })}><Icon name={ic} size={18} /><span>{l}</span></button>)}</div>
+          <div className="bs-types" role="group" aria-label="What kind of business?">{TYPES.map(([id, l, ic]) => <button type="button" key={id} className={`bs-type ${f.type === id ? "on" : ""}`} aria-pressed={f.type === id} onClick={() => setF({ ...f, type: id })}><Icon name={ic} size={18} /><span>{l}</span></button>)}</div>
         </div>
         <label className="field"><span>Mobile number</span><input className="input" type="tel" inputMode="tel" maxLength={20} autoComplete="tel" placeholder="98XXXXXXXX" value={f.phone} onChange={set("phone")} /></label>
       </>}

@@ -807,6 +807,8 @@ h3 { font-size: 18px; }
 .pcard.list .pcard-media { order: 2; }
 .pcard.list .pcard-body { order: 1; }
 @media (max-width: 760px) { .pcard.list { grid-template-columns: 1fr; } .pcard.list .pcard-media { order: 0; } }
+/* Beside the map the list column is narrow (about 420 px): the picture takes at most 40 % so the name, place and price keep room. */
+.map-list .pcard.list { grid-template-columns: minmax(0, 1fr) minmax(120px, 40%); gap: 14px; }
 
 /* toolbar: no shadow edge */
 .listing-layout .toolbar { box-shadow: none; border-bottom: 1px solid var(--line); }
@@ -3813,3 +3815,6 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   .aw .cform-two { grid-template-columns: minmax(0, 1fr); }
 }
 .ds-wait { height: 100px; border-radius: var(--r-md); }
+
+/* map page list head: "12 properties" and "Show list" never run together */
+.map-list .pa-count-btn { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; }

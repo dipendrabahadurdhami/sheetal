@@ -765,7 +765,7 @@ function MapSearchInner() {
         <div className="stack" style={{ gap: 10 }}>
           <div style={{ position: "relative" }}><Search size={16} className="muted" style={{ position: "absolute", left: 14, top: 16 }} /><input className="input" style={{ paddingLeft: 40 }} placeholder="Locality or city" defaultValue={keyword} key={keyword} onKeyDown={(e) => e.key === "Enter" && set("keyword", e.currentTarget.value.trim())} /></div>
           <div className="map-chips">{[["", "All"], ["sale", "Buy"], ["rent", "Rent"]].map(([v, l]) => <button key={l} className={`chip ${!kind && purpose === v ? "active" : ""}`} onClick={() => pickPurpose(v)}>{l}</button>)}<span className="map-chips-sep" />{Object.entries(KINDS).map(([k, x]) => <button key={k} className={`chip ${kind === k ? "active" : ""}`} onClick={() => pickKind(k)}>{x.label}</button>)}</div>
-          <button type="button" className="pa-count-btn small tnum" onClick={() => setSheet(sheet === 0 ? 1 : 0)}><span>{kind ? `${catList.length} ${KINDS[kind].label.toLowerCase()}` : `${data?.total ?? "…"} properties`}{!kind && !done && progress.total ? ` · loading ${progress.loaded}/${progress.total}` : ""}</span><b>{sheet === 0 ? "Show list" : "Show map"}</b></button>
+          <button type="button" className="pa-count-btn small tnum" onClick={() => setSheet(sheet === 0 ? 1 : 0)}><span>{kind ? `${catList.length} ${KINDS[kind].label.toLowerCase()}` : `${data?.total ?? "…"} ${data?.total === 1 ? "property" : "properties"}`}{!kind && !done && progress.total ? ` · loading ${progress.loaded}/${progress.total}` : ""}</span><b>{sheet === 0 ? "Show list" : "Show map"}</b></button>
         </div>
         {kind ? catList.map((it) => (
           <Link to={it.to} key={it.id} className="map-item">

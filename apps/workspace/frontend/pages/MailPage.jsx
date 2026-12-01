@@ -68,7 +68,7 @@ export function MailApp({ ov, reload, onRead }) {
     if (onRead) setTimeout(onRead, 800);
     return { ...l, data: l.data.map((x) => (x.id === id ? { ...x, seen: true } : x)), unread: { ...l.unread, [folder]: Math.max(0, (l.unread[folder] || 0) - 1) } };
   });
-  const groups = [["Your mailbox", ov.mailboxes.filter((m) => m.mine)], ["Shared", ov.mailboxes.filter((m) => m.kind === "shared")], ["Team", ov.mailboxes.filter((m) => !m.mine && m.kind !== "shared")]].filter(([, l]) => l.length);
+  const groups = [["Your mailbox", ov.mailboxes.filter((m) => m.mine)], ["Shared", ov.mailboxes.filter((m) => m.kind === "shared" && !m.mine)], ["Team", ov.mailboxes.filter((m) => !m.mine && m.kind !== "shared")]].filter(([, l]) => l.length);
   const pct = ov.quota.limit ? Math.min(100, Math.round((ov.quota.used / ov.quota.limit) * 100)) : 0;
 
   return (
@@ -81,7 +81,7 @@ export function MailApp({ ov, reload, onRead }) {
         </Field>
         <nav className="mail-folders" aria-label="Folders">
           {FOLDERS.map(([id, label, icon]) => (
-            <button key={id} type="button" className={folder === id ? "on" : ""} onClick={() => setFolder(id)}>
+            <button key={id} type="button" className={folder === id ? "on" : ""} onClick={() => setFolder(id)} aria-label={label} aria-current={folder === id ? "true" : undefined}>
               <Icon name={icon} size={16} /><span>{label}</span>{list?.unread?.[id] && id !== "sent" ? <b className="tnum">{list.unread[id]}</b> : null}
             </button>
           ))}

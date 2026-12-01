@@ -9,6 +9,7 @@ import { Avatar, Empty } from "../components/ui";
 import { listThreads, addMessage } from "../utils/threads";
 import { timeAgo } from "../utils/format";
 import { useSEO } from "../utils/seo";
+import { AFTER_VERIFY, safeNext } from "./Login";
 
 export function Messages() {
   useSEO("Messages", undefined, { noindex: true });
@@ -101,7 +102,14 @@ export function VerifyEmail() {
       if (!q) { setState("This verification link is not valid."); return; }
       try {
         const res = await api.verifyEmail(q);
-        if (res?.token) { localStorage.setItem("sheetal_token", res.token); await loadUser(); toast("Email verified. You are logged in."); nav("/"); }
+        if (res?.token) {
+          localStorage.setItem("sheetal_token", res.token); await loadUser(); toast("Email verified. You are logged in.");
+          // Back to where the person was going when they made the account (their team invite, for example).
+          let after = null;
+          try { after = localStorage.getItem(AFTER_VERIFY); localStorage.removeItem(AFTER_VERIFY); } catch { /* storage off */ }
+          const to = after ? safeNext(after) : null;
+          if (to && to !== "/my-profile") window.location.replace(to); else nav("/");
+        }
         else { setState(res?.message || "Email verified. You can log in now."); }
       } catch (e) { setState(e.message || "Verification failed. The link may have expired."); }
     };

@@ -42,7 +42,7 @@ export function AddBusiness({ open, onClose, onAdded }) {
         <p className="muted" style={{ margin: 0 }}>You'll be its owner. It gets its own menu, team and branches, and its free website and listings. Add apps or a pack whenever you need them. Switch between your businesses from the name at the top of the sidebar.</p>
         <Field label="Business name" error={err}><Input value={name} autoFocus onChange={(e) => { setName(e.target.value); setErr(""); }} placeholder="e.g. Lakeside Homestay" /></Field>
         <Field label="What kind of business?">
-          <div className="pf-role-pick">
+          <div className="pf-role-pick" role="group" aria-label="What kind of business?">
             {TYPES.map(([id, icon, desc]) => (
               <button key={id} type="button" className={type === id ? "on" : ""} aria-pressed={type === id} onClick={() => setType(id)}>
                 <b><Icon name={icon} size={15} /> {t(`type.${id}`)}</b><span>{desc}</span>

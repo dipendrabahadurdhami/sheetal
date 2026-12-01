@@ -65,7 +65,7 @@ export default {
   "team.seats": "{used} of {limit} seats used on the {plan} plan", "team.seatsUnlimited": "{used} people", "team.invite": "Invite members", "team.members": "Members", "team.invites": "Invites", "team.activity": "Activity",
   "team.member": "Member", "team.role": "Role", "team.twofa": "Two-step sign-in", "team.lastActive": "Last active", "team.invitedBy": "Invited by", "team.sent": "Sent", "team.expires": "Expires",
   "team.resend": "Resend", "team.revoke": "Revoke", "team.search": "Search name or email", "team.allRoles": "All roles", "team.noMatch": "No one matches", "team.noInvites": "No invites yet",
-  "team.noInvitesText": "Invites you send show here until they're accepted.", "team.noActivity": "No team changes yet", "team.allAccess": "All", "team.permSummary": "{n} permissions",
+  "team.noInvitesText": "Invites you send show here until they're accepted.", "team.noActivity": "No team changes yet", "team.allAccess": "All", "team.permSummary": "{n} permissions", "team.permSummary1": "1 permission",
   "team.require2fa": "Require two-step sign-in", "team.require2faSub": "A code by SMS each time they sign in on a new device.", "team.suspend": "Suspend", "team.reactivate": "Reactivate", "team.remove": "Remove",
   "team.removeTitle": "Remove {name}?", "team.removeText": "They lose access straight away. Their past work stays in the activity log.",
   "team.toastInvited": "{n} invite(s) sent", "team.toastResent": "Invite sent again to {email}", "team.toastRevoked": "Invite revoked", "team.toastRemoved": "Member removed",

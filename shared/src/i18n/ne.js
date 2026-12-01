@@ -64,7 +64,7 @@ export default {
   "team.title": "सदस्यहरू", "team.pageTitle": "टोली", "team.pageSub": "मानिसलाई निम्त्याउनुहोस्, भूमिका दिनुहोस् र कुन आउटलेट वा परियोजना खोल्न पाउने छान्नुहोस्।",
   "team.seats": "{plan} योजनामा {limit} मध्ये {used} सिट प्रयोग", "team.invite": "सदस्य निम्त्याउनुहोस्", "team.members": "सदस्य", "team.invites": "निमन्त्रणा", "team.activity": "गतिविधि", "team.member": "सदस्य", "team.role": "भूमिका",
   "team.twofa": "दुई-चरण साइन इन", "team.lastActive": "पछिल्लो पटक सक्रिय", "team.resend": "फेरि पठाउनुहोस्", "team.revoke": "फिर्ता लिनुहोस्", "team.search": "नाम वा इमेल खोज्नुहोस्", "team.allRoles": "सबै भूमिका",
-  "team.allAccess": "सबै", "team.permSummary": "{n} अनुमति", "team.suspend": "निलम्बन", "team.reactivate": "फेरि सक्रिय", "team.remove": "हटाउनुहोस्",
+  "team.allAccess": "सबै", "team.permSummary": "{n} अनुमति", "team.permSummary1": "१ अनुमति", "team.suspend": "निलम्बन", "team.reactivate": "फेरि सक्रिय", "team.remove": "हटाउनुहोस्",
   "invite.title": "टोली सदस्य निम्त्याउनुहोस्", "invite.emails": "इमेल ठेगाना", "invite.send": "निमन्त्रणा पठाउनुहोस्", "invite.lang": "निमन्त्रणा इमेलको भाषा", "invite.note": "व्यक्तिगत सन्देश",
   "roles.title": "भूमिकाहरू", "roles.pageTitle": "भूमिका र अनुमति", "roles.default": "पूर्वनिर्धारित", "roles.custom": "आफ्नै", "roles.people": "{n} जना", "roles.new": "नयाँ भूमिका", "roles.duplicate": "प्रतिलिपि",
   "bdash.hello": "नमस्ते, {name}", "bdash.plan": "योजना", "bdash.todo": "गर्नुपर्ने", "bdash.todoSub": "{n} काम बाँकी", "bdash.payNow": "अहिले तिर्नुहोस्", "bdash.planUsage": "योजना प्रयोग", "bdash.managePlan": "योजना व्यवस्थापन",

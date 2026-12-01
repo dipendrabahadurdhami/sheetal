@@ -123,12 +123,18 @@ export const Seg = ({ options, value, onChange, label }) => (
   </div>
 );
 
+// The boxes a Field can name: its label is tied to the box (htmlFor/id), so screen readers say the label when the box is reached.
+const NAMEABLE = new Set(["input", "select", "textarea"]);
 export function Field({ label, hint, error, children, optional, className }) {
   const t = useT();
+  const autoId = React.useId();
+  const only = React.Children.count(children) === 1 && React.isValidElement(children) ? children : null;
+  const nameable = only && (NAMEABLE.has(only.type) || only.type === Input || only.type === Select || only.type === Textarea);
+  const boxId = nameable ? only.props.id || autoId : undefined;
   return (
     <div className={cx("field", className)}>
-      {label && <label>{label}{optional && <span className="muted" style={{ fontWeight: 400 }}> ({t("common.optional")})</span>}</label>}
-      {children}
+      {label && <label htmlFor={boxId}>{label}{optional && <span className="muted" style={{ fontWeight: 400 }}> ({t("common.optional")})</span>}</label>}
+      {nameable && !only.props.id ? React.cloneElement(only, { id: boxId }) : children}
       {error ? <span className="pf-error"><Icon name="circle-alert" size={14} />{error}</span> : hint ? <span className="pf-hint">{hint}</span> : null}
     </div>
   );

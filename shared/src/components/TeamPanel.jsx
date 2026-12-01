@@ -13,6 +13,9 @@ import { Icon } from "../core/icons";
 import { DataActions } from "./DataIO";
 import { useUndo } from "./Crud";
 
+/** "1 permission" / "5 permissions". */
+const permWords = (t, n) => (n === 1 ? t("team.permSummary1") : t("team.permSummary", { n }));
+
 export function TeamPanel({ members, invites, roles, groups, scopes, seats, canManage, activity = [], onInvite, onUpdateMember, onRemoveMember, onRestoreMember, onResend, onRevoke, dataKind, otherBusinesses = [] }) {
   const t = useT();
   const toast = useToast();
@@ -132,7 +135,7 @@ function MemberDetail({ m, roles, byId, groups, scopes, canEdit, onUpdate }) {
           ? <Select value={m.roleId} onChange={(v) => onUpdate(m.id, { roleId: v })} options={assignable.map((r) => ({ id: r.id, label: roleName(r, t) }))} />
           : <div className="input pf-static">{roleName(role, t)}</div>}
       </Field>
-      <div className="pf-note"><Icon name="key-round" size={16} />{t("team.permSummary", { n: permCount(role, groups) })}</div>
+      <div className="pf-note"><Icon name="key-round" size={16} />{permWords(t, permCount(role, groups))}</div>
       {scopes && (
         <Field label={scopes.label}>
           <div className="pf-checks">
@@ -200,7 +203,7 @@ function InviteModal({ open, onClose, roles, groups, scopes, seatsLeft, existing
           <div className="pf-role-pick">
             {assignable.map((r) => (
               <button key={r.id} type="button" className={roleId === r.id ? "on" : ""} onClick={() => setRoleId(r.id)} aria-pressed={roleId === r.id}>
-                <b>{roleName(r, t)}</b><span>{roleDesc(r, t)}</span><small className="tnum">{t("team.permSummary", { n: permCount(r, groups) })}</small>
+                <b>{roleName(r, t)}</b><span>{roleDesc(r, t)}</span><small className="tnum">{permWords(t, permCount(r, groups))}</small>
               </button>
             ))}
           </div>
