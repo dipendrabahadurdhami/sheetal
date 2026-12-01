@@ -43,7 +43,7 @@ export function PosPage({ tenant, role }) {
   const inHouse = (rooms || []).filter((r) => r.status === "occupied" && r.bookingId);
   return (
     <>
-      <PageHead title="Point of sale" sub={shift ? `Shift open since ${fdatetime(shift.openedAt)} · cash expected ${rs(shift.expectedCash)}` : "No shift open. Open one to take cash."}
+      <PageHead title="Restaurant and till" sub={shift ? `Shift open since ${fdatetime(shift.openedAt)} · cash expected ${rs(shift.expectedCash)}` : "No shift open. Open one to take cash."}
         actions={<>{shift ? can(role, "pos.shift.close") && <Button variant="outline" onClick={() => { const c = window.prompt(`Cash counted in the drawer? Expected ${shift.expectedCash}.`); if (c !== null) run(toast, bizApi("POST", "/shifts/close", { counted: Number(c.replace(/\D/g, "")) || 0 }), reloadShift).catch(() => {}); }}>Close shift</Button>
           : <Button onClick={() => { const f = window.prompt("Opening cash float (Rs.)", "0"); if (f !== null) run(toast, bizApi("POST", "/shifts/open", { float: Number(f.replace(/\D/g, "")) || 0 }), reloadShift).catch(() => {}); }}>Open shift</Button>}
           {can(role, "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete") && <Button variant="outline" icon="plus" onClick={() => setNewItem({ name: "", price: "", category: "Food", outlet: here })}>Menu item</Button>}</>} />

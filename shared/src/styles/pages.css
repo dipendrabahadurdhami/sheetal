@@ -48,7 +48,7 @@
 
 /* two-up grids: always two equal columns on a computer, stretched to the same height */
 .sh-app .pf-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
-.sh-app .pf-grid-2.tight { grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+.sh-app .pf-grid-2.tight { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
 .sh-app .pf-grid-2 > * { min-width: 0; }
 
 /* status labels: pill, word + icon, tone by shape */
@@ -218,3 +218,8 @@
 }
 .sh-app .pf-palette li .pf-pal-l { display: block; font-weight: 500; color: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sh-app .pf-palette li small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ── Front desk: rooms as an even grid (tiles fill the row) ── */
+.sh-app .pf-room-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); gap: 10px; }
+.sh-app .pf-room { border-radius: 10px; min-height: 92px; }
+@media (max-width: 599px) { .sh-app .pf-room-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

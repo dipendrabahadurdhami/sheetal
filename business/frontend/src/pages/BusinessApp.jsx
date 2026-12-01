@@ -16,7 +16,7 @@ import { useStore } from "@sheetal/shared/core/store";
 import { Link, Routes, useRouter } from "@sheetal/shared/core/router";
 import { can, canAny, filterNav, roleName } from "@sheetal/shared/core/rbac";
 import { manifestNavItem } from "@sheetal/config/menu";
-import { Button, Empty, Select, Tabs } from "@sheetal/shared/core/ui";
+import { Button, Empty, PageHead, Select, Tabs } from "@sheetal/shared/core/ui";
 import { Icon } from "@sheetal/shared/core/icons";
 import { MenuButton, MenuLink, MenuSep, NoAccess, Pending, Shell } from "@sheetal/shared/layout/Shell";
 import { BusinessRoles, TeamHub } from "./BusinessPages";
@@ -365,7 +365,7 @@ function Workspace() {
         { path: "/business/marketplace", render: () => guard(can(role, "workspace.billing.manage"), <Marketplace key={tenant.id} tenant={tenant} openApp={new URLSearchParams(window.location.search).get("app")} />) },
         { path: "/business/marketplace/cart", render: () => guard(can(role, "workspace.billing.manage"), <CartPage key={tenant.id} tenant={tenant} />) },
         { path: "/business/data", render: () => guard(can(role, "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete"), <SettingsShell role={role}><BusinessData tenant={tenant} /></SettingsShell>) },
-        { path: "/business/frontdesk", render: () => paid(any("pos.frontdesk.use", "hotel.booking.update"), <LiveFrontDesk key={tenant.id} tenant={tenant} role={role} />) },
+        { path: "/business/frontdesk", render: () => paid(any("pos.frontdesk.use", "hotel.booking.update"), <><PageHead title="Front desk" sub="Rooms today: check guests in and out, add to bills, mark rooms clean." /><LiveFrontDesk key={tenant.id} tenant={tenant} role={role} /></>) },
         { path: "/business/till", render: () => paid(any("pos.restaurant.use", "pos.extra.create", "pos.shift.close"), <LivePOS key={tenant.id} tenant={tenant} role={role} />) },
         { path: "/business/pos", render: () => paid(any("pos.frontdesk.use", "pos.restaurant.use", "pos.extra.create", "pos.shift.close"), (<LivePOSHub key={tenant.id} tenant={tenant} role={role} />)) },
         { path: "/business/bookings", render: () => guard(can(role, "hotel.booking.read"), (<LiveBookings key={tenant.id} tenant={tenant} role={role} />)) },
