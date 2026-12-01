@@ -55,8 +55,10 @@ function Today({ data, onDone, toast }) {
   const send = (l, action, changes = {}) => bizApi("POST", `/checkups/review/${encodeURIComponent(l.id)}`, { action, changes }).then((r) => { toast(r.message); setEdit(null); onDone(); }).catch((e) => toast(e.message));
   return (
     <>
-      <Panel title={`${data.done} of ${data.perDay} done today`} sub="Your own listings for today. Other reviewers get different ones." pad>
-        {!data.listings.length ? <Empty icon="circle-check" title="All done for today">Come back tomorrow for the next few.</Empty> : (
+      <Panel title={data.done || data.listings.length ? `${data.done} of ${Math.min(data.perDay, data.done + data.listings.length)} done today` : "Nothing to check today"} sub="Your own listings for today. Other reviewers get different ones." pad>
+        {!data.listings.length ? (data.done
+          ? <Empty icon="circle-check" title="All done for today">Come back tomorrow for the next few.</Empty>
+          : <Empty icon="calendar-check" title="No listing is due for a check-up">A listing shows here when its check-up date comes, or while it is new if Settings asks for that. Up to {data.perDay} a day.</Empty>) : (
           <div className="pf-stack">{data.listings.map((l) => (
             <div key={l.id} className="card pf-pad" style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
               <div style={{ width: 96, height: 72, borderRadius: 8, overflow: "hidden", background: "var(--surface)", flex: "none", display: "grid", placeItems: "center" }}>

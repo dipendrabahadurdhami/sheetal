@@ -21,12 +21,12 @@ describe("plans", () => {
     expect(atListingCap(plan("agency-starter"), 1)).toBe(true);
   });
 
-  it("Business is limited to its own type, Pro sees every type and kind", () => {
+  it("every plan sees only its own type's pages and listing kinds; Pro keeps its bigger limits", () => {
     expect(typesFor(agency, plan("agency-business"))).toEqual(["agency"]);
     expect(kindsFor(CATALOG, agency, plan("agency-business"))).toEqual(["sell", "rentout"]);
     expect(isAllAccess(plan("agency-pro"))).toBe(true);
-    expect(typesFor(agency, plan("agency-pro"))).toEqual(["hotel", "host", "developer", "agency", "sponsor"]);
-    expect(kindsFor(CATALOG, agency, plan("agency-pro"))).toEqual(CATALOG.listingKinds.map((k) => k.id));
+    expect(typesFor(agency, plan("agency-pro"))).toEqual(["agency"]);
+    expect(kindsFor(CATALOG, agency, plan("agency-pro"))).toEqual(["sell", "rentout"]);
     expect(atListingCap(plan("agency-pro"), 5000)).toBe(false);
     expect(limitKeysFor("agency", plan("agency-pro"))).toContain("stays");
   });

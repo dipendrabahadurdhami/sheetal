@@ -74,8 +74,7 @@ import { isFree, listingCap, planOf, typesFor } from "@sheetal/shared/core/plans
 import { UpgradeNeeded } from "./planBits";
 import { Social, VoiceAssistant } from "./Connections";
 import { ListingCheckups } from "./ListingCheckups";
-import { checkupsOf, todaysList } from "@sheetal/shared/data/checkups";
-import { TODAY } from "@sheetal/shared/core/format";
+import { useApiGet } from "@sheetal/sdk/hooks";
 import { opsOf } from "@sheetal/shared/demo/ops";
 
 const PREVIEW = [
@@ -204,8 +203,9 @@ function Workspace() {
   const newLeads = (opsOf(db, tenant.id).conversations || []).filter((c) => c.unread).length;
   // Unread emails in the person's own and shared mailboxes (checked every minute), for the Email button.
   const newMail = s.mailUnread?.[tenant.id] || 0;
-  const ck = checkupsOf(db, tenant.id);
-  const toCheck = todaysList(db.listings.filter((l) => l.tenantId === tenant.id), ck.settings, ck.log, TODAY.slice(0, 10)).length;
+  // Listing check-ups waiting for this person today, as the server picks them (the same list the Check-ups page shows).
+  const canCheckups = any("listings.listing.read+listings.listing.create+listings.listing.update+listings.listing.delete+listings.listing.publish");
+  const toCheck = useApiGet(canCheckups ? "/checkups/today" : null, { tenantId: tenant.id }).data?.listings?.length || 0;
 
   // The menu is a set of areas (the "Areas" look, 30 Nov 2026): one home per feature. Daily work is in an area, things set once are in
   // Settings (the rail's bottom button), things about the person are in the profile menu. Every item keeps its permission check.
@@ -330,10 +330,7 @@ function Workspace() {
       loadRecords={loadRecords}
       records={[
         ...settingsSections(role, t).flatMap((g) => g.items.map((i) => ({ kind: "setting", icon: i.icon, label: i.label, sub: `Settings · ${g.group}`, keywords: i.keywords, to: i.to }))),
-        ...(opsOf(db, tenant.id).bookings || []).map((b) => ({ group: "Bookings", icon: "clipboard-list", label: `${b.id} · ${b.guest}`, sub: b.type, to: "/business/bookings" })),
-        ...db.listings.filter((l) => l.tenantId === tenant.id).map((l) => ({ group: "Listings", icon: "house", label: l.title, sub: l.id, to: "/business/listings" })),
         ...(db.agreements[tenant.id] || []).map((a) => ({ group: "Agreements", icon: "file-pen-line", label: a.title, sub: a.id, to: "/business/agreements" })),
-        ...(db.members[tenant.id] || []).map((m) => ({ group: "People", icon: "user", label: m.name, sub: m.email, to: "/business/team" })),
       ]}
       style={brand ? { "--accent": brand, "--accent-ink": inkFor(brand), "--btn-bg": brand, "--btn-ink": btnInkFor(brand), "--btn-bg-hover": `color-mix(in srgb, ${brand} 82%, white)`, "--accent-soft": `color-mix(in srgb, ${brand} 10%, var(--card))` } : undefined}
       banner={<><SupportBanner tenantId={tenant.id} /><DemoBar email={s.userEmail} /><WebmailNudge tenantId={tenant.id} isOwner={role === owner && !s.impersonating} />{role !== owner && <div className="pf-branchbar"><span>Previewing as {roleName(role, t)}. Pages this role can't use are hidden.</span><button onClick={() => update((d) => { d.session.previewRoleId = null; })}>Back to my view</button></div>}{branch !== "all" && <div className="pf-branchbar"><span>{t("br.viewing", { b: branch })}</span>{canAll && <button onClick={() => update((d) => { d.session.branchOf = { ...(d.session.branchOf || {}), [tenant.id]: "all" }; })}>{t("br.seeAll")}</button>}</div>}{s.impersonating === tenant.id && (
