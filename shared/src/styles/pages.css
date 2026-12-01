@@ -245,7 +245,7 @@
 @media (min-width: 900px) and (max-width: 1279px) {
   .sh-app .pf-table { min-width: 0 !important; }
   .sh-app .pf-table th { white-space: normal; padding: 10px 8px; }
-  .sh-app .pf-table td { padding: 10px 8px; overflow-wrap: anywhere; }
+  .sh-app .pf-table td { padding: 10px 8px; }
   .sh-app .pf-table th:first-child, .sh-app .pf-table td:first-child { padding-left: 14px; }
   .sh-app .pf-table th:last-child, .sh-app .pf-table td:last-child { padding-right: 14px; }
 }
