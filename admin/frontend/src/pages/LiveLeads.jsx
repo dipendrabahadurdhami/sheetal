@@ -121,7 +121,7 @@ function LeadDrawer({ l, d, save, reload, onClose }) {
           </div>
           <div className="pf-stack tight">
             <Seg value={mode} onChange={setMode} options={[...(l.email ? [{ id: "reply", label: "Email reply" }] : []), { id: "note", label: "Note (staff only)" }]} />
-            <Textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder={mode === "reply" ? `Write to ${l.email}. It goes from Sheetal's address.` : "Only Sheetal staff see this. Removed if the lead goes to a business."} />
+            <Textarea aria-label={mode === "reply" ? "Reply" : "Staff note"} rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder={mode === "reply" ? `Write to ${l.email}. It goes from Sheetal's address.` : "Only Sheetal staff see this. Removed if the lead goes to a business."} />
             <div><Button size="sm" icon={mode === "reply" ? "send" : "check"} disabled={!text.trim() || busy} onClick={send}>{mode === "reply" ? "Send email" : "Save note"}</Button></div>
             {!l.email && <span className="small muted">No email given. Call or WhatsApp them.</span>}
           </div>

@@ -89,7 +89,7 @@ export function LiveAnalytics({ tenant }) {
   const max = Math.max(1, ...d.byDay.map((x) => x.visitors));
   return (
     <>
-      <PageHead title="Analytics" sub="People who saw your listings on Sheetal (bots left out)." actions={<Select value={days} onChange={(v) => setDays(Number(v))} options={[7, 30, 90, 365].map((n) => ({ id: n, label: `Last ${n} days` }))} style={{ width: 160 }} />} />
+      <PageHead title="Analytics" sub="People who saw your listings on Sheetal (bots left out)." actions={<Select aria-label="Period" value={days} onChange={(v) => setDays(Number(v))} options={[7, 30, 90, 365].map((n) => ({ id: n, label: `Last ${n} days` }))} style={{ width: 160 }} />} />
       <div className="pf-stats"><Stat label="Visitors" value={d.visitors.toLocaleString("en-IN")} /><Stat label="Listing views" value={d.views.toLocaleString("en-IN")} /><Stat label="Enquiries" value={d.leads} /></div>
       <Panel title="Visitors per day" pad>{!d.byDay.length ? <p className="muted">No visits yet in this period.</p> : <div style={{ display: "flex", alignItems: "flex-end", gap: 3, height: 140 }}>{d.byDay.map((x) => <div key={x.day} title={`${x.day}: ${x.visitors}`} style={{ flex: 1, height: `${(x.visitors / max) * 100}%`, minHeight: 2, background: "var(--accent)", borderRadius: 3 }} />)}</div>}</Panel>
       <Panel title="Your most viewed listings"><Table rows={d.topListings} minWidth={520} empty={<Empty icon="chart-column" title="No views yet" />} columns={[

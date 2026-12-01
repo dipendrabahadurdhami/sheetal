@@ -82,7 +82,7 @@ export function LiveBlog() {
       </Panel>}
       {tab === "categories" && <Panel title="Categories" pad>
         <div className="pf-stack">
-          <div className="pf-row-actions"><Input value={newCat} onChange={(e) => setNewCat(e.target.value)} placeholder="New category, e.g. Buying guides" /><Button disabled={newCat.trim().length < 2} onClick={addCat}>Add</Button></div>
+          <div className="pf-row-actions"><Input aria-label="New category" value={newCat} onChange={(e) => setNewCat(e.target.value)} placeholder="New category, e.g. Buying guides" /><Button disabled={newCat.trim().length < 2} onClick={addCat}>Add</Button></div>
           <ul className="pf-list">{(cats.data || []).map((c) => <li key={c.id}><span className="pf-two" style={{ flex: 1 }}><b>{c.name}</b><small>{c.posts} posts · /blog/category/{c.slug}</small></span>
             <ToggleRowInline on={c.active} onChange={(v) => adminApi("PATCH", `/admin/blog/categories/${c.id}`, { active: v }).then(cats.reload)} label={`Show ${c.name}`} /></li>)}</ul>
         </div>

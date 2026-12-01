@@ -137,7 +137,7 @@ export function AIStudio({ tenant, only, onFill }) {
           <Button icon="pen-line" onClick={writeBlog} disabled={busy}>{busy ? t("ai.working") : t("gso.write")}</Button>
           <span className="pf-hint">{t("ai.cost", { n: 5 })}</span>
         </div></Panel>
-        <Panel title={t("gso.draft")} className="grow" pad>{blog.out ? <div className="pf-stack"><Textarea rows={14} value={blog.out} onChange={(e) => setBlog({ ...blog, out: e.target.value })} style={{ minHeight: 300 }} />
+        <Panel title={t("gso.draft")} className="grow" pad>{blog.out ? <div className="pf-stack"><Textarea aria-label="Draft text" rows={14} value={blog.out} onChange={(e) => setBlog({ ...blog, out: e.target.value })} style={{ minHeight: 300 }} />
           <div className="pf-row-actions"><Button variant="outline" icon="calendar-clock" onClick={() => toast(t("gso.toastScheduled"))}>{t("gso.schedule")}</Button><Button icon="send" onClick={() => toast(t("ai.toastBlog"))}>{t("ai.publishSite")}</Button></div></div>
           : <p className="small muted">{t("gso.draftEmpty")}</p>}</Panel>
       </div>}

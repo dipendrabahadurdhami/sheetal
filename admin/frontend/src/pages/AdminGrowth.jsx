@@ -166,7 +166,7 @@ export function AdminSocial() {
           <Button icon="sparkles" onClick={() => setBlog({ ...blog, out: `${blog.topic}\n\nLalitpur keeps pulling buyers who want space without leaving the valley. Here are five areas to look at, what land costs per aana today, and what to check before you pay bainā.\n\n1. Bhaisepati — quiet, planned roads, Rs. 35–45 Lakh per aana.\n2. Imadol — fast growing, close to Koteshwor, Rs. 28–38 Lakh.\n3. Godawari — green and cooler, larger plots, Rs. 12–20 Lakh.\n…` })}>{t("gso.write")}</Button>
           <ToggleRow title={t("gso.autoPost")} sub={t("gso.autoPostSub")} checked onChange={() => {}} />
         </div></Panel>
-        <Panel title={t("gso.draft")} className="grow" pad>{blog.out ? <div className="pf-stack"><Textarea rows={14} value={blog.out} onChange={(e) => setBlog({ ...blog, out: e.target.value })} style={{ minHeight: 300 }} />
+        <Panel title={t("gso.draft")} className="grow" pad>{blog.out ? <div className="pf-stack"><Textarea aria-label="Draft text" rows={14} value={blog.out} onChange={(e) => setBlog({ ...blog, out: e.target.value })} style={{ minHeight: 300 }} />
           <div className="pf-row-actions"><Button variant="outline" icon="calendar-clock" onClick={() => toast(t("gso.toastScheduled"))}>{t("gso.schedule")}</Button><Button icon="send" onClick={() => toast(t("gso.toastPublished"))}>{t("content.publish")}</Button></div></div>
           : <p className="small muted">{t("gso.draftEmpty")}</p>}</Panel>
       </div>}

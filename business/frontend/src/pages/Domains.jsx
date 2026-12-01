@@ -58,7 +58,7 @@ function AddDomain({ run, first }) {
   return (
     <Panel title={first ? "Connect your domain" : "Add another domain"} sub="The domain your team's email will use, like yourbusiness.com" pad>
       <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-        <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="yourbusiness.com" style={{ maxWidth: 320 }} onKeyDown={(e) => e.key === "Enter" && name && add()} />
+        <Input aria-label="Domain name" value={name} onChange={(e) => setName(e.target.value)} placeholder="yourbusiness.com" style={{ maxWidth: 320 }} onKeyDown={(e) => e.key === "Enter" && name && add()} />
         <Button icon="plus" disabled={!name || busy} onClick={add}>Add domain</Button>
       </div>
     </Panel>

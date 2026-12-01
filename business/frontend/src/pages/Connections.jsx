@@ -160,7 +160,7 @@ export function VoiceAssistant({ tenant }) {
         </Panel>
 
         <Panel title="2. Greeting" sub="The first thing callers hear." pad>
-          <Textarea rows={3} value={v.greeting} onChange={(e) => set((x) => { x.greeting = e.target.value; })} />
+          <Textarea aria-label="Greeting" rows={3} value={v.greeting} onChange={(e) => set((x) => { x.greeting = e.target.value; })} />
         </Panel>
 
         <Panel title="3. What it knows" sub="Train it with your listings, business details and common questions." pad>
@@ -193,7 +193,7 @@ export function VoiceAssistant({ tenant }) {
               {chat.map((m, i) => <div key={i} className={`pf-msg ${m.me ? "out" : ""}`}>{!m.me && <small>{v.name}</small>}{m.text}{m.got?.length > 0 && <span className="pf-row-actions" style={{ justifyContent: "flex-start", gap: 4, marginTop: 6 }}>{m.got.map((g) => <Badge key={g} tone="done">{g}</Badge>)}</span>}</div>)}
             </div>
             <div className="pf-row-actions" style={{ flexWrap: "nowrap" }}>
-              <Input value={say} placeholder="e.g. Baneshwor ma 2 bhk flat bhada ma chahiyo, 30k samma" style={{ flex: 1 }} onChange={(e) => setSay(e.target.value)} onKeyDown={(e) => e.key === "Enter" && say.trim() && (() => { const r = demoReply(say); setChat([...chat, { me: true, text: say }, { text: r.say, got: r.got }]); setSay(""); set((x) => { x.tested = true; }); })()} />
+              <Input aria-label="Test message" value={say} placeholder="e.g. Baneshwor ma 2 bhk flat bhada ma chahiyo, 30k samma" style={{ flex: 1 }} onChange={(e) => setSay(e.target.value)} onKeyDown={(e) => e.key === "Enter" && say.trim() && (() => { const r = demoReply(say); setChat([...chat, { me: true, text: say }, { text: r.say, got: r.got }]); setSay(""); set((x) => { x.tested = true; }); })()} />
               <Button icon="send" disabled={!say.trim()} onClick={() => { const r = demoReply(say); setChat([...chat, { me: true, text: say }, { text: r.say, got: r.got }]); setSay(""); set((x) => { x.tested = true; }); }}>Send</Button>
             </div>
           </div>

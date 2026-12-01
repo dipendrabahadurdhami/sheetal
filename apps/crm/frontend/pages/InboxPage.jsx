@@ -92,7 +92,7 @@ export function InboxPage({ tenant, Finder, onChanged }) {
               <div className="pf-compose">
                 <div className="pf-chips">{QUICK.map((k) => <button key={k} className="chip" onClick={() => setDraft(t(`inbox.${k}`))}>{t(`inbox.${k}Label`)}</button>)}</div>
                 <div className="pf-compose-row">
-                  <textarea className="textarea" rows={1} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(draft); } }} placeholder={t("inbox.reply", { ch: channelOf(c).label })} />
+                  <textarea aria-label="Reply" className="textarea" rows={1} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(draft); } }} placeholder={t("inbox.reply", { ch: channelOf(c).label })} />
                   <Button icon="send" disabled={busy} onClick={() => send(draft)}>{t("inbox.send")}</Button>
                 </div>
               </div>

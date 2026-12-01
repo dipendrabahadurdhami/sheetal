@@ -41,7 +41,7 @@ export function LiveAiFeatures({ embedded }) {
           ]} />
           <Table rows={[{ id: "credits" }]} minWidth={560} columns={[
             { key: "n", label: "Credits a month", render: () => <b>Credits a month</b> },
-            ...plans.map((p) => ({ key: p, label: p, render: () => <Input className="input tnum" style={{ width: 110 }} inputMode="numeric" value={s.plans[p].credits} onChange={(e) => setCredits(p, e.target.value.replace(/[^\d-]/g, ""))} /> })),
+            ...plans.map((p) => ({ key: p, label: p, render: () => <Input aria-label={`Credits for ${p}`} className="input tnum" style={{ width: 110 }} inputMode="numeric" value={s.plans[p].credits} onChange={(e) => setCredits(p, e.target.value.replace(/[^\d-]/g, ""))} /> })),
           ]} />
           <p className="small muted" style={{ margin: 0 }}>Use -1 for unlimited.</p>
           <ToggleRow title="Ask AI on the website" sub="Visitors compare listings with AI. It has no plan, so this is one switch for everyone." checked={s.askAi} onChange={(v) => setS({ ...s, askAi: v })} />

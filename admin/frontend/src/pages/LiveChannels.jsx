@@ -56,7 +56,7 @@ function SiteSettings({ data, reload }) {
         <Table rows={data.channels} minWidth={640} columns={[
           { key: "n", label: "Site", render: (c) => <b>{c.name}</b> },
           { key: "on", label: "On", render: (c) => <ToggleRow title="" checked={s.sites[c.id].on} onChange={(v) => site(c.id, "on", v)} /> },
-          ...[["commission", "Site keeps (%)"], ["fee", "Sheetal fee (%)"], ["markup", "Usual mark-up (%)"]].map(([k, label]) => ({ key: k, label, num: true, render: (c) => <Input className="input tnum" style={{ width: 80 }} inputMode="decimal" value={s.sites[c.id][k]} onChange={(e) => site(c.id, k, e.target.value.replace(/[^\d.]/g, ""))} /> })),
+          ...[["commission", "Site keeps (%)"], ["fee", "Sheetal fee (%)"], ["markup", "Usual mark-up (%)"]].map(([k, label]) => ({ key: k, label, num: true, render: (c) => <Input aria-label={label} className="input tnum" style={{ width: 80 }} inputMode="decimal" value={s.sites[c.id][k]} onChange={(e) => site(c.id, k, e.target.value.replace(/[^\d.]/g, ""))} /> })),
         ]} />
         <div className="pf-grid-2 tight">
           <Field label="Photos needed per listing"><Input className="input tnum" inputMode="numeric" value={s.minPhotos} onChange={(e) => setS({ ...s, minPhotos: e.target.value.replace(/\D/g, "") })} /></Field>
@@ -140,7 +140,7 @@ export function LiveChannels({ canWork, canSettings }) {
       </div>
       {cfg && <Accounts data={cfg} canEdit={canSettings} reload={load} />}
       <Tabs value={tab} onChange={setTab} tabs={[{ id: "queue", label: "Requests", icon: "inbox", count: (counts.requested || 0) + (counts.setting_up || 0) + (counts.needs_info || 0) }, { id: "live", label: "Live", icon: "globe", count: counts.live || 0 }, { id: "all", label: "All", icon: "list-checks" }]} />
-      <Input placeholder="Search business, listing or OTA-0001" value={q} onChange={(e) => setQ(e.target.value)} />
+      <Input aria-label="Search requests" placeholder="Search business, listing or OTA-0001" value={q} onChange={(e) => setQ(e.target.value)} />
       <section className="card pf-panel"><Table rows={list} minWidth={900} onRowClick={(x) => setOpen(x.id)} empty={<p className="pf-pad muted">{rows ? "Nothing here." : "Loading…"}</p>} columns={[
         { key: "b", label: "Business", render: (x) => <span className="pf-two"><b>{x.business}</b><small>{x.listing}{x.code ? ` · ${x.code}` : ""}</small></span> },
         { key: "c", label: "Site", render: (x) => <span className="pf-two"><b>{x.channelName}</b><small className="tnum">{x.ref}</small></span> },

@@ -273,9 +273,9 @@ function Control({ f, value, set, opts, it, L, t, C, kind, v, titleSuggest, uplo
     case "counter":
       return <Counter value={value ?? f.min} min={f.min} max={f.max} onChange={set} label={L(f.label)} />;
     case "text":
-      return <input className="input" value={value || ""} onChange={(e) => set(e.target.value)} placeholder={f.placeholder} />;
+      return <input aria-label={L(f.label)} className="input" value={value || ""} onChange={(e) => set(e.target.value)} placeholder={f.placeholder} />;
     case "number":
-      return <div className="pf-unit"><input className="input tnum" inputMode="numeric" value={value || ""} onChange={(e) => set(Number(e.target.value.replace(/\D/g, "")) || "")} /><span>{f.unit}</span></div>;
+      return <div className="pf-unit"><input aria-label={L(f.label)} className="input tnum" inputMode="numeric" value={value || ""} onChange={(e) => set(Number(e.target.value.replace(/\D/g, "")) || "")} /><span>{f.unit}</span></div>;
     case "price":
       return <PriceInput value={value} onChange={set} quick={f.quick} per={f.per && L(f.per)} />;
     case "toggle":
@@ -314,7 +314,7 @@ export function Counter({ value, min = 0, max = 99, onChange, label }) {
 function PriceInput({ value, onChange, quick = [], per }) {
   return (
     <div className="pf-stack tight">
-      <div className="pf-unit pf-price-in"><span>Rs.</span><input className="input tnum" inputMode="numeric" value={value ? Number(value).toLocaleString("en-IN") : ""}
+      <div className="pf-unit pf-price-in"><span>Rs.</span><input aria-label="Price in rupees" className="input tnum" inputMode="numeric" value={value ? Number(value).toLocaleString("en-IN") : ""}
         onChange={(e) => onChange(Number(e.target.value.replace(/\D/g, "")) || "")} placeholder="0" />{per && <span>{per}</span>}</div>
       <div className="pf-quick">
         {value ? <b className="tnum">{rsShort(value)}</b> : null}
@@ -366,7 +366,7 @@ function LocationPick({ value, onChange, C, it, t }) {
         <div className="pf-chips sub">
           {shownAreas.map((a) => <button key={a} type="button" className={`chip ${value.area === a ? "active" : ""}`} aria-pressed={value.area === a} onClick={() => onChange({ ...value, area: a })}><Icon name="map-pin" size={14} />{a}</button>)}
           {!typed && areas.length > shownAreas.length && <span className="small muted">+{areas.length - shownAreas.length} more: type to find</span>}
-          <input className="input pf-chip-input" placeholder={t("wiz.otherArea")} value={typed} onChange={(e) => onChange({ ...value, area: e.target.value })} />
+          <input aria-label={t("wiz.otherArea")} className="input pf-chip-input" placeholder={t("wiz.otherArea")} value={typed} onChange={(e) => onChange({ ...value, area: e.target.value })} />
         </div>
       )}
     </div>
@@ -388,7 +388,7 @@ function LandArea({ value, onChange, t }) {
           <div key={u} className="pf-land-unit">
             <span>{t(`land.${u}`)}</span>
             {u === "sqft"
-              ? <input className="input tnum" inputMode="numeric" value={value.sqft || ""} onChange={(e) => onChange({ ...value, sqft: Number(e.target.value.replace(/\D/g, "")) })} />
+              ? <input aria-label="Built area in sq. ft." className="input tnum" inputMode="numeric" value={value.sqft || ""} onChange={(e) => onChange({ ...value, sqft: Number(e.target.value.replace(/\D/g, "")) })} />
               : <Counter value={value[u] || 0} min={0} max={u === "ropani" || u === "bigha" ? 500 : u === "aana" ? 15 : u === "kattha" || u === "dhur" ? 19 : 3} onChange={(n) => onChange({ ...value, [u]: n })} label={t(`land.${u}`)} />}
           </div>
         ))}
@@ -473,8 +473,8 @@ function Repeat({ f, value, onChange, C, it, L, t }) {
                 <div className="pf-chips">{(C[sf.src] || []).map((o) => { const cur = row[sf.name] || []; const on = cur.includes(o.id); return <button key={o.id} type="button" aria-pressed={on} className={`chip ${on ? "active" : ""}`} onClick={() => setRow(i, sf.name, on ? cur.filter((x) => x !== o.id) : [...cur, o.id])}><Icon name={on ? "check" : o.icon} size={14} />{it(o)}</button>; })}</div>
               ) : sf.type === "counter" ? <Counter value={row[sf.name] ?? sf.def ?? sf.min} min={sf.min} max={sf.max} onChange={(x) => setRow(i, sf.name, x)} label={L(sf.label)} />
                 : sf.type === "price" ? <PriceInput value={row[sf.name]} onChange={(x) => setRow(i, sf.name, x)} quick={sf.quick} per={sf.per && L(sf.per)} />
-                : sf.type === "text" ? <input className="input" value={row[sf.name] || ""} onChange={(e) => setRow(i, sf.name, e.target.value)} placeholder={sf.placeholder} />
-                : <div className="pf-unit"><input className="input tnum" inputMode="numeric" value={row[sf.name] || ""} onChange={(e) => setRow(i, sf.name, Number(e.target.value.replace(/\D/g, "")) || "")} /><span>{sf.unit}</span></div>}
+                : sf.type === "text" ? <input aria-label={L(sf.label)} className="input" value={row[sf.name] || ""} onChange={(e) => setRow(i, sf.name, e.target.value)} placeholder={sf.placeholder} />
+                : <div className="pf-unit"><input aria-label={L(sf.label)} className="input tnum" inputMode="numeric" value={row[sf.name] || ""} onChange={(e) => setRow(i, sf.name, Number(e.target.value.replace(/\D/g, "")) || "")} /><span>{sf.unit}</span></div>}
             </div>
           ))}
         </div>
@@ -516,7 +516,7 @@ function Story({ value, set, suggest, kind, t }) {
   const [hl, setHl] = useState([]);
   return (
     <div className="pf-stack tight">
-      <input className="input" value={value ?? suggest} onChange={(e) => set(e.target.value)} />
+      <input aria-label="Listing title" className="input" value={value ?? suggest} onChange={(e) => set(e.target.value)} />
       <span className="pf-hint"><Icon name="sparkles" size={13} />{t("wiz.titleHint")}</span>
       <span className="small" style={{ marginTop: 8 }}>{t("wiz.highlights")}</span>
       <div className="pf-chips">

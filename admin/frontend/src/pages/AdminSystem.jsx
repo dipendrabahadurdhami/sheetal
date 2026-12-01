@@ -228,8 +228,8 @@ export function AdminCatalog() {
             ))}
           </ul>
           <div className="pf-panel-foot">
-            <Input value={en} onChange={(e) => setEn(e.target.value)} placeholder={t("catalog.enPh")} style={{ flex: 1 }} />
-            <Input value={ne} onChange={(e) => setNe(e.target.value)} placeholder={t("catalog.nePh")} style={{ flex: 1 }} />
+            <Input aria-label="Name in English" value={en} onChange={(e) => setEn(e.target.value)} placeholder={t("catalog.enPh")} style={{ flex: 1 }} />
+            <Input aria-label="Name in Nepali" value={ne} onChange={(e) => setNe(e.target.value)} placeholder={t("catalog.nePh")} style={{ flex: 1 }} />
             <Button icon="plus" onClick={add}>{t("common.add")}</Button>
           </div>
         </Panel>
