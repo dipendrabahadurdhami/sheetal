@@ -46,7 +46,12 @@ export class AgreementService extends BaseService<AgreementRow, never, never> {
   /** The two refusals, in the old order: the role first, then the plan. Returns the data scope. */
   private access(ctx: BusinessContext): DataScope {
     const scope = ctx.permissions.require(AGREEMENT_PERM, REFUSED);
-    if (!ctx.entitlements.feature("agreements")) throw forbidden("Agreements come with the Business and Pro plans. Upgrade in Billing.");
+    // On per-app billing the Agreements app itself is what counts (its editions list no "agreements" feature, so the old plan
+    // check refused businesses that had paid for the app). On plans it stays the plan's feature switch.
+    const e = ctx.entitlements;
+    if (e.mode === "apps" ? !e.hasApp("agreements") : !e.feature("agreements")) {
+      throw forbidden(e.mode === "apps" ? "Your business doesn't have the Agreements app. Add it in Settings → App store." : "Agreements come with the Business and Pro plans. Upgrade in Billing.");
+    }
     return scope;
   }
   private change<R extends { a: { id: string; branchId: string | null; seq: number; title: string } }>(ctx: BusinessContext, name: string, audit: (r: R) => { action: string; target: string }, event: string, run: (tx: BusinessContext, scope: DataScope) => Promise<R>): Promise<R> {
