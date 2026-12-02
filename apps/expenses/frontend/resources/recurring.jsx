@@ -1,7 +1,7 @@
 // The Recurring tab described as data for CrudPage: monthly templates that make a draft expense on a chosen day.
 // Where it fits: ExpensesPage (the second tab).
-// How it works: no delete; a template is changed, paused, resumed or stopped for good. `versioned: true` sends the row's version with every change and with
-// pause / resume / stop (a stale one gives 409 and a reload). A stopped template shows no buttons. Categories come from the page (`extraContext.categories`).
+// How it works: a template is changed, paused, resumed (a stopped one too) or deleted (hidden; its past expenses stay). `versioned: true` sends the row's version with every change and with
+// pause / resume / stop (a stale one gives 409 and a reload). Categories come from the page (`extraContext.categories`).
 // Rules: day of the month 1 to 28; amount whole rupees 1 to 2,000,000,000; "Other" needs a note; stopping asks first.
 
 import React from "react";
@@ -29,8 +29,8 @@ export function recurringColumns(_rows, _meta, ctx) {
   return [
     { key: "c", label: "Expense", render: (r) => <span className="pf-two"><b>{categoryName(cats, r.category)}</b><small>{detailLine(r, r.branch)}</small></span> },
     { key: "d", label: "Day", num: true, render: (r) => `Day ${r.dayOfMonth} · from ${monthLabel(r.startMonth)}` },
-    { key: "a", label: "Amount", num: true, align: "right", render: (r) => <b className="pf-strong">{rs(r.amount)}</b> },
     { key: "s", label: "Status", render: badge },
+    { key: "a", label: "Amount", num: true, align: "right", render: (r) => <b className="pf-strong">{rs(r.amount)}</b> },
   ];
 }
 
@@ -40,15 +40,15 @@ export const recurringResource = {
   path: "/expenses/recurring",
   label: { one: "recurring expense", many: "recurring expenses" },
   versioned: true,
-  perms: { create: "manage", update: "manage" },
+  perms: { create: "manage", update: "manage", delete: "manage" },
   titles: { create: "New recurring expense", edit: "Change recurring expense" },
   empty: { icon: "clock", title: "No recurring expenses" },
   list: {
     note: "A draft is added on the chosen day of each month. You confirm it, and can change the amount first.",
     columns: recurringColumns,
     primary: "c",
-    secondary: ["d", "a", "s"],
-    minWidth: 760,
+    secondary: ["d", "s", "a"],
+    minWidth: 520,
   },
   form: {
     fields: recurringFields,
@@ -59,9 +59,16 @@ export const recurringResource = {
   rowActions: [
     { id: "edit", label: "Change", edit: true, perm: "manage", when: live },
     { id: "pause", label: "Pause", perm: "manage", when: (r) => r.status === "active" },
-    { id: "resume", label: "Resume", perm: "manage", when: (r) => r.status === "paused" },
+    { id: "resume", label: "Resume", perm: "manage", when: (r) => r.status !== "active" },
+    { id: "remove", label: "Delete", remove: true, perm: "manage", when: (r) => r.status !== "active" },
     { id: "stop", label: "Stop", perm: "manage", danger: true, when: live, confirm: "Stop this recurring expense for good? Its past expenses stay in your records." },
   ],
+  remove: {
+    title: () => "Delete this recurring expense?",
+    text: () => "It stops for good and leaves your list. Expenses it already made stay in your records.",
+    confirmLabel: "Delete",
+    when: (r) => r.status !== "active",
+  },
   view: {
     title: (r) => `Day ${r.dayOfMonth} of every month`,
     sub: (r) => RECURRING_STATUS[r.status]?.[1],

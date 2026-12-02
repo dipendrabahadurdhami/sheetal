@@ -134,10 +134,10 @@ describe("version round-trip on Expenses", () => {
 describe("recurring", () => {
   const row = { id: "r1", version: 2, status: "active" };
   const shown = (r) => recurringResource.rowActions.filter((a) => !a.when || a.when(r)).map((a) => a.id);
-  it("active: Change, Pause, Stop; paused: Change, Resume, Stop; stopped: nothing", () => {
+  it("active: Change, Pause, Stop; paused: Change, Resume, Delete, Stop; stopped: Resume, Delete", () => {
     expect(shown(row)).toEqual(["edit", "pause", "stop"]);
-    expect(shown({ ...row, status: "paused" })).toEqual(["edit", "resume", "stop"]);
-    expect(shown({ ...row, status: "stopped" })).toEqual([]);
+    expect(shown({ ...row, status: "paused" })).toEqual(["edit", "resume", "remove", "stop"]);
+    expect(shown({ ...row, status: "stopped" })).toEqual(["resume", "remove"]);
   });
   it("pause, resume and stop post the version; stop asks first", async () => {
     const a = vi.fn(async () => ({ message: "Paused." }));
@@ -154,7 +154,7 @@ describe("recurring", () => {
     expect(buildBody(recurringFields, { ...v, dayOfMonth: "5" })).toEqual({ category: "rent", amount: 9000, dayOfMonth: 5, method: "bank", vendor: null, note: null });
   });
   it("columns and the month name", () => {
-    expect(recurringColumns([], {}, { categories: [] }).map((c) => c.label)).toEqual(["Expense", "Day", "Amount", "Status"]);
+    expect(recurringColumns([], {}, { categories: [] }).map((c) => c.label)).toEqual(["Expense", "Day", "Status", "Amount"]);
     expect(monthLabel("2026-11")).toBe("Nov 2026");
     expect(recurringColumns([], {}, {})[1].render({ dayOfMonth: 5, startMonth: "2026-11" })).toBe("Day 5 · from Nov 2026");
   });

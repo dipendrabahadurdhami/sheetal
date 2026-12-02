@@ -259,7 +259,7 @@ export class ExpenseService extends BaseService<ExpenseRow, ExpenseCreate, Expen
 
 const ACTIONS = {
   pause: { from: ["active"], to: "paused", permission: "expenses.recurring.update", said: "Paused. No drafts are made until you resume it." },
-  resume: { from: ["paused"], to: "active", permission: "expenses.recurring.update", said: "Resumed." },
+  resume: { from: ["paused", "stopped"], to: "active", permission: "expenses.recurring.update", said: "Resumed." },
   stop: { from: ["active", "paused"], to: "stopped", permission: "expenses.recurring.stop", said: "Stopped. Its past expenses stay in your records." },
 } as const;
 export type RecurringAction = keyof typeof ACTIONS;
@@ -270,7 +270,7 @@ export class RecurringExpenseService extends BaseService<RecurringExpenseRow, Re
   constructor(private readonly x: Pick<ExpenseServiceDeps, "bus" | "generateDue">) {
     super({
       app: "expenses", resource: "recurring", repo: new RecurringExpenseRepository(),
-      // `delete` is only the type's fourth slot: there is no delete route; a recurring expense is stopped, never removed.
+      // `delete` is the Delete button on a paused or stopped template (hidden, not erased: the expenses it made stay).
       permissions: { read: "expenses.recurring.read", create: "expenses.recurring.create", update: "expenses.recurring.update", delete: "expenses.recurring.stop" },
       schemas: { create: CreateRecurringSchema, update: UpdateRecurringSchema },
       audit: {

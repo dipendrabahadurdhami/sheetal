@@ -9,6 +9,7 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { BaseController } from "@sheetal/platform/core/controller";
 import type { BusinessContext } from "@sheetal/platform/core/context";
+import { badRequest } from "@sheetal/platform/core/errors";
 import { present, presentRecurring } from "./presenter.js";
 import { ExpenseService, RecurringExpenseService, type RecurringAction } from "./expense.service.js";
 import type { ExpenseChange, ExpenseCreate, RecurringChange, RecurringCreate } from "./schemas.js";
@@ -95,6 +96,13 @@ export class RecurringController extends BaseController<RecurringExpenseRow, Rec
       const ctx = await this.ctxOf(req);
       const r = await this.recurring.update(ctx, this.idOf(req), req.body);
       return { message: "Saved. Drafts already made keep their amount.", data: presentRecurring(r, namesOf(ctx)) };
+    });
+    app.delete<IdParams>(`${base}/:id`, async (req) => {
+      const ctx = await this.ctxOf(req);
+      const r = await this.recurring.get(ctx, this.idOf(req));
+      if (r.status === "active") throw badRequest("Pause or stop it first, then delete it.");
+      await this.recurring.remove(ctx, this.idOf(req));
+      return { message: "Deleted. Expenses it already made stay in your records." };
     });
     for (const action of ["pause", "resume", "stop"] as const satisfies readonly RecurringAction[]) {
       app.post<IdParams>(`${base}/:id/${action}`, async (req) => ({ message: await this.recurring.act(await this.ctxOf(req), this.idOf(req), action, req.body) }));
