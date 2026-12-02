@@ -4274,3 +4274,4 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   .ds-ico { font-size: 11px; padding: 6px 2px; }
   .ds-trust { justify-content: center; text-align: center; font-size: 11px; }
 }
+@media (max-width: 600px) { .container.detail-layout { gap: 0 !important; row-gap: 0 !important; } .detail-aside { margin-top: 0; padding: 0; } }
