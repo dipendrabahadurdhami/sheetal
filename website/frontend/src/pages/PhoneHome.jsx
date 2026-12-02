@@ -132,7 +132,6 @@ function TopBanner() {
     <div className="pa-tb">{body}<PullHandle />
       <div className="pa-tb-bar">
         {list.length > 1 && <span className="pa-tb-dots">{list.map((b, k) => <button key={b.id} type="button" aria-label={`Banner ${k + 1}`} className={k === i % list.length ? "on" : ""} onClick={() => setI(k)} />)}</span>}
-        <a href="/business/promote/banner">Advertise here</a>
       </div>
     </div>
   );

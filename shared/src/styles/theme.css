@@ -4385,3 +4385,14 @@ html:has(.job-apply) .wa-btn { display: none !important; }
 .pa-tb-dots { display: inline-flex; gap: 6px; }
 .pa-tb-dots button { width: 8px; height: 8px; border: 0; padding: 0; border-radius: 4px; background: rgba(255,255,255,.5); box-shadow: 0 0 3px rgba(0,0,0,.4); }
 .pa-tb-dots button.on { background: #fff; }
+
+/* computer banner: lower, and the type tiles become slim pills (icon and word side by side) */
+@media (min-width: 641px) {
+  .home-hero-plain.hh-photo { min-height: 0 !important; padding-top: 36px !important; padding-bottom: 60px !important; }
+  .hh-photo .hb-bar { bottom: 16px; }
+  .hh-photo .hh-types { display: flex !important; flex-wrap: wrap !important; justify-content: center; gap: 8px !important; max-width: 920px; margin: 16px auto 0 !important; }
+  .hh-photo .hh-types a, .hh-photo .hh-types button { flex: 0 0 auto !important; max-width: none !important; width: auto !important; height: 36px !important; flex-direction: row !important; gap: 7px !important; padding: 0 14px !important; border-radius: 999px !important; background: rgba(255,255,255,.16) !important; border: 1px solid rgba(255,255,255,.28) !important; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); color: #fff !important; box-shadow: none !important; }
+  .hh-photo .hh-types a span, .hh-photo .hh-types button span { font-size: 13px !important; white-space: nowrap; max-width: none; overflow: visible; }
+  .hh-photo .hh-types a svg, .hh-photo .hh-types button svg { width: 16px; height: 16px; }
+  .hh-photo .hh-types a:hover, .hh-photo .hh-types button:hover { background: #fff !important; color: var(--c-crimson) !important; border-color: #fff !important; }
+}
