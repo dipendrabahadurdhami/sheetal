@@ -4318,3 +4318,19 @@ html:has(.job-apply) .wa-btn { display: none !important; }
 .rv-rate .rv-cancel { flex: none; }
 .rv-box { width: 100%; }
 .rv-input { width: 0; }
+
+/* phone search screen: back arrow + one rounded grey field with the search icon inside, slim rows */
+.pa-full .pa-sbar { display: flex; align-items: center; gap: 6px; padding: 8px 12px 8px 4px; border-bottom: 1px solid var(--line); }
+.pa-full .pa-back { flex: none; width: 40px; height: 40px; border: 0; background: none; display: inline-flex; align-items: center; justify-content: center; color: var(--text-strong); border-radius: 50%; }
+.pa-full .pa-sfield { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border-radius: 999px; background: var(--surface); color: var(--muted); margin: 0; }
+.pa-full .pa-sfield:focus-within { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--accent) 50%, transparent); }
+.pa-full .pa-sfield svg { flex: none; }
+.pa-full .pa-sfield input { flex: 1; min-width: 0; height: 40px; padding: 0; border: 0 !important; outline: 0 !important; box-shadow: none !important; background: transparent !important; border-radius: 0; font-size: 15px; color: var(--text-strong); }
+.pa-full .pa-clr { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--line); display: inline-flex; align-items: center; justify-content: center; border: 0; color: var(--text-strong); padding: 0; }
+.pa-full .pa-sbody .pa-gh { margin: 16px 16px 4px; font-size: 12px; }
+.pa-full .pa-sbody .pa-row { min-height: 52px; padding: 4px 16px; }
+.pa-full .pa-sbody .pa-ico { width: 36px; height: 36px; border-radius: 50%; }
+.pa-full .pa-sbody .pa-t { font-size: 14.5px; font-weight: 500; }
+.pa-full .pa-sbody .pa-t small { font-weight: 400; }
+.pa-full .pa-chips { gap: 8px; padding: 6px 16px 10px; }
+.pa-full .pa-chip { height: 34px; border-radius: 999px; font-size: 13px; padding: 0 14px; }

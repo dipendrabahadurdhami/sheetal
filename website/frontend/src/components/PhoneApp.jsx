@@ -89,7 +89,7 @@ const RECENT = "sheetal.recent.searches";
 const recent = () => { try { return JSON.parse(localStorage.getItem(RECENT)) || []; } catch { return []; } };
 const remember = (t) => { try { localStorage.setItem(RECENT, JSON.stringify([t, ...recent().filter((x) => x !== t)].slice(0, 5))); } catch { /* storage blocked */ } };
 
-/** Full-screen search: recent, popular places, live suggestions, code search (#SP-0006). */
+/** Full-screen search: recent, popular places, live suggestions, code search (#SRE-0006). */
 export function PhoneSearch({ onClose }) {
   const nav = useNavigate();
   const [q, setQ] = useState("");
@@ -113,9 +113,9 @@ export function PhoneSearch({ onClose }) {
   return (
     <div className="pa-full" role="dialog" aria-label="Search">
       <form className="pa-sbar" onSubmit={(e) => { e.preventDefault(); if (s) goText(s); }}>
-        <input ref={box} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search homes, stays, land, projects" enterKeyHint="search" aria-label="Search" />
-        {q && <button type="button" className="pa-ib" aria-label="Clear" onClick={() => { setQ(""); box.current?.focus(); }}><X size={20} /></button>}
-        <button type="button" className="pa-cancel" onClick={onClose}>Cancel</button>
+        <button type="button" className="pa-back" aria-label="Back" onClick={onClose}><ArrowLeft size={22} /></button>
+        <label className="pa-sfield"><Search size={18} /><input ref={box} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search homes, stays, land, projects" enterKeyHint="search" aria-label="Search" />
+        {q && <button type="button" className="pa-ib pa-clr" aria-label="Clear" onClick={() => { setQ(""); box.current?.focus(); }}><X size={16} /></button>}</label>
       </form>
       <div className="pa-sbody">
         {s.length < 2 ? <>
@@ -125,7 +125,7 @@ export function PhoneSearch({ onClose }) {
           <div className="pa-gh">Popular places</div>
           <div className="pa-chips">{PLACES.map((c) => <button key={c} className="pa-chip" onClick={() => goText(c)}>{c}</button>)}</div>
           <div className="pa-gh">Find by code</div>
-          <div className="pa-row"><span className="pa-ico"><Search size={18} /></span><span className="pa-t">Type a code such as #SP-0006<small>Jumps straight to that listing</small></span></div>
+          <div className="pa-row"><span className="pa-ico"><Search size={18} /></span><span className="pa-t">Type a code such as #SRE-0006<small>Jumps straight to that listing</small></span></div>
         </> : <>
           <div className="pa-gh">Places</div>
           <button className="pa-row" onClick={() => goText(s)}><span className="pa-ico"><MapPin size={18} /></span><span className="pa-t">Search "<Bold t={s} />" in everything</span><ChevronRight size={16} /></button>
