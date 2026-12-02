@@ -4520,3 +4520,11 @@ html:has(.job-apply) .wa-btn { display: none !important; }
 .pa-rows { grid-template-columns: minmax(0, 1fr); }
 .pa-prow { min-width: 0; max-width: 100%; box-sizing: border-box; }
 .pa-prow-n { overflow-wrap: anywhere; }
+
+/* map list on a phone: same rows as the search results */
+@media (max-width: 600px) {
+  .map-prw { position: relative; flex: none; }
+  .map-prw > .map-show { position: absolute; right: 10px; bottom: 10px; z-index: 3; }
+  .map-prw .pa-prow-t { padding-right: 38px; }
+  .map-prw.on .pa-prow { box-shadow: 0 0 0 2px var(--accent); }
+}

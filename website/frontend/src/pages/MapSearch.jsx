@@ -11,7 +11,8 @@ import { PropertyCard } from "../components/PropertyCard";
 import { Search, MapPin, Map as MapIcon, Info } from "lucide-react";
 import { api } from "../api/endpoints";
 import { toList, toItem } from "../api/client";
-import { useAsync } from "../hooks/useAsync";
+import { useAsync, useMedia } from "../hooks/useAsync";
+import { PropRow } from "../components/PhoneCards";
 import { Pagination } from "../components/ui";
 import { fmtPrice, purposeOf, images, linkOf, titleOf, specs } from "../utils/format";
 import { useSEO } from "../utils/seo";
@@ -195,6 +196,13 @@ const catItems = (kind, cat) => kind === "stay" ? cat.stays.map((x) => ({ id: x.
   : kind === "project" ? cat.projects.map((x) => ({ id: x.id, to: `/project/${x.id}`, name: x.name, city: x.city, area: x.area, tag: x.status, line: `${x.left} of ${x.units} units left`, price: `From ${fmtK(x.from)}` }))
   : cat.invests.map((x) => ({ id: x.id, to: `/investment/${x.id}`, name: x.name, city: x.city, area: x.city, tag: x.raised >= x.target ? "Funded" : "Open", line: `${x.ret} a year, not guaranteed`, price: `Min ${fmtK(x.min)}` }));
 const catPos = (it) => { const c = CITY_LL[it.city] || CITY_LL.Kathmandu; let h = 0; for (const ch of String(it.id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; const a = (h % 360) * Math.PI / 180, r = 0.012 + (h % 7) * 0.004; return [c[0] + Math.sin(a) * r, c[1] + Math.cos(a) * r]; };
+
+// On a phone each result in the map list is the same row as the search results (photo left, price, title, place), with a round map pin.
+function MapRow({ row, on, onShow, children }) {
+  const phone = useMedia("(max-width: 600px)");
+  if (!phone) return children;
+  return <div className={"map-prw" + (on ? " on" : "")}>{row}<button type="button" className="map-show" title="Show on map" aria-label="Show on map" onClick={onShow}><MapIcon size={15} strokeWidth={1.8} /></button></div>;
+}
 
 export default function MapSearch() { return <PlatformWrap><MapSearchInner /></PlatformWrap>; }
 function MapSearchInner() {
@@ -767,8 +775,11 @@ function MapSearchInner() {
           <div className="map-chips">{[["", "All"], ["sale", "Buy"], ["rent", "Rent"]].map(([v, l]) => <button key={l} className={`chip ${!kind && purpose === v ? "active" : ""}`} onClick={() => pickPurpose(v)}>{l}</button>)}<span className="map-chips-sep" />{Object.entries(KINDS).map(([k, x]) => <button key={k} className={`chip ${kind === k ? "active" : ""}`} onClick={() => pickKind(k)}>{x.label}</button>)}</div>
           <button type="button" className="pa-count-btn small tnum" onClick={() => setSheet(sheet === 0 ? 1 : 0)}><span>{kind ? `${catList.length} ${KINDS[kind].label.toLowerCase()}` : `${data?.total ?? "…"} ${data?.total === 1 ? "property" : "properties"}`}{!kind && !done && progress.total ? ` · loading ${progress.loaded}/${progress.total}` : ""}</span><b>{sheet === 0 ? "Show list" : "Show map"}</b></button>
         </div>
-        {kind ? catList.map((it) => (
-          <Link to={it.to} key={it.id} className="map-item">
+        {kind ? catList.map((it) => {
+          const showIt = (e) => { e.preventDefault(); e.stopPropagation(); setSheet(0); const mk = catList.find((x) => x.id === it.id)?._mk; if (mk && map.current) { map.current.flyTo(mk.getLatLng(), 13, { duration: 0.6 }); setTimeout(() => mk.openPopup(), 650); } };
+          return (
+          <MapRow key={it.id} onShow={showIt} row={<PropRow m={{ id: it.id, t: it.name, l: it.to, img: photoFor(it.id), pt: it.price, loc: [it.area, it.city].filter((v, i, a) => v && a.indexOf(v) === i).join(", ") }} />}>
+          <Link to={it.to} className="map-item">
             <img src={photoFor(it.id)} alt="" loading="lazy" />
             <div className="stack" style={{ gap: 2, minWidth: 0 }}>
               <span className="tiny muted" style={{ textTransform: "uppercase", letterSpacing: ".1em" }}>{it.tag}</span>
@@ -781,11 +792,15 @@ function MapSearchInner() {
               </span>
             </div>
           </Link>
-        )) : loading ? Array.from({ length: 5 }, (_, i) => <div key={i} className="sk" style={{ height: 100 }} />) : items.map((p) => (
-          <div key={p.id} className={"map-pc" + (sel === p.id ? " on" : "")}>
+          </MapRow>
+          );
+        }) : loading ? Array.from({ length: 5 }, (_, i) => <div key={i} className="sk" style={{ height: 100 }} />) : items.map((p) => (
+          <MapRow key={p.id} on={sel === p.id} row={<PropRow p={p} />} onShow={(e) => { e.preventDefault(); e.stopPropagation(); setSheet(0); if (sel === p.id) unfocus(); else { setSel(p.id); focus(p); } }}>
+          <div className={"map-pc" + (sel === p.id ? " on" : "")}>
             <PropertyCard p={p} layout="list" />
             <button type="button" className="map-show" title="Show on map" aria-label="Show on map" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setSheet(0); if (sel === p.id) unfocus(); else { setSel(p.id); focus(p); } }}><MapIcon size={15} strokeWidth={1.8} /></button>
           </div>
+          </MapRow>
         ))}
         {!kind && <Pagination page={page} last={data?.last} onChange={(n) => { const q = new URLSearchParams(params); q.set("page", n); setParams(q); }} />}
       </div>
