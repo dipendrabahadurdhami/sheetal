@@ -3907,3 +3907,9 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   .pa-grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; margin-top: 8px; }
   .pa-grid3 .pa-mini-heart { top: 5px; right: 5px; }
 }
+@media (max-width: 600px) {
+  .pa-grid3[data-n="1"] { grid-template-columns: 1fr; }
+  .pa-grid3[data-n="1"] .pa-mini-img { aspect-ratio: 16 / 9; }
+  .pa-grid3[data-n="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pa-grid3[data-n="2"] .pa-mini-img { aspect-ratio: 4 / 3; }
+}
