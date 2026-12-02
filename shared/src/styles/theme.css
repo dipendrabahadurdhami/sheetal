@@ -4312,3 +4312,9 @@ html:has(.job-apply) .wa-btn { display: none !important; }
 .rv-send { flex: none; height: 34px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--c-crimson, #a51c1c); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
 .rv-send:disabled { opacity: .4; cursor: default; }
 .rv-box .rv-input, .rv-box .rv-input:focus, .rv-box .rv-input:focus-visible { border: 0 !important; outline: 0 !important; box-shadow: none !important; background: transparent !important; border-radius: 0 !important; }
+.rv-form { grid-template-columns: minmax(0, 1fr); width: 100%; max-width: 100%; box-sizing: border-box; }
+.rv-form > * { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.rv-rate { flex-wrap: nowrap; }
+.rv-rate .rv-cancel { flex: none; }
+.rv-box { width: 100%; }
+.rv-input { width: 0; }
