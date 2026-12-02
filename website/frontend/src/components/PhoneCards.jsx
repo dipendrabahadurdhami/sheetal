@@ -1,9 +1,10 @@
 // The small shop-style card used on phones (three across): picture, price, title, place, and a heart to save it.
 // Used by the phone home page and the phone search results, so a card looks the same everywhere.
 
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { LoopStrip } from "./PhoneApp";
-import { fmtPrice, images, isSold, linkOf, purposeOf, titleOf } from "../utils/format";
+import { fmtPrice, images, isSold, linkOf, purposeOf, smallThumb, titleOf } from "../utils/format";
 
 /** Only what a small card shows (also what the home page keeps on the phone). */
 export const slimProp = (p) => {
@@ -16,10 +17,12 @@ export function MiniSkeleton({ n = 3 }) {
 }
 
 export function PropMini({ p }) {
+  const sm = smallThumb(p.img);
+  const [smBad, setSmBad] = useState(false);
   return (
     <div className="pa-mini">
       <Link to={p.l} className="pa-mini-img">
-        {p.img ? <img src={p.img} alt="" loading="lazy" decoding="async" /> : null}
+        {p.img ? <img src={p.img} alt="" loading="lazy" decoding="async" {...(sm && !smBad ? { srcSet: `${sm} 400w, ${p.img} 800w`, sizes: "(max-width: 600px) 34vw, 220px", onError: () => setSmBad(true) } : {})} /> : null}
         {p.sold && <span className="pa-mini-sold">Sold</span>}
       </Link>
       <Link to={p.l} className="pa-mini-t"><b className="tnum">{p.pt || fmtPrice(p.price)}{p.per && <small> {p.per}</small>}</b><span>{p.t}</span>{p.loc && <em>{p.loc}</em>}</Link>

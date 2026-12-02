@@ -24,6 +24,9 @@ export const timeAgo = (d) => {
   return fmtDate(d);
 };
 
+/** The small 400 px copy of a property thumbnail (same picture, a fraction of the size), or null for any other photo. */
+export const smallThumb = (url) => (typeof url === "string" && url.includes("/media/property/thumbnail/") ? url.replace("/media/property/thumbnail/", "/media/property/thumbnail-sm/").replace(/.(jpe?g|png|webp)$/i, ".webp") : null);
+
 export const imgUrl = (src) => {
   if (!src) return null;
   if (typeof src === "object") src = src.image || src.url || src.path;

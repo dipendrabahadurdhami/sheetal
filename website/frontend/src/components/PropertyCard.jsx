@@ -7,7 +7,7 @@ import { api } from "../api/endpoints";
 import { Link } from "react-router-dom";
 import { Heart, MapPin, BedDouble, Bath, Ruler, ChevronLeft, ChevronRight } from "lucide-react";
 import { useApp } from "../context/AppContext";
-import { fmtPrice, images, isSold, linkOf, purposeOf, specs, titleOf, timeAgo } from "../utils/format";
+import { fmtPrice, images, isSold, linkOf, purposeOf, specs, titleOf, timeAgo, smallThumb } from "../utils/format";
 
 // Cards shown at the same moment are sent together, once a second.
 const seenQueue = new Map();
@@ -30,6 +30,7 @@ export function PropertyCard({ p, layout = "grid" }) {
   const imgs = images(p);
   const [i, setI] = useState(0);
   const [broken, setBroken] = useState(false);
+  const [smBad, setSmBad] = useState(false);
   const purpose = purposeOf(p);
   const s = specs(p);
   const sold = isSold(p);
@@ -50,9 +51,9 @@ export function PropertyCard({ p, layout = "grid" }) {
       onMouseLeave={() => setI(0)}>
       <div className="pcard-media">
         {imgs.length > 0 && !broken
-          ? <img src={imgs[i]} alt={titleOf(p)} loading="lazy" decoding="async" onError={() => setBroken(true)}
+          ? <img src={imgs[i]} alt={titleOf(p)} loading="lazy" decoding="async" onError={() => (i === 0 && !smBad && smallThumb(p.thumbnail) ? setSmBad(true) : setBroken(true))}
               // Cover photo: the small 400 px copy on normal screens, the full one on sharp (retina) screens.
-              {...(i === 0 && p.thumbnail ? { srcSet: `${p.thumbnail} 400w, ${imgs[0]} 940w`, sizes: "(max-width: 600px) 100vw, 400px" } : {})} />
+              {...(i === 0 && p.thumbnail ? { srcSet: `${smallThumb(p.thumbnail) && !smBad ? `${smallThumb(p.thumbnail)} 400w, ` : ""}${p.thumbnail} 800w, ${imgs[0]} 1920w`, sizes: "(max-width: 600px) 40vw, 300px" } : {})} />
           : <div className="sk" style={{ width: "100%", height: "100%", animation: "none" }} />}
         {sold && <div className="pcard-sold"><span>{isRent ? "RENTED" : "SOLD"}</span></div>}
         <div className="pcard-top">

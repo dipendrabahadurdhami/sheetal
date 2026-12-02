@@ -113,7 +113,11 @@ function TopBanner() {
   else if (!cur) body = <Link to="/business/promote/banner" className="pa-tb-fill pa-tb-own" aria-label="Advertise here"><img src="/brand/logo-mark.png" alt="" /></Link>;
   else {
     // A listing banner shows its first photo, filling the whole banner.
-    const pic = <img src={cur.listing ? cur.listing.photos[0] : (cur.mobile || cur.desktop)} alt={cur.title || "Advertisement"} fetchpriority="high" />;
+    const main = cur.listing ? cur.listing.photos[0] : (cur.mobile || cur.desktop);
+    // A property photo is also kept in a lighter 800 px size: phones take that one unless the screen is very sharp.
+    const lite = typeof main === "string" && main.includes("/media/property/main/") ? main.replace("/media/property/main/", "/media/property/thumbnail/") : null;
+    const pic = <img src={main} alt={cur.title || "Advertisement"} fetchpriority="high" decoding="async"
+      {...(lite ? { srcSet: `${lite} 800w, ${main} 1920w`, sizes: "100vw", onError: (e) => { if (e.currentTarget.srcset) { e.currentTarget.removeAttribute("srcset"); e.currentTarget.src = main; } } } : {})} />;
     const click = () => api.bannerClick({ id: cur.id }).catch(() => {});
     body = cur.listing || String(cur.link || "").startsWith("/")
       ? <Link to={cur.link} className="pa-tb-fill" onClick={click} aria-label={cur.title || "Open"}>{pic}</Link>
