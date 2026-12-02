@@ -61,7 +61,13 @@ const Legal = lazy(() => import("./pages/Static").then((m) => ({ default: m.Lega
 const NotFound = lazy(() => import("./pages/Static").then((m) => ({ default: m.NotFound })));
 const PublicForm = lazy(() => import("./pages/PublicForm"));
 const SignAgreement = lazy(() => import("./pages/SignAgreement"));
-const Wait = () => <div style={{ minHeight: "60vh" }} aria-busy="true" />;
+// While a page's code arrives: a quiet skeleton of rows, so the screen never looks switched off.
+const Wait = () => (
+  <div className="container" style={{ minHeight: "60vh", paddingTop: 16 }} aria-busy="true">
+    <div className="sk" style={{ height: 48, marginBottom: 14 }} />
+    {Array.from({ length: 6 }, (_, i) => <div key={i} className="sk" style={{ height: 92, marginBottom: 10, borderRadius: 14 }} />)}
+  </div>
+);
 
 function ScrollTop() {
   const { pathname } = useLocation();

@@ -56,6 +56,21 @@ export function PropRow({ p, m: slim }) {
   );
 }
 
+/** The loading shape of the list view: the same rows, so nothing jumps when the real ones arrive. */
+export function RowSkeleton({ n = 8 }) {
+  return Array.from({ length: n }, (_, i) => (
+    <div key={i} className="pa-prow pa-prow-sk" aria-hidden="true">
+      <span className="pa-prow-img sk" />
+      <span className="pa-prow-t">
+        <span className="sk" style={{ display: "block", height: 16, width: "42%" }} />
+        <span className="sk" style={{ display: "block", height: 12, width: "92%", marginTop: 6 }} />
+        <span className="sk" style={{ display: "block", height: 12, width: "68%" }} />
+        <span className="sk" style={{ display: "block", height: 11, width: "36%", marginTop: 4 }} />
+      </span>
+    </div>
+  ));
+}
+
 /** The phone's chosen way to show results: a list of rows (the default) or the small grid. Remembered on the phone. */
 export function usePview() {
   const [v, setV] = useState(() => { try { return localStorage.getItem("sheetal.phoneview") === "grid" ? "grid" : "list"; } catch { return "list"; } });

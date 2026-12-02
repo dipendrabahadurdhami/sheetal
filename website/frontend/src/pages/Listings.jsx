@@ -16,7 +16,7 @@ import { PageHead, Pagination, Empty } from "../components/ui";
 import { Dropdown } from "../components/Dropdown";
 import { SearchFilters } from "../components/SearchFilters";
 import { SortSheet } from "../components/PhoneApp";
-import { MiniSkeleton, PropMini, PropRow, slimProp, usePview } from "../components/PhoneCards";
+import { MiniSkeleton, PropMini, PropRow, RowSkeleton, slimProp, usePview } from "../components/PhoneCards";
 import { platformListings, matches } from "../utils/platformDb";
 
 const PER = 24;
@@ -126,7 +126,7 @@ export default function Listings({ purpose }) {
             ? <Empty title="No properties match">Try a nearby locality or remove a filter.</Empty>
             : phone
               ? (pview === "list"
-                ? <div className="pa-rows">{loading ? <MiniSkeleton n={6} /> : (data?.items || []).map((p) => <PropRow key={p.id} p={p} />)}</div>
+                ? <div className="pa-rows">{loading ? <RowSkeleton n={8} /> : (data?.items || []).map((p) => <PropRow key={p.id} p={p} />)}</div>
                 : <div className="pa-grid3" data-n={loading ? 4 : Math.min(data?.items?.length || 0, 4)}>{loading ? <MiniSkeleton n={9} /> : (data?.items || []).map((p) => <PropMini key={p.id} p={slimProp(p)} />)}</div>)
               : <PropertyGrid loading={loading} items={data?.items || []} count={9} layout={layout} />}
           <Pagination page={page} last={data?.last} onChange={(n) => { const p = new URLSearchParams(params); p.set("page", n); setParams(p); window.scrollTo({ top: 0, behavior: "smooth" }); }} />

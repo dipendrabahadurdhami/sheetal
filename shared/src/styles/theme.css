@@ -4444,3 +4444,14 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   .pa-results .search-tabs-row .hx-tabs { padding: 0 !important; }
   .pa-results .pa-acts { margin: 0 -16px 10px !important; padding: 0 20px !important; background: var(--surface); height: 46px; }
 }
+
+/* phone results: three bands, each one shade lighter than the one above; made from the page's own colours so every theme works */
+@media (max-width: 600px) {
+  .pa-results .pa-list-search { background: color-mix(in srgb, var(--bg), var(--text-strong) 9%) !important; }
+  .pa-results .search-tabs-row { background: color-mix(in srgb, var(--bg), var(--text-strong) 5.5%) !important; }
+  .pa-results .pa-acts { background: color-mix(in srgb, var(--bg), var(--text-strong) 3%) !important; }
+  .pa-results .pa-list-search input, .pa-results .pa-list-search { color: var(--text-strong); }
+  .pa-prow-sk { pointer-events: none; }
+  .pa-prow-sk .pa-prow-img { background-color: var(--surface); }
+}
+.pa-prow-sk .pa-prow-img.sk { background: linear-gradient(90deg, var(--surface) 0%, var(--surface-2) 50%, var(--surface) 100%); background-size: 200% 100%; animation: sk 1.2s infinite linear; }
