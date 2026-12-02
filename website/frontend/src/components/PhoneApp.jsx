@@ -229,6 +229,12 @@ const GROUPS = [
   ["Learn", Newspaper, [[Newspaper, "Journal", "Guides and news", "/blog"], [TrendingUp, "Rates and trends", "Prices by area", "/rates-and-trends"], [Images, "Gallery", "Photos and videos", "/gallery"], [Tag, "Offers", "Deals for you", "/offers"], [HelpCircle, "Help", "Answers to common questions", "/help/booking"]]],
   ["Company", Briefcase, [[Info, "About", "Who we are", "/about"], [Briefcase, "Careers", "Join the team", "/careers"], [Phone, "Contact", "Call +977 980-1000434", "tel:+9779801000434", false, true], [BadgeCheck, "Apps and pricing", "Free to start, for every business", "/pricing"], [ExternalLink, "Start a business", "Opens in your browser", "/business", false, true]]],
 ];
+// One short word for each menu icon (the full name is kept as its label for screen readers).
+const SHORT = { "/sale": "Buy", "/rent": "Rent", "/stays": "Stays", "/project": "Projects", "/investment/explore": "Invest", "/map": "Map", "/partners?type=agency": "Partners", "/property-demand": "Requests", "/requirement": "Requirement",
+  "/services/home-loan": "Loan", "/services/legal-help": "Legal", "/services/management": "Manage", "/services/pay-rent": "Pay rent", "/services/valuation": "Value",
+  "/tools/emi": "EMI", "/tools/units": "Units", "/tools/land-price": "Land", "/tools/property-tax": "Tax", "/tools/roi": "Yield", "/tools/rent-vs-buy": "Rent/Buy", "/tools/afford": "Afford", "/tools/invest-return": "Return", "/tools/host-income": "Host", "/tools/pay-schedule": "Schedule",
+  "/blog": "Journal", "/rates-and-trends": "Rates", "/gallery": "Gallery", "/offers": "Offers", "/help/booking": "Help",
+  "/about": "About", "/careers": "Careers", "tel:+9779801000434": "Contact", "/pricing": "Pricing", "/business": "Business" };
 const THEME_ICON = { light: Sun, dark: Moon, red: Droplet };
 
 /** The side menu: person card, groups that open one at a time, theme, WhatsApp and Call, small legal links. */
@@ -262,16 +268,15 @@ export function PhoneMenu({ onClose }) {
           ? <Link to="/my-profile" className="pa-person" onClick={onClose}><User size={22} /><span><b>{name}</b>{user.email && user.email !== name && <small>{user.email}</small>}</span><ChevronRight size={16} /></Link>
           : <button className="pa-person" onClick={() => { onClose(); setAuth("login"); }}><User size={22} /><span><b>Log in or sign up</b><small>Save homes, get alerts</small></span><ChevronRight size={16} /></button>}
         <div className="pa-groups">
-          {GROUPS.map(([g, GI, rows, chips]) => (
+          {GROUPS.map(([g, , rows]) => (
             <section key={g} className="pa-msec">
               <h3 className="pa-mh">{g}</h3>
-              {g === "Explore"
-                ? <div className="pa-mtiles">{rows.map(([I, t, , to]) => <Link key={to} to={to} className="pa-mtile" onClick={onClose}><span><I size={22} strokeWidth={1.75} /></span>{t}</Link>)}</div>
-                : chips
-                ? <div className="pa-mchips">{rows.map(([, t, , to]) => <Link key={to} to={to} className="pa-chip" onClick={onClose}>{t}</Link>)}</div>
-                : <div className="pa-mlist">{rows.map(([I, t, d, to, , ext]) => { const inner = <><span className="pa-ico"><I size={18} /></span><span className="pa-t">{t}{d && <small>{d}</small>}</span><ChevronRight size={16} /></>; return ext
-                  ? <a key={to} href={to} className="pa-mrow" onClick={onClose}>{inner}</a>
-                  : <Link key={to} to={to} className="pa-mrow" onClick={onClose}>{inner}</Link>; })}</div>}
+              <div className={`pa-mtiles ${g === "Explore" ? "c3" : "c5"}`}>{rows.map(([I, t, , to, , ext]) => {
+                const inner = <><span><I size={g === "Explore" ? 22 : 20} strokeWidth={1.75} /></span><em>{SHORT[to] || t}</em></>;
+                return ext || to.startsWith("tel:")
+                  ? <a key={to} href={to} className="pa-mtile" aria-label={t} onClick={onClose}>{inner}</a>
+                  : <Link key={to} to={to} className="pa-mtile" aria-label={t} onClick={onClose}>{inner}</Link>;
+              })}</div>
             </section>
           ))}
         </div>

@@ -3993,3 +3993,15 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   .pa-menu .pa-legal { font-size: 11px; }
 }
 @media (max-width: 600px) { .pa-mlist .pa-mrow::before { content: none; } .pa-mlist .pa-mrow { position: relative; } }
+
+/* Phone menu: icon tiles with one short word, same size everywhere (3 across for Explore, 5 across for the rest) */
+@media (max-width: 600px) {
+  .pa-mtiles { display: grid; gap: 6px; }
+  .pa-mtiles.c3 { grid-template-columns: repeat(3, 1fr); }
+  .pa-mtiles.c5 { grid-template-columns: repeat(5, 1fr); }
+  .pa-mtiles .pa-mtile { height: 60px; gap: 5px; padding: 0 2px; border-radius: 12px; background: var(--surface); color: var(--text-strong); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .pa-mtiles.c3 .pa-mtile { height: 64px; }
+  .pa-mtiles .pa-mtile > span { display: flex; color: var(--c-crimson); }
+  .pa-mtiles .pa-mtile em { font-style: normal; font-size: 10.5px; font-weight: 500; line-height: 1.1; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pa-mtiles.c3 .pa-mtile em { font-size: 12px; }
+}
