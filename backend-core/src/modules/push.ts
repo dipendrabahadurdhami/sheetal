@@ -10,7 +10,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { Vault } from "@sheetal/platform/auth/vault";
-import { IntegrationService, PLATFORM } from "@sheetal/platform/integrations/service";
+import { IntegrationService } from "@sheetal/platform/integrations/service";
 import { platformPushKeys } from "@sheetal/platform/push/keys";
 import { PushService, setPushHook } from "@sheetal/platform/push/service";
 import { dbOf } from "@sheetal/platform/db/client";
@@ -34,9 +34,12 @@ export function platformPushService(app: FastifyInstance): PushService {
 }
 
 export async function pushRoutes(app: FastifyInstance, opts: PushOptions = {}) {
-  const service = opts.push ?? platformPushService(app);
+  // Built on first use (an API with no database, as in some tests, never needs it).
+  let built: PushService | null = null;
+  const get = () => (built ??= opts.push ?? platformPushService(app));
+  const service = { config: () => get().config(), enabled: (u: string) => get().enabled(u), devices: (u: string) => get().devices(u), register: (u: string, d: Parameters<PushService["register"]>[1]) => get().register(u, d), remove: (u: string, t: string) => get().remove(u, t), setEnabled: (u: string, e: boolean) => get().setEnabled(u, e) };
   // In real running the notification code sends through this service; tests stay quiet unless they hand one in.
-  if (opts.push || app.config.NODE_ENV !== "test") setPushHook((ids, note) => service.send(ids, note));
+  if (opts.push || app.config.NODE_ENV !== "test") setPushHook((ids, note) => get().send(ids, note));
 
   app.get("/push", async (request) => {
     const user = requireUser(request);

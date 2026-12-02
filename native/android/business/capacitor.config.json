@@ -3,7 +3,7 @@
   "appName": "Sheetal Business",
   "webDir": "www",
   "server": {
-    "url": "https://sheetalproperty.com/business/?source=app",
+    "url": "https://sheetalproperty.com/business/m?source=app",
     "androidScheme": "https",
     "errorPath": "offline.html",
     "allowNavigation": [
@@ -16,6 +16,9 @@
       "*.fonepay.com",
       "fonepay.com"
     ]
+  },
+  "plugins": {
+    "PushNotifications": { "presentationOptions": ["badge", "sound", "alert"] }
   },
   "appendUserAgent": "SheetalApp/android",
   "android": {

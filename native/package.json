@@ -13,6 +13,7 @@
     "@capacitor/android": "6.2.0",
     "@capacitor/cli": "6.2.0",
     "@capacitor/core": "6.2.0",
+    "@capacitor/push-notifications": "6.0.3",
     "electron": "33.2.1",
     "electron-builder": "25.1.8"
   }

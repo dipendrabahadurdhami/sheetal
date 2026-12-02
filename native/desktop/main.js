@@ -3,11 +3,14 @@
 // sheetalproperty.com, so the app always shows the newest version without updating. The browser's user agent carries "SheetalApp/windows",
 // so the screens switch to app mode (shared/src/core/appMode.js). Links to other sites open in the normal browser; Sheetal's own pages and
 // the payment gateways (eSewa, Khalti, Fonepay) stay inside, so a payment comes back to the app. Without internet a local page says so.
+// Notifications (Sheetal Business): there is no browser push service in Electron, so the program checks the bell every minute and shows new notes as Windows
+// notifications (alerts.js). The person's on/off switch is respected.
 // Rules: no Node in the page (contextIsolation, no nodeIntegration, sandbox); one copy at a time; the window's size and place are remembered.
 
-const { app, BrowserWindow, Menu, shell, nativeTheme } = require("electron");
+const { app, BrowserWindow, Menu, Notification, shell, nativeTheme } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs");
+const alerts = require("./alerts.js");
 
 const KIND = (() => { try { return require("../package.json").sheetalApp || "customer"; } catch { return "customer"; } })();
 const SITE = "https://sheetalproperty.com";
@@ -25,6 +28,33 @@ const stateFile = () => path.join(app.getPath("userData"), "window.json");
 const readState = () => { try { return JSON.parse(fs.readFileSync(stateFile(), "utf8")); } catch { return { width: 1280, height: 820 }; } };
 
 let win = null;
+// ───── Notifications: check the bell every minute while signed in (business app only) ─────
+const shown = new Set();
+let primed = false;
+async function pollAlerts() {
+  if (KIND !== "business" || !win || win.isDestroyed() || !Notification.isSupported()) return;
+  try {
+    const page = await win.webContents.executeJavaScript(`(() => { try { const ui = JSON.parse(localStorage.getItem("sheetal_business_ui") || "{}"); return { token: localStorage.getItem("sheetal_token"), tenant: (ui.session && ui.session.tenantId) || null }; } catch (e) { return {}; } })()`);
+    if (!page || !page.token) { primed = false; return; }
+    const headers = { Authorization: `Bearer ${page.token}`, Accept: "application/json", ...(page.tenant ? { "x-tenant-id": page.tenant } : {}) };
+    const get = async (p) => { const r = await fetch(alerts.apiBase() + p, { headers }); return r.ok ? r.json() : null; };
+    const push = await get("/push");
+    const res = await get("/notifications");
+    if (!res) return;
+    win.setTitle(alerts.titleWith(NAME, res.meta?.unread || 0));
+    const list = res.data || [];
+    if (!primed) { primed = true; list.forEach((n) => shown.add(n.id)); return; }   // the first check only remembers what was already there
+    if (push?.data?.enabled === false) { list.forEach((n) => shown.add(n.id)); return; }
+    for (const n of alerts.newNotes(list, shown)) {
+      (n.all || [n.id]).forEach((id) => shown.add(id));
+      const note = new Notification({ title: n.title, body: n.body, icon: path.join(__dirname, "build", "business.png") });
+      note.on("click", () => { if (!win) return; if (win.isMinimized()) win.restore(); win.show(); win.focus(); win.loadURL(alerts.linkFor(n.link)); });
+      note.show();
+    }
+  } catch { /* offline or signed out: try again next minute */ }
+}
+let pollTimer = null;
+
 function createWindow() {
   const s = readState();
   win = new BrowserWindow({
@@ -57,7 +87,9 @@ function createWindow() {
     try { fs.writeFileSync(stateFile(), JSON.stringify({ ...b, maximized: win.isMaximized() })); } catch { /* not important */ }
   };
   win.on("close", save);
-  win.on("closed", () => { win = null; });
+  win.on("closed", () => { win = null; clearInterval(pollTimer); });
+  pollTimer = setInterval(pollAlerts, 60000);
+  win.webContents.once("did-finish-load", () => setTimeout(pollAlerts, 5000));
   win.loadURL(START);
 }
 
