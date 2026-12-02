@@ -120,8 +120,8 @@ export function Reviews({ type, id }) {
       <div className="row" style={{ gap: 10, flexWrap: "nowrap", justifyContent: "space-between", alignItems: "center" }}>
         {items.length > 0
           ? <><Stars value={avg} size={16} /><b className="tnum" style={{ color: "var(--text-strong)", fontWeight: 600 }}>{avg.toFixed(1)}</b><span className="small muted">· {items.length} review{items.length === 1 ? "" : "s"}</span></>
-          : <span className="small muted" style={{ flex: "1 1 auto", minWidth: 0 }}>{loading ? "" : "No reviews yet. Be the first."}</span>}
-        {!writing && <button type="button" className="btn btn-outline" style={{ marginLeft: "auto", flex: "none", height: 36, minHeight: 36, padding: "0 14px", fontSize: 13, whiteSpace: "nowrap" }} onClick={() => setWriting(true)}>Write a review</button>}
+          : <span className="muted" style={{ flex: "1 1 auto", minWidth: 0, fontSize: 13, whiteSpace: "nowrap" }}>{loading ? "" : "No reviews yet"}</span>}
+        {!writing && <button type="button" className="btn btn-outline" style={{ marginLeft: "auto", flex: "none", height: 32, minHeight: 32, padding: "0 12px", fontSize: 12.5, whiteSpace: "nowrap" }} onClick={() => setWriting(true)}>Write a review</button>}
       </div>
       {loading ? <div className="sk" style={{ height: 60 }} /> : items.slice(0, 6).map((r) => (
         <div className="review" key={r.id}>

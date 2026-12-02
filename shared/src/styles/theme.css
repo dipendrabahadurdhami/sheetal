@@ -4281,3 +4281,4 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   .detail-layout .amenities.amen-tiles svg { width: 20px; height: 20px; }
   .detail-layout .amenities.amen-tiles span { max-width: 100%; overflow-wrap: anywhere; }
 }
+@media (max-width: 600px) { .detail-layout #reviews { padding: 12px 14px !important; } .detail-layout #reviews h3 { margin-bottom: 8px; } }
