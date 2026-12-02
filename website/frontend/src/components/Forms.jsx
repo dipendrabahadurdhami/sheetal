@@ -136,10 +136,12 @@ export function Reviews({ type, id }) {
         </div>
       ))}
       {writing && (
-        <form className="stack" style={{ gap: 8, marginTop: 4 }} onSubmit={submit}>
-          <div className="row" style={{ gap: 10 }}><span className="small">Your rating</span><Stars value={rating} size={20} onPick={setRating} /></div>
-          <textarea className="textarea" placeholder="Share your experience" required value={comment} onChange={(e) => setComment(e.target.value)} style={{ minHeight: 64 }} />
-          <div className="row" style={{ gap: 8 }}><button className="btn btn-primary btn-sm">Post review</button><button type="button" className="btn btn-ghost btn-sm" onClick={() => setWriting(false)}>Cancel</button></div>
+        <form className="rv-form" onSubmit={submit}>
+          <div className="rv-rate"><span>Your rating</span><Stars value={rating} size={18} onPick={setRating} /><button type="button" className="rv-cancel" onClick={() => setWriting(false)}>Cancel</button></div>
+          <div className="rv-box">
+            <input className="rv-input" placeholder="Share your experience…" required value={comment} onChange={(e) => setComment(e.target.value)} />
+            <button className="rv-send" aria-label="Post review" disabled={!comment.trim()}>Post</button>
+          </div>
         </form>
       )}
     </div>

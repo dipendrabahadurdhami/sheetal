@@ -4301,3 +4301,13 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   .pd-top .pd-chips .tag { white-space: nowrap; }
   .pd-info .pd-title { margin-top: 12px; }
 }
+
+/* review form: one rounded comment box like a chat/comment field */
+.rv-form { display: grid; gap: 8px; margin-top: 4px; }
+.rv-rate { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.rv-cancel { margin-left: auto; background: none; border: 0; font-size: 13px; color: var(--muted); padding: 4px 2px; cursor: pointer; }
+.rv-box { display: flex; align-items: center; gap: 6px; background: var(--surface-2, #f3f3f3); border: 1px solid var(--border, #ddd); border-radius: 999px; padding: 4px 4px 4px 16px; }
+.rv-box:focus-within { border-color: var(--c-crimson, #a51c1c); background: var(--surface, #fff); }
+.rv-input { flex: 1 1 auto; min-width: 0; height: 36px; border: 0; background: transparent; outline: 0; font: inherit; font-size: 14px; color: var(--text-strong); }
+.rv-send { flex: none; height: 34px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--c-crimson, #a51c1c); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
+.rv-send:disabled { opacity: .4; cursor: default; }
