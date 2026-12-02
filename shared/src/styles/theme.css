@@ -4464,3 +4464,10 @@ html:has(.job-apply) .wa-btn { display: none !important; }
 
 /* filters screen on a phone: the panel inside must not be its own scroller, or it traps the finger and the screen cannot move */
 .pa-sheet .sfilters, .pa-sheet .sf, .pa-sheet .filters, .pa-sheet .filter-panel { overflow: visible !important; overscroll-behavior: auto !important; max-height: none !important; height: auto !important; position: static !important; }
+
+/* floating Call and WhatsApp buttons: round, and the Call button is on computers too (stacked above WhatsApp) */
+.wa-btn { border-radius: 50% !important; }
+@media (min-width: 761px) {
+  .wa-btn.wa-call { display: flex; bottom: calc(18px + 54px + 12px); background: var(--c-crimson); color: #fff; }
+  .wa-btn.wa-call:hover { background: var(--c-crimson); filter: brightness(1.08); color: #fff; }
+}
