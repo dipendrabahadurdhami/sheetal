@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const SITE = (process.env.VITE_SITE_URL || "https://sheetalproperty.com").replace(/\/$/, "");
 const API = (process.env.SITEMAP_API || "").replace(/\/$/, "");
-const out = fileURLToPath(new URL("../website/frontend/public/sitemap.xml", import.meta.url));
+const out = process.env.SITEMAP_OUT || fileURLToPath(new URL("../website/frontend/public/sitemap.xml", import.meta.url));
 
 // [path, priority, change frequency]
 const PAGES = [

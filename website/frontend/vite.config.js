@@ -18,4 +18,6 @@ export default defineConfig({
   resolve,
   server: { port: 5173, strictPort: true, open: true, fs: { allow: [root] }, proxy: { "^/admin(/|$)": app(5174), "^/business(/|$)": app(5175) } },
   preview: { port: 4173 },
+  // React and the router rarely change, so they sit in their own file the browser keeps across new versions of the site.
+  build: { rollupOptions: { output: { manualChunks: (id) => (/node_modules[\/](react|react-dom|react-router|react-router-dom|scheduler)[\/]/.test(id) ? "vendor" : undefined) } } },
 });

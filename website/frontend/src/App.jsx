@@ -3,46 +3,65 @@
 // A business's online form (/f/:slug) and the agreement signing page (/sign/:token) open on their own, without the
 // site header and footer. The main site sits inside SiteGate (Google tags and the maintenance page).
 
-import PlatformApp from "./market/PlatformApp";
 import { config as platformConfig } from "@sheetal/shared/core/config";
 platformConfig.embedPublic = true;
 // /admin and /business are separate apps: links there do a full page load
 platformConfig.owns = (p) => !/^\/(admin|business)(\/|$)/.test(p);
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Routes, Route, Navigate, useLocation, useParams } from "react-router-dom";
 import { Header, Footer, TabBar, SourceBadge, WhatsAppButton } from "./components/Layout";
 import { AuthModal } from "./components/AuthModal";
 import { Onboarding } from "./components/Onboarding";
 import { SiteGate } from "./components/SiteGate";
-import Home from "./pages/Home";
 import { HomeEntry } from "./pages/PhoneHome";
-import Listings from "./pages/Listings";
-import PropertyDetail from "./pages/PropertyDetail";
-import ListingDetail from "./pages/ListingDetail";
-import Partners from "./pages/Partners";
-import AgencyProfile from "./pages/AgencyProfile";
-import { AppDetailPage, AppsPage } from "./pages/Apps";
-import Profile from "./pages/Profile";
-import Login from "./pages/Login";
-import PostProperty from "./pages/PostProperty";
-import { Blog, BlogPost } from "./pages/Blog";
-import { Careers, JobDetail } from "./pages/Careers";
-import { Technology } from "./pages/Technology";
-import { SoftwareList, SoftwarePage } from "./pages/SoftwarePage";
-import { GetApp } from "./pages/GetApp";
-import Services from "./pages/Services";
-import { HomeLoan, LegalHelp, LegalService, PropertyManagement, ManagementService, PayRent, Valuation } from "./pages/ServicePages";
-import RatesTrends from "./pages/RatesTrends";
-import { Project, Gallery } from "./pages/InvestHub";
-import MapSearch from "./pages/MapSearch";
-import Catalog from "./pages/Catalog";
-import { VerifyEmail, ResetPassword, GoogleReturn } from "./pages/Account";
-import Tools from "./pages/Tools";
-import About from "./pages/About";
-import { Requirement, Demands, DemandDetail } from "./pages/Requirement";
-import { Legal, NotFound } from "./pages/Static";
-import PublicForm from "./pages/PublicForm";
-import SignAgreement from "./pages/SignAgreement";
+
+// Every page is its own file, loaded when it is opened: the first visit downloads only what it shows.
+const PlatformApp = lazy(() => import("./market/PlatformApp"));
+const Home = lazy(() => import("./pages/Home"));
+const Listings = lazy(() => import("./pages/Listings"));
+const PropertyDetail = lazy(() => import("./pages/PropertyDetail"));
+const ListingDetail = lazy(() => import("./pages/ListingDetail"));
+const Partners = lazy(() => import("./pages/Partners"));
+const AgencyProfile = lazy(() => import("./pages/AgencyProfile"));
+const AppDetailPage = lazy(() => import("./pages/Apps").then((m) => ({ default: m.AppDetailPage })));
+const AppsPage = lazy(() => import("./pages/Apps").then((m) => ({ default: m.AppsPage })));
+const Profile = lazy(() => import("./pages/Profile"));
+const Login = lazy(() => import("./pages/Login"));
+const PostProperty = lazy(() => import("./pages/PostProperty"));
+const Blog = lazy(() => import("./pages/Blog").then((m) => ({ default: m.Blog })));
+const BlogPost = lazy(() => import("./pages/Blog").then((m) => ({ default: m.BlogPost })));
+const Careers = lazy(() => import("./pages/Careers").then((m) => ({ default: m.Careers })));
+const JobDetail = lazy(() => import("./pages/Careers").then((m) => ({ default: m.JobDetail })));
+const Technology = lazy(() => import("./pages/Technology").then((m) => ({ default: m.Technology })));
+const SoftwareList = lazy(() => import("./pages/SoftwarePage").then((m) => ({ default: m.SoftwareList })));
+const SoftwarePage = lazy(() => import("./pages/SoftwarePage").then((m) => ({ default: m.SoftwarePage })));
+const GetApp = lazy(() => import("./pages/GetApp").then((m) => ({ default: m.GetApp })));
+const Services = lazy(() => import("./pages/Services"));
+const HomeLoan = lazy(() => import("./pages/ServicePages").then((m) => ({ default: m.HomeLoan })));
+const LegalHelp = lazy(() => import("./pages/ServicePages").then((m) => ({ default: m.LegalHelp })));
+const LegalService = lazy(() => import("./pages/ServicePages").then((m) => ({ default: m.LegalService })));
+const PropertyManagement = lazy(() => import("./pages/ServicePages").then((m) => ({ default: m.PropertyManagement })));
+const ManagementService = lazy(() => import("./pages/ServicePages").then((m) => ({ default: m.ManagementService })));
+const PayRent = lazy(() => import("./pages/ServicePages").then((m) => ({ default: m.PayRent })));
+const Valuation = lazy(() => import("./pages/ServicePages").then((m) => ({ default: m.Valuation })));
+const RatesTrends = lazy(() => import("./pages/RatesTrends"));
+const Project = lazy(() => import("./pages/InvestHub").then((m) => ({ default: m.Project })));
+const Gallery = lazy(() => import("./pages/InvestHub").then((m) => ({ default: m.Gallery })));
+const MapSearch = lazy(() => import("./pages/MapSearch"));
+const Catalog = lazy(() => import("./pages/Catalog"));
+const VerifyEmail = lazy(() => import("./pages/Account").then((m) => ({ default: m.VerifyEmail })));
+const ResetPassword = lazy(() => import("./pages/Account").then((m) => ({ default: m.ResetPassword })));
+const GoogleReturn = lazy(() => import("./pages/Account").then((m) => ({ default: m.GoogleReturn })));
+const Tools = lazy(() => import("./pages/Tools"));
+const About = lazy(() => import("./pages/About"));
+const Requirement = lazy(() => import("./pages/Requirement").then((m) => ({ default: m.Requirement })));
+const Demands = lazy(() => import("./pages/Requirement").then((m) => ({ default: m.Demands })));
+const DemandDetail = lazy(() => import("./pages/Requirement").then((m) => ({ default: m.DemandDetail })));
+const Legal = lazy(() => import("./pages/Static").then((m) => ({ default: m.Legal })));
+const NotFound = lazy(() => import("./pages/Static").then((m) => ({ default: m.NotFound })));
+const PublicForm = lazy(() => import("./pages/PublicForm"));
+const SignAgreement = lazy(() => import("./pages/SignAgreement"));
+const Wait = () => <div style={{ minHeight: "60vh" }} aria-busy="true" />;
 
 function ScrollTop() {
   const { pathname } = useLocation();
@@ -99,15 +118,16 @@ function OldAgencyLink() { const { id } = useParams(); return <Navigate to={`/ag
 export default function App() {
   const { pathname } = useLocation();
   const bare = pathname === "/map";
-  if (/^\/(admin|business)(\/|$)/.test(pathname)) return <PlatformApp />;
-  if (/^\/f\/[^/]+\/?$/.test(pathname)) return <Routes><Route path="/f/:slug" element={<PublicForm />} /></Routes>;
-  if (/^\/sign\/[^/]+\/?$/.test(pathname)) return <Routes><Route path="/sign/:token" element={<SignAgreement />} /></Routes>;
+  if (/^\/(admin|business)(\/|$)/.test(pathname)) return <Suspense fallback={<Wait />}><PlatformApp /></Suspense>;
+  if (/^\/f\/[^/]+\/?$/.test(pathname)) return <Suspense fallback={<Wait />}><Routes><Route path="/f/:slug" element={<PublicForm />} /></Routes></Suspense>;
+  if (/^\/sign\/[^/]+\/?$/.test(pathname)) return <Suspense fallback={<Wait />}><Routes><Route path="/sign/:token" element={<SignAgreement />} /></Routes></Suspense>;
   return (
     <SiteGate>
       <ScrollTop />
       <ScrollDir />
       <Header />
       <main>
+        <Suspense fallback={<Wait />}>
         <Routes>
           <Route path="/" element={<HomeEntry Desktop={Home} />} />
           <Route path="/sale" element={<Listings purpose="sale" />} />
@@ -193,6 +213,7 @@ export default function App() {
           <Route path="/legal/:page" element={<PlatformApp />} />
           <Route path="*" element={<NotFound />} />
       </Routes>
+        </Suspense>
       </main>
       {!bare && <Footer />}
       <TabBar />

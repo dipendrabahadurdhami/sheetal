@@ -2,12 +2,15 @@
 // How it works: the footer has 4 groups of 4 links so every column is the same height; the theme button moves to the
 // next theme on each click.
 
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { Newspaper, Calculator, TrendingUp, ClipboardList, Images, Info, Building2, HandCoins, Landmark, Scale, KeyRound, Wallet, FilePlus2, Briefcase, BadgeCheck, Sun, Moon, Droplet, Heart, Plus, User, Home, Search, LogOut, LayoutGrid, Bell, Menu, X, ChevronDown, Facebook, Instagram, Phone, Mail, MapPin, MessageCircle, MessagesSquare, Layers, Smartphone } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { Logo, Avatar } from "./ui";
-import { HeaderSearch } from "./HeaderSearch";
+// The search box pulls in the stays, services and map code, so it loads after the page is up (a same-looking empty box holds its place).
+const HeaderSearchLazy = lazy(() => import("./HeaderSearch").then((m) => ({ default: m.HeaderSearch })));
+const HeaderSearchHold = () => <form className="hsearch" role="search" onSubmit={(e) => e.preventDefault()}><Search size={16} className="hsearch-ico" aria-hidden="true" /><input placeholder="Search homes, hotels, services…" aria-label="Search" readOnly /></form>;
+const HeaderSearch = () => <Suspense fallback={<HeaderSearchHold />}><HeaderSearchLazy /></Suspense>;
 import { PhoneMenu, PhoneLogo } from "./PhoneApp";
 import { useMedia } from "../hooks/useAsync";
 import { agentName } from "../utils/format";
