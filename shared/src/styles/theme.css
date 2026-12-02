@@ -4033,3 +4033,12 @@ html:has(.job-apply) .wa-btn { display: none !important; }
 [data-theme~="dark"] .pa-menu .pa-person > svg:first-child, [data-theme~="red"] .pa-menu .pa-person > svg:first-child { color: var(--text-strong); }
 [data-theme~="dark"] .pa-mtiles .pa-mtile:active, [data-theme~="red"] .pa-mtiles .pa-mtile:active { background: color-mix(in srgb, var(--text-strong) 12%, transparent); }
 @media (max-width: 600px) { .pa-msec { margin-top: 14px; } .pa-msec:first-child { margin-top: 6px; } }
+
+/* Phone menu: Explore is 4 across, every other group 5 across; a clear gap between groups */
+@media (max-width: 600px) {
+  .pa-mtiles.c5 { grid-template-columns: repeat(5, 1fr); }
+  .pa-mtiles.c5 .pa-mtile { height: 56px; }
+  .pa-mtiles.c5 .pa-mtile em { font-size: 10.5px; }
+  .pa-msec { margin-top: 24px; }
+  .pa-msec:first-child { margin-top: 8px; }
+}

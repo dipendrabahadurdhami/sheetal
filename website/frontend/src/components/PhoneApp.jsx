@@ -235,13 +235,14 @@ const SHORT = { "/sale": "Buy", "/rent": "Rent", "/stays": "Stays", "/project": 
   "/tools/emi": "EMI", "/tools/units": "Units", "/tools/land-price": "Land", "/tools/property-tax": "Tax", "/tools/roi": "Yield", "/tools/rent-vs-buy": "Rent/Buy", "/tools/afford": "Afford", "/tools/invest-return": "Return", "/tools/host-income": "Host", "/tools/pay-schedule": "Schedule",
   "/blog": "Journal", "/rates-and-trends": "Rates", "/gallery": "Gallery", "/offers": "Offers", "/help/booking": "Help",
   "/about": "About", "/careers": "Careers", "tel:+9779801000434": "Contact", "/pricing": "Pricing", "/business": "Business" };
-// Every menu link by its address, then the menu laid out in full rows of four (12 + 8 + 12 + 8).
+// Every menu link by its address, then the menu laid out in full rows of four (Explore 12 in fours, the rest in fives).
 const ALL_ROWS = Object.fromEntries([...GROUPS.flatMap(([, , rows]) => rows).map((r) => [r[3], r]), ["https://wa.me/9779801136817", [MessageCircle, "WhatsApp", "", "https://wa.me/9779801136817", false, true]], ["/privacy-policy", [ShieldCheck, "Privacy", "", "/privacy-policy"]], ["/terms-and-conditions", [FileText, "Terms", "", "/terms-and-conditions"]]]);
 const MENU_GROUPS = [
   ["/sale", "/rent", "/stays", "/project", "/investment/explore", "/map", "/partners?type=agency", "/property-demand", "/requirement", "/post-property", "/my-profile?tab=saved", "/my-profile"],
-  ["/services/home-loan", "/services/legal-help", "/services/management", "/services/pay-rent", "/services/valuation", "/rates-and-trends", "/blog", "/gallery"],
-  ["/tools/emi", "/tools/units", "/tools/land-price", "/tools/property-tax", "/tools/roi", "/tools/rent-vs-buy", "/tools/afford", "/tools/invest-return", "/tools/host-income", "/tools/pay-schedule", "/offers", "/help/booking"],
-  ["/about", "/careers", "tel:+9779801000434", "/pricing", "/business", "https://wa.me/9779801136817", "/privacy-policy", "/terms-and-conditions"],
+  ["/services/home-loan", "/services/legal-help", "/services/management", "/services/pay-rent", "/services/valuation"],
+  ["/tools/emi", "/tools/units", "/tools/land-price", "/tools/property-tax", "/tools/roi", "/tools/rent-vs-buy", "/tools/afford", "/tools/invest-return", "/tools/host-income", "/tools/pay-schedule"],
+  ["/blog", "/rates-and-trends", "/gallery", "/offers", "/help/booking"],
+  ["/about", "/careers", "tel:+9779801000434", "/pricing", "/business"],
 ];
 const THEME_ICON = { light: Sun, dark: Moon, red: Droplet };
 
@@ -278,7 +279,7 @@ export function PhoneMenu({ onClose }) {
         <div className="pa-groups">
           {MENU_GROUPS.map((keys, gi) => (
             <section key={gi} className="pa-msec">
-              <div className="pa-mtiles c4">{keys.map((to) => {
+              <div className={`pa-mtiles ${gi === 0 ? "c4" : "c5"}`}>{keys.map((to) => {
                 const [I, t, , , , ext] = ALL_ROWS[to];
                 const inner = <><span><I size={22} strokeWidth={1.75} /></span><em>{SHORT[to] || t}</em></>;
                 return ext || to.startsWith("tel:") || to.startsWith("http")
