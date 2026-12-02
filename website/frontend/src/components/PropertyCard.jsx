@@ -97,7 +97,7 @@ export const CardSkeleton = () => (
 );
 
 export const PropertyGrid = ({ items, loading, count = 8, layout = "grid" }) => (
-  <div className={layout === "list" ? "stack" : "grid-cards"} style={layout === "list" ? { gap: 24 } : undefined}>
+  <div className={layout === "list" ? "stack" : "grid-cards"} data-n={!loading && layout !== "list" && items.length < 4 ? items.length : undefined} style={layout === "list" ? { gap: 24 } : undefined}>
     {loading ? Array.from({ length: count }, (_, i) => <CardSkeleton key={i} />) : items.map((p) => <PropertyCard key={p.id} p={p} layout={layout} />)}
   </div>
 );
