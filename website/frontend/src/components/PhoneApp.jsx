@@ -202,9 +202,9 @@ export function PhoneHomeTop() {
   const [open, setOpen] = useState(false);
   return (
     <section className="pa-home">
-      <button className="pa-pill" onClick={() => setOpen(true)}><Search size={20} /><span>Search homes, stays, land, projects</span><SlidersHorizontal size={18} /></button>
-      <div className="pa-types">{TYPES.map(([l, to], k) => <Link key={l} to={to} className={`pa-chip ${k === 0 ? "on" : ""}`}>{l}</Link>)}</div>
       <Banner />
+      <button className="pa-pill pa-pill-under" onClick={() => setOpen(true)}><Search size={20} /><span>Search homes, stays, land, projects</span><SlidersHorizontal size={18} /></button>
+      <div className="pa-types">{TYPES.map(([l, to], k) => <Link key={l} to={to} className={`pa-chip ${k === 0 ? "on" : ""}`}>{l}</Link>)}</div>
       <div className="pa-quick">{QUICK.map(([I, l, to, hot]) => (hot
         ? <button key={l} type="button" className="pa-q" onClick={() => window.dispatchEvent(new Event("pa-open-menu"))}><span><I size={26} strokeWidth={1.75} /></span>{l}</button>
         : <Link key={l} to={to} className="pa-q"><span><I size={26} strokeWidth={1.75} /></span>{l}</Link>))}</div>

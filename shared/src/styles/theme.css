@@ -3818,3 +3818,12 @@ html:has(.job-apply) .wa-btn { display: none !important; }
 
 /* map page list head: "12 properties" and "Show list" never run together */
 .map-list .pa-count-btn { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; }
+
+/* Phone home: banner at the very top (no logo bar), search and filters under it */
+@media (max-width: 600px) {
+  .pa-float-menu { position: fixed; top: calc(env(safe-area-inset-top) + 8px); right: 10px; z-index: 40; width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.92); box-shadow: 0 2px 8px rgba(0,0,0,.2); color: #222; }
+  .pa-home { padding-top: 0; }
+  .pa-home > .pa-banner, .pa-home > .pa-slides { margin: 0; border-radius: 0 0 var(--r-xl) var(--r-xl); height: calc(200px + env(safe-area-inset-top)); }
+  .pa-home > .pa-slides { min-height: calc(200px + env(safe-area-inset-top)); }
+  .pa-pill-under { margin-top: 10px; }
+}
