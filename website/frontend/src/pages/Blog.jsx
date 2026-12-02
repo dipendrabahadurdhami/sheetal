@@ -41,13 +41,13 @@ export function Blog() {
         News and guides on property in Nepal.
       </PageHead></div>
       <div className="container" style={{ paddingTop: 24 }}>
-        <div className="row-wrap" style={{ gap: 8, marginBottom: 36 }}>
+        <div className="row-wrap blog-cats" style={{ gap: 8, marginBottom: 36 }}>
           <Link to="/blog" className={`chip ${!slug ? "active" : ""}`}>All</Link>
           {(cats.data?.items || []).map((c) => <Link key={c.id || c.slug} to={`/blog/category/${c.slug}`} className={`chip ${slug === c.slug ? "active" : ""}`}>{c.name}</Link>)}
         </div>
         {loading && !own.length ? <div className="grid-3">{Array.from({ length: 6 }, (_, i) => <div key={i} className="sk" style={{ height: 300, borderRadius: "var(--r-md)" }} />)}</div>
           : !items.length ? <Empty title="No articles yet" />
-          : <div className="grid-3" style={{ rowGap: 48 }}>{items.map((b, i) => <PostCard key={b.id} b={b} />)}</div>}
+          : <div className="grid-3 blog-list" style={{ rowGap: 48 }}>{items.map((b, i) => <PostCard key={b.id} b={b} />)}</div>}
         <Pagination page={page} last={data?.last} onChange={(n) => setParams({ page: n })} />
       </div>
     </>

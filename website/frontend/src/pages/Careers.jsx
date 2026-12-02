@@ -60,14 +60,14 @@ export function Careers() {
 
       <div className="container" style={{ paddingTop: 24 }}>
         {others && (
-          <div className="row" style={{ gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
+          <div className="row car-who" style={{ gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
             {[["all", "All jobs"], ["sheetal", "At Sheetal Property"], ["others", "At other companies"]].map(([id, label]) => (
               <button key={id} type="button" className={`btn btn-sm ${who === id ? "btn-primary" : "btn-outline"}`} onClick={() => { setWho(id); setDept("All"); }}>{label}</button>
             ))}
           </div>
         )}
         {depts.length > 2 && (
-          <div className="row" style={{ gap: 28, flexWrap: "wrap", borderBottom: "1px solid var(--line)", marginBottom: 24 }}>
+          <div className="row car-depts" style={{ gap: 28, flexWrap: "wrap", borderBottom: "1px solid var(--line)", marginBottom: 24 }}>
             {depts.map((d) => (
               <button key={d} type="button" style={tabStyle(d === dept)} onClick={() => setDept(d)}>{d === "All" ? "All roles" : d}</button>
             ))}

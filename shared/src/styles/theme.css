@@ -4471,3 +4471,47 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   .wa-btn.wa-call { display: flex; bottom: calc(18px + 54px + 12px); background: var(--c-crimson); color: #fff; }
   .wa-btn.wa-call:hover { background: var(--c-crimson); filter: brightness(1.08); color: #fff; }
 }
+
+
+/* ---- phone pages that feel like an app: short heads, one-line chip rows, flat rows, left-aligned text ---- */
+.ct-page { max-width: 560px; padding-top: 20px; padding-bottom: 28px; }
+.ct-title { font-size: 24px; margin: 0; }
+.ct-sub { color: var(--muted); font-size: 14px; margin: 6px 0 16px; }
+.ct-list { display: grid; gap: 8px; }
+.ct-row { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 16px; background: var(--surface); color: var(--text-strong); text-decoration: none; }
+.ct-ico { flex: none; width: 42px; height: 42px; border-radius: 50%; background: var(--bg); color: var(--c-crimson, var(--accent)); display: inline-flex; align-items: center; justify-content: center; }
+.ct-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ct-t b { font-size: 15px; font-weight: 600; }
+.ct-t small { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ct-go { flex: none; color: var(--muted); }
+.ct-note { display: flex; align-items: center; gap: 8px; margin: 14px 4px; font-size: 13px; color: var(--muted); }
+.ct-alt { background: color-mix(in srgb, var(--c-crimson, var(--accent)) 8%, var(--bg)); margin-top: 4px; }
+@media (max-width: 600px) {
+  .tools-hero::before { display: none; }
+  .tools-hero .page-head, .page-head { padding: 16px 0 6px !important; text-align: left !important; border: 0 !important; }
+  .tools-hero .page-head h1, .page-head h1 { font-size: 24px !important; margin: 0; }
+  .tools-hero .page-head p, .page-head p { margin: 4px 0 0 !important; font-size: 13.5px; text-shadow: none; }
+  .tools-hero h1, .tools-hero p { text-shadow: none; }
+  .page-head .kicker, .page-head .crumbs { display: none !important; }
+  .prose, .prose p, main p { text-align: left !important; hyphens: manual; }
+  .blog-cats, .car-who, .car-depts { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; margin-left: -16px; margin-right: -16px; padding: 0 16px; gap: 8px !important; }
+  .blog-cats::-webkit-scrollbar, .car-who::-webkit-scrollbar, .car-depts::-webkit-scrollbar { display: none; }
+  .blog-cats { margin-bottom: 14px !important; }
+  .blog-cats .chip, .car-who .btn { flex: none; white-space: nowrap; }
+  .car-depts { border-bottom: 0 !important; margin-bottom: 8px !important; }
+  .car-depts button { flex: none; white-space: nowrap; }
+  .blog-list { display: grid !important; grid-template-columns: 1fr !important; row-gap: 0 !important; gap: 0 !important; }
+  .blog-list .post-card { display: flex !important; flex-direction: row-reverse; align-items: flex-start; gap: 12px; padding: 14px 0; border: 0 !important; border-bottom: 1px solid var(--line) !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
+  .blog-list .post-card .media { flex: none; width: 96px; height: 96px; aspect-ratio: 1 !important; border-radius: 12px; overflow: hidden; }
+  .blog-list .post-card .media img { width: 100%; height: 100%; object-fit: cover; }
+  .blog-list .post-card .stack { flex: 1; min-width: 0; gap: 4px !important; }
+  .blog-list .post-card h3 { font-size: 15.5px !important; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: normal !important; }
+  .blog-list .post-card p { display: none; }
+  .blog-list .post-card .tiny { font-size: 11px; letter-spacing: .06em !important; }
+  .blog-detail .blog-cover { margin: 0 -16px; }
+  .blog-detail .blog-cover img { width: 100%; border-radius: 0 !important; display: block; }
+  .blog-detail .blog-title { font-size: 24px !important; line-height: 1.25; }
+  .blog-detail .blog-body { font-size: 16px; line-height: 1.7; }
+  .blog-detail .blog-side .card { border: 0 !important; background: var(--surface) !important; border-radius: 16px; box-shadow: none !important; }
+  .careers-hero + .container .card { padding: 0 14px !important; border: 0 !important; background: var(--surface); border-radius: 16px; }
+}
