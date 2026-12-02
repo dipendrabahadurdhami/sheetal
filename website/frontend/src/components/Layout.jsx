@@ -9,8 +9,14 @@ import { useApp } from "../context/AppContext";
 import { Logo, Avatar } from "./ui";
 // The search box pulls in the stays, services and map code, so it loads after the page is up (a same-looking empty box holds its place).
 const HeaderSearchLazy = lazy(() => import("./HeaderSearch").then((m) => ({ default: m.HeaderSearch })));
-const HeaderSearchHold = () => <form className="hsearch" role="search" onSubmit={(e) => e.preventDefault()}><Search size={16} className="hsearch-ico" aria-hidden="true" /><input placeholder="Search homes, hotels, services…" aria-label="Search" readOnly /></form>;
-const HeaderSearch = () => <Suspense fallback={<HeaderSearchHold />}><HeaderSearchLazy /></Suspense>;
+// It opens for real the moment someone touches the box, or after a few quiet seconds, so the first page load never waits for it.
+function HeaderSearch() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setReady(true), 6000); return () => clearTimeout(t); }, []);
+  if (ready) return <Suspense fallback={<HeaderSearchHold />}><HeaderSearchLazy /></Suspense>;
+  return <form className="hsearch" role="search" onSubmit={(e) => e.preventDefault()} onMouseEnter={() => setReady(true)} onFocusCapture={() => setReady(true)}><Search size={16} className="hsearch-ico" aria-hidden="true" /><input placeholder="Search homes, hotels, services…" aria-label="Search" readOnly /></form>;
+}
+const HeaderSearchHold = () => <form className="hsearch" role="search"><Search size={16} className="hsearch-ico" aria-hidden="true" /><input placeholder="Search homes, hotels, services…" aria-label="Search" readOnly /></form>;
 import { PhoneMenu, PhoneLogo } from "./PhoneApp";
 import { useMedia } from "../hooks/useAsync";
 import { agentName } from "../utils/format";
