@@ -13,7 +13,7 @@ import { useMedia } from "../hooks/useAsync";
 import { useSEO } from "../utils/seo";
 import { Avatar } from "../components/ui";
 import { PhoneSearch, HomeTiles } from "../components/PhoneApp";
-import { MiniSkeleton, PropMini, slimProp } from "../components/PhoneCards";
+import { MiniSkeleton, MiniStrip, PropMini, slimProp } from "../components/PhoneCards";
 import { agencyName, fmtDate, imgUrl } from "../utils/format";
 
 const Rows = lazy(() => import("../market/PhoneRows"));
@@ -75,7 +75,7 @@ function PropRow({ title, to, k, fetcher, near }) {
   return (
     <section className="pa-sec">
       <Head title={title} to={to} />
-      <div className="pa-minis" data-n={r.loading ? 3 : Math.min(r.data.length, 3)}>{r.loading ? <MiniSkeleton /> : r.data.map((p) => <PropMini key={p.id} p={p} />)}</div>
+      <MiniStrip count={r.loading ? 0 : r.data.length} loop={!r.loading}>{r.loading ? <MiniSkeleton /> : r.data.map((p) => <PropMini key={p.id} p={p} />)}</MiniStrip>
     </section>
   );
 }
@@ -155,26 +155,26 @@ export default function PhoneHome() {
 
       <section className="pa-sec">
         <Head title="Browse by city" to="/search" />
-        <div className="pa-minis" data-n="3">{CITIES.map(([c, img]) => <div key={c} className="pa-mini"><Link to={`/search?keyword=${c}`} className="pa-mini-img"><img src={img} alt="" loading="lazy" decoding="async" /></Link><Link to={`/search?keyword=${c}`} className="pa-mini-t"><span className="two">{c}</span></Link></div>)}</div>
+        <MiniStrip count={CITIES.length}>{CITIES.map(([c, img]) => <div key={c} className="pa-mini"><Link to={`/search?keyword=${c}`} className="pa-mini-img"><img src={img} alt="" loading="lazy" decoding="async" /></Link><Link to={`/search?keyword=${c}`} className="pa-mini-t"><span className="two">{c}</span></Link></div>)}</MiniStrip>
       </section>
 
       <div ref={stayRef}>{stayNear && <Suspense fallback={null}><Rows /></Suspense>}</div>
 
-      <div ref={partRef}>
-        {(partners.loading || (partners.data || []).length > 0) && <section className="pa-sec">
-          <Head title="Partners" to="/partners?type=agency" />
-          <div className="pa-circs">
-            {partners.loading
-              ? Array.from({ length: 5 }, (_, i) => <div key={i} className="pa-circ"><span className="sk" /><div className="sk" style={{ height: 10, width: 48, margin: "6px auto 0" }} /></div>)
-              : partners.data.map((a) => <Link key={a.id} to={`/agency/${a.id}`} className="pa-circ" aria-label={a.name}><span><Avatar src={a.photo} name={a.name} logo /></span><small>{a.name}</small></Link>)}
-          </div>
-        </section>}
-      </div>
-
       <div ref={blogRef}>
         {(blogs.loading || (blogs.data || []).length > 0) && <section className="pa-sec">
           <Head title="Journal" to="/blog" />
-          <div className="pa-minis" data-n={blogs.loading ? 3 : Math.min(blogs.data.length, 3)}>{blogs.loading ? <MiniSkeleton /> : blogs.data.map((b) => <BlogMini key={b.id} b={b} />)}</div>
+          <MiniStrip count={blogs.loading ? 0 : blogs.data.length} loop={!blogs.loading}>{blogs.loading ? <MiniSkeleton /> : blogs.data.map((b) => <BlogMini key={b.id} b={b} />)}</MiniStrip>
+        </section>}
+      </div>
+
+      <div ref={partRef}>
+        {(partners.loading || (partners.data || []).length > 0) && <section className="pa-sec">
+          <Head title="Partners" to="/partners?type=agency" />
+          <MiniStrip count={partners.loading ? 0 : partners.data.length} loop={!partners.loading} className="pa-circs">
+            {partners.loading
+              ? Array.from({ length: 5 }, (_, i) => <div key={i} className="pa-circ"><span className="sk" /><div className="sk" style={{ height: 10, width: 48, margin: "6px auto 0" }} /></div>)
+              : partners.data.map((a) => <Link key={a.id} to={`/agency/${a.id}`} className="pa-circ" aria-label={a.name}><span><Avatar src={a.photo} name={a.name} logo /></span><small>{a.name}</small></Link>)}
+          </MiniStrip>
         </section>}
       </div>
 

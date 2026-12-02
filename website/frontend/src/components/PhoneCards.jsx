@@ -3,6 +3,7 @@
 
 import { Link } from "react-router-dom";
 import { Heart } from "lucide-react";
+import { LoopStrip } from "./PhoneApp";
 import { useApp } from "../context/AppContext";
 import { fmtPrice, images, isSold, linkOf, purposeOf, titleOf } from "../utils/format";
 
@@ -29,4 +30,10 @@ export function PropMini({ p }) {
       <Link to={p.l} className="pa-mini-t"><b className="tnum">{fmtPrice(p.price)}{p.per && <small> {p.per}</small>}</b><span>{p.t}</span>{p.loc && <em>{p.loc}</em>}</Link>
     </div>
   );
+}
+
+/** A sideways row of small cards. With three or more it goes round like a circle (no end); with one or two they share the width. */
+export function MiniStrip({ count, loop = true, className = "pa-minis", children }) {
+  const n = Math.min(count, 3);
+  return loop && count >= 3 ? <LoopStrip className={className} data-n={n}>{children}</LoopStrip> : <div className={className} data-n={n}>{children}</div>;
 }

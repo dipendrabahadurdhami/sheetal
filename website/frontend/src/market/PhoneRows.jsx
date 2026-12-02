@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 import { rsShort } from "@sheetal/shared/core/format";
 import { useCatalog } from "./Market";
 import { PlatformWrap } from "./SiteRows";
+import { MiniStrip } from "../components/PhoneCards";
 
 const price = (x, per) => (Number(x) > 0 ? <b className="tnum">{rsShort(x)}{per && <small> {per}</small>}</b> : <b>On request</b>);
 
@@ -23,7 +24,7 @@ function Section({ title, to, items }) {
   return (
     <section className="pa-sec">
       <div className="pa-sh"><h2>{title}</h2><Link to={to}>View all</Link></div>
-      <div className="pa-minis" data-n={Math.min(items.length, 3)}>{items}</div>
+      <MiniStrip count={items.length}>{items}</MiniStrip>
     </section>
   );
 }

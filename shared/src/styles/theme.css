@@ -3913,3 +3913,12 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   .pa-grid3[data-n="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pa-grid3[data-n="2"] .pa-mini-img { aspect-ratio: 4 / 3; }
 }
+
+/* fix: grid percentages already leave out the padding, so rows are exactly 3 (or 2, or 1) wide */
+@media (max-width: 600px) {
+  .pa-minis { grid-auto-columns: calc((100% - 16px) / 3); }
+  .pa-minis[data-n="1"] { grid-auto-columns: 100%; }
+  .pa-minis[data-n="2"] { grid-auto-columns: calc((100% - 8px) / 2); }
+  .pa-minis.pa-loop { scroll-snap-type: none; }
+  .pa-circs.pa-loop { scroll-snap-type: none; }
+}
