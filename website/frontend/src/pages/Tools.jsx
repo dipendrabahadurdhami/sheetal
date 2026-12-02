@@ -1,6 +1,6 @@
 // Property tools: land unit converter, EMI and other calculators.
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSEO } from "../utils/seo";
 import { ToolCalc } from "../market/SiteRows";
 import { NavLink, useParams } from "react-router-dom";
@@ -217,6 +217,8 @@ export default function Tools() {
   const { tool = "emi" } = useParams();
   const cur = TOOLS.find(([k]) => k === tool) || TOOLS[0];
   useSEO(cur[1], `Free ${cur[1].toLowerCase()} for property in Nepal.`);
+  // on a phone the tab row scrolls sideways: bring the open tool into view
+  useEffect(() => { const el = document.querySelector(".tabs a.on"); if (el?.scrollIntoView) el.scrollIntoView({ inline: "center", block: "nearest" }); }, [tool]);
   const Comp = { afford: Afford, emi: Emi, units: Units, "land-price": LandPrice, "property-tax": PropertyTax, roi: Roi, "rent-vs-buy": RentVsBuy, "invest-return": () => <ToolCalc kind="invest-return" />, "host-income": () => <ToolCalc kind="host-income" />, "pay-schedule": () => <ToolCalc kind="pay-schedule" /> }[cur[0]];
   return (
     <>
