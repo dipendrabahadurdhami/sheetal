@@ -13,7 +13,7 @@ import { useMedia } from "../hooks/useAsync";
 import { PageHead, Empty } from "../components/ui";
 import { Dropdown } from "../components/Dropdown";
 import { PlatformWrap } from "../market/SiteRows";
-import { MiniSkeleton, PropMini } from "../components/PhoneCards";
+import { MiniSkeleton, PropMini, PropRow, usePview } from "../components/PhoneCards";
 import { useCatalog, photoFor } from "../market/Market";
 
 // No price (the business chose "on request"): say so instead of "Rs. 0".
@@ -91,6 +91,7 @@ function Inner({ kind }) {
   const [params, setParams] = useSearchParams();
   const [layout, setLayout] = useState("grid");
   const [showFilters, setShowFilters] = useState(false);
+  const [pview, flipView] = usePview();
   const [sortOpen, setSortOpen] = useState(false);
   const wide = useMedia("(min-width: 1081px)");
   const phone = useMedia("(max-width: 600px)");
@@ -165,6 +166,7 @@ function Inner({ kind }) {
               <button type="button" className={`pa-chip ${active.length ? "on" : ""}`} onClick={() => setShowFilters(true)}><SlidersHorizontal size={14} /> Filters{active.length ? ` (${active.length})` : ""}</button>
               <button type="button" className={`pa-chip ${s ? "on" : ""}`} onClick={() => setSortOpen(true)}>Sort</button>
               <Link to={`/map?kind=${kind}`} className="pa-chip"><MapPin size={14} /> Map</Link>
+              <button type="button" className="pa-chip pa-vflip" onClick={flipView} aria-label={pview === "list" ? "Show as grid" : "Show as list"}>{pview === "list" ? <LayoutGrid size={15} /> : <List size={15} />}</button>
             </div>
           )}
           {phone && list.length > 0 && <div className="pa-count"><b>{list.length}</b> {kind === "stay" ? "places to stay" : kind === "project" ? "projects" : "investments"}</div>}
@@ -184,7 +186,9 @@ function Inner({ kind }) {
           {!all.length ? <InviteCards kind={kind} />
             : !list.length ? <Empty icon={kind === "stay" ? BedDouble : kind === "project" ? Building2 : TrendingUp} title="Nothing matches">Try another city or remove a filter.</Empty>
             : phone
-              ? <div className="pa-grid3" data-n={Math.min(list.length, 4)}>{list.map((it) => <PropMini key={it.id} p={{ id: it.id, t: it.name, l: it.to + trip, img: it.img || photoFor(it.id), pt: `${it.pre || ""}${fmt(it.price)}`, per: it.sub, loc: [it.area, it.city].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(", ") }} />)}</div>
+              ? (pview === "list"
+                ? <div className="pa-rows">{list.map((it) => <PropRow key={it.id} m={{ id: it.id, t: it.name, l: it.to + trip, img: it.img || photoFor(it.id), pt: `${it.pre || ""}${fmt(it.price)}`, per: it.sub, loc: [it.area, it.city].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(", ") }} />)}</div>
+                : <div className="pa-grid3" data-n={Math.min(list.length, 4)}>{list.map((it) => <PropMini key={it.id} p={{ id: it.id, t: it.name, l: it.to + trip, img: it.img || photoFor(it.id), pt: `${it.pre || ""}${fmt(it.price)}`, per: it.sub, loc: [it.area, it.city].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(", ") }} />)}</div>)
               : <div className={layout === "list" ? "stack" : "grid-cards"} style={layout === "list" ? { gap: 24 } : undefined}>{list.map((it) => <Card key={it.id} it={it} layout={layout} trip={trip} />)}</div>}
         </section>
       </div>

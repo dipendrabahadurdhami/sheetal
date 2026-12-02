@@ -16,7 +16,7 @@ import { PageHead, Pagination, Empty } from "../components/ui";
 import { Dropdown } from "../components/Dropdown";
 import { SearchFilters } from "../components/SearchFilters";
 import { SortSheet } from "../components/PhoneApp";
-import { MiniSkeleton, PropMini, PropRow, slimProp } from "../components/PhoneCards";
+import { MiniSkeleton, PropMini, PropRow, slimProp, usePview } from "../components/PhoneCards";
 import { platformListings, matches } from "../utils/platformDb";
 
 const PER = 24;
@@ -31,8 +31,7 @@ export default function Listings({ purpose }) {
   useSEO(purpose === "rent" ? "Property for rent in Nepal" : purpose === "sale" ? "Property for sale in Nepal" : "Search properties", purpose === "rent" ? "Houses, flats, rooms, offices and shops for rent across Nepal." : purpose === "sale" ? "Houses, land, flats and commercial property for sale across Nepal." : "Search houses, land, flats and commercial property across Nepal.");
   const [params, setParams] = useSearchParams();
   const [layout, setLayout] = useState("grid");
-  const [pview, setPview] = useState(() => { try { return localStorage.getItem("sheetal.phoneview") === "list" ? "list" : "grid"; } catch { return "grid"; } });
-  const flip = () => setPview((v) => { const n = v === "grid" ? "list" : "grid"; try { localStorage.setItem("sheetal.phoneview", n); } catch { /* fine */ } return n; });
+  const [pview, flip] = usePview();
 
   const [showFilters, setShowFilters] = useState(false);
   const wide = useMedia("(min-width: 1081px)");
@@ -99,7 +98,7 @@ export default function Listings({ purpose }) {
               <button type="button" className={`pa-chip ${active.length ? "on" : ""}`} onClick={() => setShowFilters(true)}><SlidersHorizontal size={14} /> Filters{active.length ? ` (${active.length})` : ""}</button>
               <button type="button" className={`pa-chip ${q.price_order ? "on" : ""}`} onClick={() => setSortOpen(true)}>Sort</button>
               <Link to={`/map${purpose === "sale" || purpose === "rent" ? `?advertisement_purpose=${purpose}` : ""}`} className="pa-chip"><MapPin size={14} /> Map</Link>
-              <button type="button" className="pa-chip pa-vflip" onClick={flip} aria-label={pview === "grid" ? "Show as list" : "Show as grid"}>{pview === "grid" ? <List size={15} /> : <LayoutGrid size={15} />}</button>
+              <button type="button" className="pa-chip pa-vflip" onClick={flip} aria-label={pview === "list" ? "Show as grid" : "Show as list"}>{pview === "list" ? <LayoutGrid size={15} /> : <List size={15} />}</button>
             </div>
           )}
           {!phone && <div className="toolbar">

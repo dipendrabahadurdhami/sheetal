@@ -32,8 +32,8 @@ export function PropMini({ p }) {
 }
 
 /** One property as a row: photo on the left, price, title, place and the main numbers on the right (the "List" view on a phone). */
-export function PropRow({ p }) {
-  const m = slimProp(p), s = specs(p), sm = smallThumb(m.img);
+export function PropRow({ p, m: slim }) {
+  const m = slim || slimProp(p), s = p ? specs(p) : {}, sm = smallThumb(m.img);
   const [smBad, setSmBad] = useState(false);
   return (
     <Link to={m.l} className="pa-prow">
@@ -42,18 +42,25 @@ export function PropRow({ p }) {
         {m.sold && <span className="pa-mini-sold">Sold</span>}
       </span>
       <span className="pa-prow-t">
-        <b className="tnum">{fmtPrice(m.price)}{m.per && <small> {m.per}</small>}</b>
+        <b className="tnum">{m.pt || fmtPrice(m.price)}{m.per && <small> {m.per}</small>}</b>
         <span className="pa-prow-n">{m.t}</span>
         {m.loc && <em><MapPin size={12} />{m.loc}</em>}
         <span className="pa-prow-s">
           {s.beds > 0 && <i><BedDouble size={13} />{s.beds}</i>}
           {s.baths > 0 && <i><Bath size={13} />{s.baths}</i>}
           {s.area && <i><Ruler size={13} />{s.area}</i>}
-          {!s.beds && p.property_type && <i>{p.property_type}</i>}
+          {!s.beds && p?.property_type && <i>{p.property_type}</i>}
         </span>
       </span>
     </Link>
   );
+}
+
+/** The phone's chosen way to show results: a list of rows (the default) or the small grid. Remembered on the phone. */
+export function usePview() {
+  const [v, setV] = useState(() => { try { return localStorage.getItem("sheetal.phoneview") === "grid" ? "grid" : "list"; } catch { return "list"; } });
+  const flip = () => setV((x) => { const n = x === "list" ? "grid" : "list"; try { localStorage.setItem("sheetal.phoneview", n); } catch { /* fine */ } return n; });
+  return [v, flip];
 }
 
 /** A sideways row of small cards. With three or more it goes round like a circle (no end); with one or two they share the width. */

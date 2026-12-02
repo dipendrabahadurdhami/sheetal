@@ -4399,3 +4399,15 @@ html:has(.job-apply) .wa-btn { display: none !important; }
 
 /* phone: pull the page down from the middle to refresh it again (the swipe from the very top edge still opens the menu) */
 @media (max-width: 600px) { html, body { overscroll-behavior-y: auto; } }
+
+/* phone results: even tabs, outlined search box, plain outlined buttons, same on every results page */
+@media (max-width: 600px) {
+  .pa-results .pa-list-search { background: var(--bg) !important; border: 1px solid var(--line-strong, var(--line)) !important; box-shadow: 0 0 0 6px var(--bg) !important; }
+  .pa-results .search-tabs-row { margin: 0 0 8px; padding: 0; overflow: visible; }
+  .pa-results .search-tabs-row .hx-tabs { display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)); width: 100%; gap: 0; }
+  .pa-results .search-tabs-row .hx-tabs a { width: 100%; justify-content: center; padding: 0 !important; font-size: 13.5px !important; white-space: nowrap; }
+  .pa-results .pa-acts { gap: 8px; }
+  .pa-results .pa-acts .pa-chip { background: none !important; border: 1px solid var(--line-strong, var(--line)) !important; color: var(--text-strong); height: 42px; border-radius: 12px; }
+  .pa-results .pa-acts .pa-chip.on { border-color: var(--c-crimson, var(--accent)) !important; color: var(--c-crimson, var(--accent)); }
+  .pa-results .pa-acts .pa-chip svg { flex: none; }
+}
