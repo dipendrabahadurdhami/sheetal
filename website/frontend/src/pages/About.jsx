@@ -223,6 +223,8 @@ export default function About() {
 .ab3-svc-body-head{display:flex;align-items:center;gap:10px}.ab3-svc-body-head h4{margin:0;font-size:17px}
 .ab3-svc-body ul{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}
 .ab3-svc-more{display:inline-flex;align-items:center;gap:4px;color:var(--accent-ink);font-weight:500}
+.ab3-svc-inline{display:none}
+@media (max-width:560px){.ab3-svc-inline{display:flex}.ab3-svc-grid > .ab3-svc-body{display:none}}
 `}</style>
         <h2 className="ab3-h">What we do</h2>
         <div ref={svcRef} className={`ab3-svc-grid ${openSvc ? "has-open" : ""}`}>
@@ -233,6 +235,13 @@ export default function About() {
                 <h4>{t}</h4>
                 <ChevronDown size={18} className="ab3-chev" />
               </button>
+              {openSvc === t && <div className="ab3-svc-body ab3-svc-inline" role="region" aria-label={t}>
+                <p className="muted">{SVC_TEXT[t] || para(cur[3], cur[4])}</p>
+                <div className="ab3-svc-links">
+                  <Link to={to} className="btn btn-outline btn-sm">See details <ChevronRight size={14} /></Link>
+                  {SVC_PLANS[t] && <Link to={SVC_PLANS[t]} className="btn btn-primary btn-sm">{SVC_CTA(t)} <ChevronRight size={14} /></Link>}
+                </div>
+              </div>}
             </div>
           ))}
           {cur && <div className="ab3-svc-body" style={{ top: openTop }} role="region" aria-label={cur[2]}>
