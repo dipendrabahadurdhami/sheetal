@@ -4204,3 +4204,11 @@ html:has(.job-apply) .wa-btn { display: none !important; }
 .mega-side .btn { height: 36px !important; min-height: 36px !important; }
 .mega-in { padding-bottom: 22px !important; }
 .mega-in { padding-bottom: 32px !important; }
+
+/* Computer: one to three results keep a normal card size (not stretched over the whole width) */
+@media (min-width: 1000px) {
+  .listing-layout .grid-cards[data-n="1"] { grid-template-columns: minmax(0, 300px); }
+  .listing-layout .grid-cards[data-n="2"] { grid-template-columns: repeat(2, minmax(0, 300px)); }
+  .listing-layout .grid-cards[data-n="3"] { grid-template-columns: repeat(3, minmax(0, 300px)); }
+  .listing-layout .grid-cards[data-n] { gap: var(--s4); }
+}
