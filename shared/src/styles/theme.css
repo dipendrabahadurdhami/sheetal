@@ -4212,3 +4212,6 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   .listing-layout .grid-cards[data-n="3"] { grid-template-columns: repeat(3, minmax(0, 300px)); }
   .listing-layout .grid-cards[data-n] { gap: var(--s4); }
 }
+
+/* Phone: pulling down at the top never refreshes the page in Chrome (the swipe opens the menu instead) */
+@media (max-width: 600px) { html, body { overscroll-behavior-y: contain; } }

@@ -30,10 +30,10 @@ function PullTab({ onOpen }) {
   useEffect(() => {
     let y0 = null;
     const st = (e) => { y0 = e.touches[0].clientY <= 56 ? e.touches[0].clientY : null; };
-    const mv = (e) => { if (y0 != null && e.touches[0].clientY - y0 > 40) { y0 = null; onOpen(); } };
+    const mv = (e) => { if (y0 == null) return; if (e.cancelable) e.preventDefault(); if (e.touches[0].clientY - y0 > 40) { y0 = null; onOpen(); } };
     const en = () => { y0 = null; };
     document.addEventListener("touchstart", st, { passive: true });
-    document.addEventListener("touchmove", mv, { passive: true });
+    document.addEventListener("touchmove", mv, { passive: false });
     document.addEventListener("touchend", en, { passive: true });
     return () => { document.removeEventListener("touchstart", st); document.removeEventListener("touchmove", mv); document.removeEventListener("touchend", en); };
   }, [onOpen]);
