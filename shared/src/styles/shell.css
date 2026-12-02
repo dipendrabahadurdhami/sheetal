@@ -85,7 +85,8 @@ html.has-brand { --sh-rail-on-ink: var(--accent); --sh-rail-on-text: color-mix(i
 @media (min-width: 900px) {
   .sh-app .pf-settings-hub { display: block; }
   .sh-app .pf-settings-hub > .pf-settings-nav { display: none; }
-  .sh-app .pf-settings-hub > .pf-settings-body { max-width: 960px; }
+  /* centred in the page area, and wider on big screens or when the page column is hidden or shrunk */
+  .sh-app .pf-settings-hub > .pf-settings-body { width: 100%; max-width: clamp(960px, 72vw, 1240px); margin-inline: auto; }
 }
 
 /* phones and small tablets: app layout */
