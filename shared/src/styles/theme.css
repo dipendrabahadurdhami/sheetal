@@ -4177,3 +4177,11 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   .listing-layout .grid-cards[data-n="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .listing-layout .grid-cards[data-n="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* Computer menu: every column starts at the top with the same rows; icons without a border */
+.mega-in { align-items: start !important; }
+.mega-g { grid-template-rows: auto repeat(5, 56px) !important; align-content: start; align-self: start; }
+.mega-side { align-self: stretch !important; }
+.mega .more-ico { border: 0 !important; }
+.mega .more-it:hover .more-ico { border: 0 !important; }
+.mega-side .btn { white-space: nowrap; }
