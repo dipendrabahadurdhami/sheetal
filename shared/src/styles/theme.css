@@ -3962,3 +3962,34 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   .pa-mchips { display: flex; flex-wrap: wrap; gap: 8px; }
   .pa-mchips .pa-chip { height: 36px; font-size: 13px; }
 }
+
+/* Phone menu, compact: smaller, balanced, everything scrolls together so every link can be reached */
+@media (max-width: 600px) {
+  .pa-menu { overflow-y: auto; display: block; overscroll-behavior: contain; }
+  .pa-menu .pa-mtop { height: 46px; padding: 2px 6px 2px 14px; }
+  .pa-menu .pa-mtop .pa-logo img { height: 26px; }
+  .pa-menu .pa-mtop .pa-logo svg { width: 86px; height: 25px; }
+  .pa-menu .pa-hbtn { width: 40px; height: 40px; }
+  .pa-menu .pa-person { margin: 0 12px 2px; width: calc(100% - 24px); padding: 8px 12px; gap: 10px; border-radius: 12px; font-size: 14px; }
+  .pa-menu .pa-person small { font-size: 11.5px; }
+  .pa-menu .pa-groups { flex: none; overflow: visible; padding: 0 12px; }
+  .pa-msec { margin-top: 10px; }
+  .pa-mh { margin: 0 0 5px 2px; font-size: 11px; }
+  .pa-mtiles { gap: 6px; }
+  .pa-mtile { height: 58px; gap: 4px; border-radius: 12px; font-size: 11.5px; }
+  .pa-mtile svg { width: 20px; height: 20px; }
+  .pa-mlist { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: none; border-radius: 0; overflow: visible; }
+  .pa-mlist .pa-mrow { min-height: 42px; padding: 5px 10px; gap: 8px; border: 0; border-radius: 12px; background: var(--surface); }
+  .pa-mlist .pa-mrow:first-child { border-top: 0; }
+  .pa-mlist .pa-mrow .pa-ico { width: 26px; height: 26px; border-radius: 8px; }
+  .pa-mlist .pa-mrow .pa-ico svg { width: 15px; height: 15px; }
+  .pa-mlist .pa-mrow .pa-t { font-size: 12.5px; line-height: 1.2; }
+  .pa-mlist .pa-mrow .pa-t small, .pa-mlist .pa-mrow > svg:last-child { display: none; }
+  .pa-mchips { gap: 6px; }
+  .pa-mchips .pa-chip { height: 30px; font-size: 12px; padding: 0 10px; }
+  .pa-menu .pa-foot { padding: 12px 12px calc(6px + env(safe-area-inset-bottom)); border-top: 0; gap: 8px; }
+  .pa-menu .pa-seg button { height: 34px; font-size: 12.5px; }
+  .pa-menu .pa-two a { height: 38px; font-size: 13px; }
+  .pa-menu .pa-legal { font-size: 11px; }
+}
+@media (max-width: 600px) { .pa-mlist .pa-mrow::before { content: none; } .pa-mlist .pa-mrow { position: relative; } }
