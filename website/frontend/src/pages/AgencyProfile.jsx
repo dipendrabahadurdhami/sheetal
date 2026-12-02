@@ -6,7 +6,8 @@ import { Link, useParams } from "react-router-dom";
 import { Phone, Mail, MessageCircle, MapPin, Facebook, Instagram, Globe } from "lucide-react";
 import { api } from "../api/endpoints";
 import { toItem, toList } from "../api/client";
-import { useAsync } from "../hooks/useAsync";
+import { useAsync, useMedia } from "../hooks/useAsync";
+import { PropRow, RowSkeleton } from "../components/PhoneCards";
 import { Avatar, Stars, Empty, Pagination } from "../components/ui";
 import { PropertyGrid } from "../components/PropertyCard";
 import { ContactForm, Reviews } from "../components/Forms";
@@ -18,6 +19,7 @@ export default function AgencyProfile() {
   const { id } = useParams();
   const { data: a, loading, error } = useAsync(() => api.agent(id).then(toItem), [id]);
   useSEO(a ? agencyName(a) : "Agency", a ? `Listings and contact details for ${agencyName(a)}.` : undefined);
+  const phone = useMedia("(max-width: 600px)");
   const PER = 12;
   const [pg, setPg] = useState(1);
   // One page at a time from the API (an agency can have thousands of listings).
@@ -53,7 +55,7 @@ export default function AgencyProfile() {
   .hero-contact-row .btn-outline{flex:1}
 }
 `}</style>
-        <div className="container agent-hero" style={{ paddingTop: 40, paddingBottom: 32, display: "grid", gridTemplateColumns: "auto 1fr", gap: 32, alignItems: "center" }}>
+        <div className="container agent-hero" style={{ paddingTop: phone ? 20 : 40, paddingBottom: phone ? 16 : 32, display: "grid", gridTemplateColumns: "auto 1fr", gap: 32, alignItems: "center" }}>
           <Avatar src={a.photo} name={name} size={140} logo />
           <div className="stack" style={{ gap: 10 }}>
             <span className="tier">{a.business_type && a.business_type !== "agency" ? KIND[a.business_type] || "Business" : agencyTier(a.tier) ? `${agencyTier(a.tier)} agency` : "Agency"}</span>
@@ -81,15 +83,15 @@ export default function AgencyProfile() {
         </div>
       </section>
       <div className="container detail-layout">
-        <div className="stack" style={{ gap: 48 }}>
+        <div className="stack agent-main" style={{ gap: 48 }}>
           {a.about && <section><h3 style={{ marginBottom: 12 }}>About {a.first_name || name}</h3><p className="prose">{a.about}</p></section>}
-          <section ref={listTop}>
+          <section ref={listTop} className="agent-listings">
             <div className="row between" style={{ marginBottom: 20, alignItems: "baseline" }}>
               <h3>Listings by {a.first_name || name}</h3>
               {total > 0 && <span className="small muted">{total.toLocaleString("en-IN")} {total === 1 ? "property" : "properties"}</span>}
             </div>
             <style>{`@media (min-width: 1100px) { .agent-grid > div { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 14px !important; } }`}</style>
-            {!props.loading && !all.length ? <p className="muted">No active listings right now.</p> : <div className="agent-grid"><PropertyGrid loading={props.loading} items={pageItems} count={4} /></div>}
+            {!props.loading && !all.length ? <p className="muted">No active listings right now.</p> : phone ? <div className="pa-rows">{props.loading ? <RowSkeleton n={4} /> : pageItems.map((p) => <PropRow key={p.id} p={p} />)}</div> : <div className="agent-grid"><PropertyGrid loading={props.loading} items={pageItems} count={4} /></div>}
             <Pagination page={page} last={last} onChange={goPage} />
           </section>
         </div>

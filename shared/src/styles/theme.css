@@ -4673,3 +4673,21 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   html body .tools-hero + .container .pf-unit { flex-direction: row !important; }
   html body .tools-hero + .container .pf-unit span { display: inline-flex; align-items: center; }
 }
+
+/* Agency, hotel, host, developer and sponsor profile on a phone: a centred profile head, big call button, rows for listings */
+@media (max-width: 600px) {
+  html body .agent-hero { grid-template-columns: minmax(0, 1fr) !important; justify-items: center; text-align: center; gap: 12px !important; }
+  html body .agent-hero > :first-child, html body .agent-hero > :first-child img { width: 92px !important; height: 92px !important; }
+  html body .agent-hero .stack { align-items: center; gap: 6px !important; width: 100%; }
+  html body .agent-hero h1 { font-size: 24px !important; justify-content: center; }
+  html body .agent-hero .row-wrap { justify-content: center; gap: 8px 14px !important; }
+  html body .agent-hero .hero-contact-m { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; margin-top: 6px !important; }
+  html body .agent-hero .hero-contact-m > .btn-primary { flex: 1 1 100%; justify-content: center; min-height: 48px; }
+  html body .agent-hero .hero-contact-m > .btn-outline { flex: 1 1 0; justify-content: center; min-height: 44px; }
+  html body .agent-hero .hero-contact-m > .btn-icon { flex: none; min-height: 44px; min-width: 44px; justify-content: center; background: var(--surface); }
+  html body .agent-main { gap: 22px !important; }
+  html body .agent-main h3 { font-size: 18px; }
+  html body .agent-main .prose { background: var(--surface); padding: 14px 16px; border-radius: 16px; font-size: 14.5px; line-height: 1.6; }
+  html body .agent-listings > .row.between { margin-bottom: 12px !important; }
+  html body .agent-side .card { border: 0 !important; background: var(--surface) !important; border-radius: 18px; box-shadow: none !important; }
+}
