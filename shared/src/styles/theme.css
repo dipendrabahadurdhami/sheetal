@@ -4418,3 +4418,9 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   .pa-results .pa-acts .pa-chip { border: 0 !important; background: none !important; box-shadow: none !important; }
   .pa-results .pa-acts .pa-chip.on { border: 0 !important; }
 }
+
+/* phone results tabs: the same gap between every word (not the same box width) */
+@media (max-width: 600px) {
+  .pa-results .search-tabs-row .hx-tabs { display: flex !important; justify-content: space-between; align-items: center; width: 100%; padding: 0 4px; gap: 0; }
+  .pa-results .search-tabs-row .hx-tabs a { width: auto !important; flex: 0 0 auto !important; padding: 0 !important; }
+}
