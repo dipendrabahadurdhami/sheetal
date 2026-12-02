@@ -333,6 +333,8 @@ export const APPS = [
       { id: "people.person.update", label: { en: "Change people, attendance and leave" }, scopes: ["branch", "all"], default: "branch", group: "People" },
       { id: "people.person.delete", label: { en: "Delete people, attendance and leave" }, scopes: ["branch", "all"], default: "branch", group: "People" },
       { id: "people.payroll.read", label: { en: "See pay, payroll runs and everyone's payslips" }, scopes: ["all"], default: "all", group: "Payroll" },
+      { id: "people.documents.read", label: { en: "See everyone's staff documents (contracts, IDs, certificates)" }, scopes: ["all"], default: "all", group: "Staff documents" },
+      { id: "people.documents.manage", label: { en: "Upload, change and delete staff documents" }, scopes: ["all"], default: "all", group: "Staff documents" },
       { id: "people.payroll.manage", label: { en: "Set pay, run payroll, approve and pay it" }, scopes: ["all"], default: "all", group: "Payroll" },
     ],
     dependencies: { requires: [], optional: [] },

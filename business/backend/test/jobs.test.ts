@@ -27,6 +27,7 @@ describe("the business API's job list", () => {
       "expenses.recurring": [45_000, 6 * HOUR],
       "rentals.bills": [50_000, 6 * HOUR],
       "stock.low": [70_000, 6 * HOUR],
+      "people.documents": [80_000, 6 * HOUR],
       "reviews.checkups": [null, 15 * 60_000],          // no run at start: the first run is after 15 minutes
       "events.dispatcher": [2_000, 5_000],
     });

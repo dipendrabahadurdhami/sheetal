@@ -2389,6 +2389,38 @@ model Payslip {
   @@map("payslips")
 }
 
+/// A staff member's document (Staff documents in People): a contract, an ID, a certificate. The file is private (MEDIA_DIR/private/staffdocs) and opened only
+/// through the People API. `expiresOn` drives the reminders; `lastReminder` remembers the last stage sent (30 days, 7 days, expired) so a reminder goes out once.
+/// @app people
+model StaffDocument {
+  id              String    @id @default(cuid())
+  tenantId        String    @map("tenant_id")
+  /// The staff member the document belongs to.
+  userId          String    @map("user_id")
+  /// contract, id, certificate or other
+  kind            String
+  title           String
+  file            String
+  /// pdf, jpg, png, webp, doc or docx
+  fileType        String    @map("file_type")
+  sizeBytes       Int       @map("size_bytes")
+  issuedOn        DateTime? @map("issued_on") @db.Date
+  expiresOn       DateTime? @map("expires_on") @db.Date
+  note            String?
+  /// The person may see it in My documents. Off for papers only managers should read.
+  visibleToStaff  Boolean   @default(true) @map("visible_to_staff")
+  lastReminder    String?   @map("last_reminder")
+  uploadedBy      String?   @map("uploaded_by")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at")
+  deletedAt       DateTime? @map("deleted_at")
+  deletedBy       String?   @map("deleted_by")
+
+  @@index([tenantId, userId])
+  @@index([expiresOn])
+  @@map("staff_documents")
+}
+
 /// One account in a business's chart (cash, bank, sales, VAT…). `systemKey` marks the ready accounts the automatic entries use
 /// (they can be renamed, never deleted). `type` decides the side it grows on and where it shows: asset, liability, equity, income, expense.
 /// @app invoicing

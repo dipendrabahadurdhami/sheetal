@@ -192,7 +192,9 @@ for (const { file, manifest: m, text } of all) {
   // Accounting (the books, 1 Dec 2026, docs/architecture/ACCOUNTING.md).
   const ADDED_PERMISSIONS = new Set(["invoicing.ledger.read", "invoicing.ledger.post", "invoicing.ledger.manage",
     // Payroll and payslips (People app, 2 Dec 2026).
-    "people.payroll.read", "people.payroll.manage"]);
+    "people.payroll.read", "people.payroll.manage",
+    // Staff documents (People app, 3 Dec 2026).
+    "people.documents.read", "people.documents.manage"]);
 
   // every business permission is reachable from an old name; staff may have new-only ones
   const reach = new Set(Object.values(L.LEGACY_ALIASES).flat());

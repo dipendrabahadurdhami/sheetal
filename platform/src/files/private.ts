@@ -14,8 +14,8 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { AppError, badRequest } from "../core/errors.js";
 
-export type PrivateKind = "proofs" | "cv" | "kyc" | "expenses" | "forms" | "ota";
-const MAX = { proofs: 8 * 1024 * 1024, cv: 5 * 1024 * 1024, kyc: 10 * 1024 * 1024, expenses: 8 * 1024 * 1024, forms: 5 * 1024 * 1024, ota: 8 * 1024 * 1024 };
+export type PrivateKind = "proofs" | "cv" | "kyc" | "expenses" | "forms" | "ota" | "staffdocs";
+const MAX = { proofs: 8 * 1024 * 1024, cv: 5 * 1024 * 1024, kyc: 10 * 1024 * 1024, expenses: 8 * 1024 * 1024, forms: 5 * 1024 * 1024, ota: 8 * 1024 * 1024, staffdocs: 10 * 1024 * 1024 };
 
 /** Tells a JPG, PNG or WebP picture by its first bytes: its extension, or null (backend-core/src/lib/photos.ts photoKind). */
 export type PhotoKind = (data: Buffer) => string | null;
@@ -38,8 +38,8 @@ export async function savePrivateFileWith(photoKind: PhotoKind, mediaDir: string
   if (data.length > MAX[kind]) throw badRequest(`Files can be up to ${MAX[kind] / 1024 / 1024} MB.`);
   const doc = docKind(data);
   // CVs may be Word files; verification documents, receipts and form uploads a PDF or a photo; payment proofs a photo.
-  const ext = photoKind(data) ?? (kind === "cv" ? doc : (kind === "kyc" || kind === "expenses" || kind === "forms" || kind === "ota") && doc === "pdf" ? "pdf" : null);
-  if (!ext) throw badRequest(kind === "cv" ? "Send your CV as a PDF, Word file or photo." : kind === "kyc" ? "Send the document as a PDF or a photo (JPG, PNG or WebP)." : kind === "expenses" ? "Send the receipt as a PDF or a photo (JPG, PNG or WebP)." : kind === "forms" || kind === "ota" ? "Send the file as a PDF or a photo (JPG, PNG or WebP)." : "Send a JPG, PNG or WebP picture of the payment.");
+  const ext = photoKind(data) ?? (kind === "cv" || kind === "staffdocs" ? doc : (kind === "kyc" || kind === "expenses" || kind === "forms" || kind === "ota") && doc === "pdf" ? "pdf" : null);
+  if (!ext) throw badRequest(kind === "cv" ? "Send your CV as a PDF, Word file or photo." : kind === "staffdocs" ? "Send the document as a PDF, a Word file or a photo (JPG, PNG or WebP)." : kind === "kyc" ? "Send the document as a PDF or a photo (JPG, PNG or WebP)." : kind === "expenses" ? "Send the receipt as a PDF or a photo (JPG, PNG or WebP)." : kind === "forms" || kind === "ota" ? "Send the file as a PDF or a photo (JPG, PNG or WebP)." : "Send a JPG, PNG or WebP picture of the payment.");
   const name = `${randomBytes(12).toString("base64url")}.${ext}`;
   const dir = join(mediaDir, "private", kind);
   await mkdir(dir, { recursive: true });
