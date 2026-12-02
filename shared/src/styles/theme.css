@@ -4259,3 +4259,18 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   .pd-loc { font-size: 13px; }
   .pd-loc svg { flex: none; color: var(--accent-ink, var(--accent)); }
 }
+
+/* Phone: the contact card reads like the other cards: no repeated price, even buttons, four icons across */
+@media (max-width: 600px) {
+  .ds { box-shadow: none; border: 0; border-radius: 12px; background: var(--surface); padding: 14px; gap: 10px; }
+  .ds-price, .ds-full { display: none; }
+  .ds-biz { background: var(--bg); padding: 8px 10px; border-radius: 10px; }
+  .ds-biz .avatar, .ds-biz img { flex: none; }
+  .ds-main { height: 46px; font-size: 15px; border-radius: 10px; }
+  .ds-more, .ds-more.n2, .ds-more.n3 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .ds-more.n1 { grid-template-columns: minmax(0, 1fr); }
+  .ds-more .btn { min-width: 0; height: 40px; padding: 0 8px; font-size: 12.5px; gap: 5px; border-radius: 10px; overflow: hidden; }
+  .ds-icons { border-top: 0; padding: 4px 0; background: var(--bg); border-radius: 10px; }
+  .ds-ico { font-size: 11px; padding: 6px 2px; }
+  .ds-trust { justify-content: center; text-align: center; font-size: 11px; }
+}
