@@ -4108,3 +4108,16 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   .pa-results .pa-list-search { margin-bottom: 8px; }
   .pa-results .pa-count { margin: 4px 2px 6px; }
 }
+
+/* Phone: less curved corners, and home icons that show in the red and dark looks */
+@media (max-width: 600px) {
+  .pa-tb { border-radius: 0 0 12px 12px; }
+  .pa-mini-img { border-radius: 8px; }
+  .pa-grid3 .pa-mini-img { border-radius: 6px; }
+  .pa-menu .pa-msec { border-radius: 12px; }
+  .pa-pill, .pa-chip { border-radius: 10px; }
+  .pa-q > span { border-radius: 12px; }
+}
+[data-theme~="red"] .pa-q span svg, [data-theme~="dark"] .pa-q span svg { color: var(--c-white); }
+[data-theme~="red"] .pa-q > span { background: color-mix(in srgb, var(--c-white) 16%, transparent); }
+[data-theme~="dark"] .pa-q > span { background: color-mix(in srgb, var(--c-white) 10%, transparent); }

@@ -114,9 +114,8 @@ function TopBanner() {
   if (r.loading) body = <div className="pa-tb-fill sk" aria-hidden="true" />;
   else if (!cur) body = <Link to="/business/promote/banner" className="pa-tb-fill pa-tb-own" aria-label="Advertise here"><img src="/brand/logo-mark.png" alt="" /></Link>;
   else {
-    const pic = cur.listing
-      ? <div className={`hb-grid pa-hb n${Math.min(cur.listing.photos.length, 4)}`}>{cur.listing.photos.slice(0, 4).map((u, k) => <img key={u} src={u} alt="" />)}</div>
-      : <img src={cur.mobile || cur.desktop} alt={cur.title || "Advertisement"} fetchpriority="high" />;
+    // A listing banner shows its first photo, filling the whole banner.
+    const pic = <img src={cur.listing ? cur.listing.photos[0] : (cur.mobile || cur.desktop)} alt={cur.title || "Advertisement"} fetchpriority="high" />;
     const click = () => api.bannerClick({ id: cur.id }).catch(() => {});
     body = cur.listing || String(cur.link || "").startsWith("/")
       ? <Link to={cur.link} className="pa-tb-fill" onClick={click} aria-label={cur.title || "Open"}>{pic}</Link>
