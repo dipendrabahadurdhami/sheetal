@@ -4335,9 +4335,9 @@ html:has(.job-apply) .wa-btn { display: none !important; }
 .pa-full .pa-chips { gap: 8px; padding: 6px 16px 10px; }
 .pa-full .pa-chip { height: 34px; border-radius: 999px; font-size: 13px; padding: 0 14px; }
 
-/* computer: the home banner sits in the same width as the page below it, with soft corners */
+/* computer: the home banner sits in full width, square corners, but never wider than 1680px on very large or zoomed-out screens */
 @media (min-width: 1100px) {
-  .home-hero-plain.hh-photo { max-width: var(--maxw); width: calc(100% - 2 * var(--s5)); margin: 16px auto 0; border-radius: var(--r-xl, 20px); }
+  .home-hero-plain.hh-photo { max-width: 1680px; width: 100%; margin: 0 auto; border-radius: 0; }
 }
 
 /* filters sheet: the list inside always scrolls with a finger and never drags the page behind it */

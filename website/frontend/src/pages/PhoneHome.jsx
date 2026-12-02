@@ -116,7 +116,12 @@ function TopBanner() {
     const main = cur.listing ? cur.listing.photos[0] : (cur.mobile || cur.desktop);
     // A property photo is also kept in a lighter 800 px size: phones take that one unless the screen is very sharp.
     const lite = typeof main === "string" && main.includes("/media/property/main/") ? main.replace("/media/property/main/", "/media/property/thumbnail/") : null;
-    const pic = <img src={main} alt={cur.title || "Advertisement"} fetchpriority="high" decoding="async"
+    // A listing banner is a small collage of its photos (a big one and up to three small), like on the computer.
+    const ph = cur.listing ? cur.listing.photos.slice(0, 4) : [];
+    const lt = (u) => (typeof u === "string" && u.includes("/media/property/main/") ? u.replace("/media/property/main/", "/media/property/thumbnail/") : u);
+    const pic = cur.listing && ph.length > 1
+      ? <div className={`hb-grid n${ph.length}`} style={{ position: "absolute", inset: 0 }}>{ph.map((u, k) => <img key={u} src={k ? lt(u) : (lite || u)} alt={k ? "" : cur.title || "Advertisement"} decoding="async" {...(k ? {} : { fetchpriority: "high" })} />)}</div>
+      : <img src={main} alt={cur.title || "Advertisement"} fetchpriority="high" decoding="async"
       {...(lite ? { srcSet: `${lite} 800w, ${main} 1920w`, sizes: "100vw", onError: (e) => { if (e.currentTarget.srcset) { e.currentTarget.removeAttribute("srcset"); e.currentTarget.src = main; } } } : {})} />;
     const click = () => api.bannerClick({ id: cur.id }).catch(() => {});
     body = cur.listing || String(cur.link || "").startsWith("/")
