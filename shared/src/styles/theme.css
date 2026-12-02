@@ -4691,3 +4691,7 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   html body .agent-listings > .row.between { margin-bottom: 12px !important; }
   html body .agent-side .card { border: 0 !important; background: var(--surface) !important; border-radius: 18px; box-shadow: none !important; }
 }
+@media (max-width: 600px) {
+  html body .agent-listings > .row.between > span { white-space: nowrap; }
+  html body .agent-side { margin-top: 18px; }
+}
