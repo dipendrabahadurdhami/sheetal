@@ -4667,3 +4667,9 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   /* the open tool's tab bar keeps the page title visible: smaller gap above */
   html body .tools-hero .page-head { padding-bottom: 2px !important; }
 }
+@media (max-width: 600px) {
+  html body .tools-hero + .container .card .grid-4 { grid-auto-flow: row !important; grid-auto-columns: auto !important; grid-template-rows: none !important; overflow: visible !important; scroll-snap-type: none !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  html body .tools-hero + .container .card .grid-4 > * { min-width: 0 !important; width: auto !important; scroll-snap-align: none; }
+  html body .tools-hero + .container .pf-unit { flex-direction: row !important; }
+  html body .tools-hero + .container .pf-unit span { display: inline-flex; align-items: center; }
+}
