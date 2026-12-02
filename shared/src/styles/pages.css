@@ -345,3 +345,18 @@
 .sh-app .pf-toolbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
 .sh-app .pf-toolbar-filters .select { min-width: 0; }
 @media (max-width: 599px) { .sh-app .pf-toolbar-actions { width: 100%; } .sh-app .pf-toolbar-actions .btn { flex: 1 1 auto; justify-content: center; } }
+
+/* layouts that pages used but nobody had styled (found 2 Dec): 3- and 4-up tile rows, the till's menu grid, the red hint line, "show more" */
+.pf-grid-3, .pf-grid-4 { display: grid; gap: 16px; align-items: stretch; }
+.pf-grid-3 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.pf-grid-4 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+.pf-grid-3 > *, .pf-grid-4 > * { min-width: 0; }
+.pf-menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 10px; }
+.pf-menu-item { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px; text-align: left; cursor: pointer; font: inherit; color: var(--text); transition: border-color .15s, background .15s; }
+.pf-menu-item:hover { border-color: var(--accent); background: var(--surface); }
+.pf-menu-item b { color: var(--text-strong); font-weight: 600; }
+.pf-menu-item .tnum { margin-top: auto; padding-top: 6px; color: var(--text-strong); font-weight: 600; }
+.pf-tone-problem { color: var(--c-red); display: flex; align-items: center; gap: 6px; }
+.pf-more { display: flex; justify-content: center; padding: 14px; }
+.pf-domain-ok { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.pf-accept { max-width: 560px; margin: 8vh auto; padding: 16px; }
