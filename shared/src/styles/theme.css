@@ -4515,3 +4515,8 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   .blog-detail .blog-side .card { border: 0 !important; background: var(--surface) !important; border-radius: 16px; box-shadow: none !important; }
   .careers-hero + .container .card { padding: 0 14px !important; border: 0 !important; background: var(--surface); border-radius: 16px; }
 }
+
+/* long titles and places never push a result row past the screen edge */
+.pa-rows { grid-template-columns: minmax(0, 1fr); }
+.pa-prow { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.pa-prow-n { overflow-wrap: anywhere; }
