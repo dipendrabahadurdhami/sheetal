@@ -4185,3 +4185,9 @@ html:has(.job-apply) .wa-btn { display: none !important; }
 .mega .more-ico { border: 0 !important; }
 .mega .more-it:hover .more-ico { border: 0 !important; }
 .mega-side .btn { white-space: nowrap; }
+
+/* Computer menu: no divider line; the "Can't find it" column lines up with the others */
+.mega-side { border-left: 0 !important; padding: 0 !important; align-self: start !important; gap: 10px !important; }
+.mega-side .mega-gl { padding: 0 10px !important; margin-bottom: 4px; }
+.mega-side p { padding: 0 10px; margin: 0 0 6px !important; }
+.mega-side .btn { margin: 0 10px; height: 44px; min-height: 44px; }
