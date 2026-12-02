@@ -4431,3 +4431,8 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   .pa-results .pa-acts .pa-chip { flex: 0 0 auto !important; width: auto !important; padding: 0 !important; height: 40px; font-size: 13.5px; gap: 5px; }
   .pa-results .pa-acts .pa-vflip { width: 24px !important; margin: 0 !important; }
 }
+
+/* phone results: the search bar runs edge to edge with square corners */
+@media (max-width: 600px) {
+  .pa-results .pa-list-search { width: calc(100% + 32px) !important; max-width: none !important; margin: 0 -16px 10px !important; border-radius: 0 !important; padding-left: 16px !important; padding-right: 16px !important; box-shadow: none !important; }
+}
