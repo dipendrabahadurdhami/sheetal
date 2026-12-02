@@ -39,7 +39,7 @@ import { GettingStarted } from "./GettingStarted";
 import { MyProfile, NotificationsPage, useServerNotifs } from "@sheetal/shared/components/Me";
 import { Domains } from "./Domains";
 import { Mail } from "./Mail";
-import { canAddBusiness, isLive, staffRoleOf, useBrand, useLiveWorkspace, useWorkspaceState, workRefresh, workspacesReload } from "../live";
+import { canAddBusiness, isLive, staffRoleOf, saveBusiness, useBrand, useLiveWorkspace, useWorkspaceState, workRefresh, workspacesReload } from "../live";
 import { useLiveSettings } from "../liveSettings";
 import { bizApi, bizApiReady, setActiveBranch, signedIn } from "../api";
 import { AddBusiness } from "./AddBusiness";
@@ -318,7 +318,7 @@ function Workspace() {
     typeLabel: t(`type.${x.type}`), typeIcon: TYPE_ICON[x.type], role: roleIn(x.id) ? roleName(roleIn(x.id), t) : undefined,
   }));
   // Switching business opens its overview, since the pages differ by type and role.
-  const pickWs = (v) => { update((d) => { d.session.tenantId = v; d.session.previewRoleId = null; }); navigate("/business"); };
+  const pickWs = (v) => { saveBusiness(v); update((d) => { d.session.tenantId = v; d.session.previewRoleId = null; }); navigate("/business"); };
   const addWs = canAddBusiness() ? <MenuButton icon="plus" onClick={() => setAdding(true)}>Add a business</MenuButton> : null;
   const wsSwitcher = <WorkspaceSwitcher footer={addWs} current={wsList.find((w) => w.id === tenant.id) || { id: tenant.id, name: tenant.name, logoUrl: logoOf(tenant) }} list={wsList} onPick={pickWs} big sub={`${t(`type.${tenant.type}`)} · ${tenant.city || "Nepal"}`} label={t("ws.switch")} />;
 

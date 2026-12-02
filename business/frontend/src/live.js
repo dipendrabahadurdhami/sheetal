@@ -52,6 +52,12 @@ const toInvite = (i) => ({ id: i.id, email: i.email, roleId: i.roleId, scopes: i
 const toBranch = (b) => ({ id: b.id, name: b.name, address: b.address || "", phone: b.phone || "", manager: b.manager || "", receipt: b.receipt || "", status: b.status, rooms: b.rooms, staff: b.staff, live: true });
 const toRole = (r) => ({ id: r.id, key: r.key, name: r.name || undefined, perms: r.perms, system: r.system });
 
+let firstLoad = true; // only the first load of a page brings back the saved business
+const SAVED = "sheetal_open_business";
+/** The business chosen last on this device ("" when none or storage is off). */
+export const savedBusiness = () => { try { return localStorage.getItem(SAVED) || ""; } catch { return ""; } };
+export const saveBusiness = (id) => { try { localStorage.setItem(SAVED, id); } catch { /* storage off: not remembered */ } };
+
 export function useLiveWorkspace() {
   const { db, update } = useStore();
   const current = db.session.tenantId;
@@ -71,7 +77,10 @@ export function useLiveWorkspace() {
       data.workspaces.forEach((w) => liveIds.add(w.id));
       setKnown((n) => n + 1);
       update((d) => {
-        const keep = open && data.workspaces.some((w) => w.id === open) ? open : data.workspaces.some((w) => w.id === d.session.tenantId) ? d.session.tenantId : data.workspaces[0].id;
+        const has = (id) => data.workspaces.some((w) => w.id === id);
+        // The business the person chose last (kept on this device) comes back after a reload, instead of always the first one.
+        const keep = open && has(open) ? open : firstLoad && has(savedBusiness()) ? savedBusiness() : has(d.session.tenantId) ? d.session.tenantId : data.workspaces[0].id;
+        firstLoad = false;
         d.tenants = [...data.workspaces.map((w) => toTenant(w, d.tenants.find((t) => t.id === w.id))), ...d.tenants.filter((t) => !liveIds.has(t.id) && t.id !== "t13")];
         d.session = { ...d.session, userName: data.user.name, userEmail: data.user.email, memberships: data.workspaces.map((w) => w.id), tenantId: keep, liveRoles: Object.fromEntries(data.workspaces.map((w) => [w.id, w.role.id])),
           // The branches the person works in, per business: "all" or a list of names (owners always "all").
