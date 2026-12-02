@@ -30,12 +30,12 @@ export function ApplicationAnswers({ app, form }) {
     .map((q) => [q, answerText(q, a[q.key])]).filter(([, t]) => t);
   if (!rows.length) return null;
   return (
-    <dl className="small" style={{ display: "grid", gridTemplateColumns: "minmax(120px, 40%) 1fr", gap: "4px 12px", margin: "8px 0 0" }}>
+    <dl className="ap-answers small">
       {rows.map(([q, t]) => (
-        <React.Fragment key={q.key}>
+        <div key={q.key}>
           <dt className="muted">{q.label}</dt>
-          <dd style={{ margin: 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{q.kind === "url" ? <a href={t} target="_blank" rel="noreferrer noopener">{t}</a> : t}</dd>
-        </React.Fragment>
+          <dd>{q.kind === "url" ? <a href={t} target="_blank" rel="noreferrer noopener">{t}</a> : t}</dd>
+        </div>
       ))}
     </dl>
   );
