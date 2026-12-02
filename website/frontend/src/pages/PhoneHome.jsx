@@ -11,7 +11,6 @@ import { api } from "../api/endpoints";
 import { toList } from "../api/client";
 import { useMedia } from "../hooks/useAsync";
 import { useSEO } from "../utils/seo";
-import { Avatar } from "../components/ui";
 import { PhoneSearch, HomeTiles } from "../components/PhoneApp";
 import { MiniSkeleton, MiniStrip, PropMini, slimProp } from "../components/PhoneCards";
 import { agencyName, fmtDate, imgUrl } from "../utils/format";
@@ -173,7 +172,7 @@ export default function PhoneHome() {
           <MiniStrip count={partners.loading ? 0 : partners.data.length} loop={!partners.loading} className="pa-circs">
             {partners.loading
               ? Array.from({ length: 5 }, (_, i) => <div key={i} className="pa-circ"><span className="sk" /><div className="sk" style={{ height: 10, width: 48, margin: "6px auto 0" }} /></div>)
-              : partners.data.map((a) => <Link key={a.id} to={`/agency/${a.id}`} className="pa-circ" aria-label={a.name}><span><Avatar src={a.photo} name={a.name} logo /></span><small>{a.name}</small></Link>)}
+              : partners.data.map((a) => <Link key={a.id} to={`/agency/${a.id}`} className="pa-circ" aria-label={a.name}><span>{a.photo ? <img src={imgUrl(a.photo)} alt="" loading="lazy" decoding="async" /> : <b>{(a.name || "?").trim().slice(0, 1).toUpperCase()}</b>}</span><small>{a.name}</small></Link>)}
           </MiniStrip>
         </section>}
       </div>

@@ -3922,3 +3922,13 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   .pa-minis.pa-loop { scroll-snap-type: none; }
   .pa-circs.pa-loop { scroll-snap-type: none; }
 }
+
+/* partners: the whole logo shows inside a clean round, names wrap to two lines */
+@media (max-width: 600px) {
+  .pa-circs { gap: 10px; }
+  .pa-circ { flex: 0 0 84px; }
+  .pa-circ > span { width: 68px; height: 68px; border: 1px solid var(--line); background: #fff; display: flex; align-items: center; justify-content: center; }
+  .pa-circ > span > img { width: 100%; height: 100%; object-fit: contain; padding: 9px; border-radius: 0; }
+  .pa-circ > span > b { font-size: 24px; color: var(--c-crimson); }
+  .pa-circ small { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; margin-top: 7px; font-size: 11.5px; color: var(--text-strong); }
+}
