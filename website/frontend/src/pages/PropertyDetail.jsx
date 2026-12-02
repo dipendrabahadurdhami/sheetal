@@ -4,8 +4,8 @@
 import { clean } from "../utils/sanitize";
 import { onlineBar, useOnlineInfo } from "../components/OnlinePay";
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { MapPin, Heart, Share2, BedDouble, Bath, Ruler, Compass, Car, Calendar, Layers, Phone, MessageCircle, Mail, Check, Eye, Hash, Route as RoadIcon, Sofa,
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, MapPin, Heart, Share2, BedDouble, Bath, Ruler, Compass, Car, Calendar, Layers, Phone, MessageCircle, Mail, Check, Eye, Hash, Route as RoadIcon, Sofa,
   Wallet, Navigation, Home as HomeIcon, Waves, Globe, Star, HandCoins, ShieldCheck, UtensilsCrossed, Sparkles, LayoutGrid, Info, Users, Images,  Clock, Mountain, Wifi } from "lucide-react";
 
 // An icon for any detail row by its words, so details added by hand in the business panel get one too.
@@ -23,7 +23,8 @@ import { AreaMap } from "../components/LocationMap";
 import { useSEO, trackView, SITE_URL } from "../utils/seo";
 import { api } from "../api/endpoints";
 import { toItem, toList } from "../api/client";
-import { useAsync } from "../hooks/useAsync";
+import { useAsync, useMedia } from "../hooks/useAsync";
+import { MiniStrip, PropMini, slimProp } from "../components/PhoneCards";
 import { useApp } from "../context/AppContext";
 import { Lightbox, Empty } from "../components/ui";
 import { Reviews } from "../components/Forms";
@@ -56,6 +57,9 @@ export default function PropertyDetail() {
   const [box, setBox] = useState(null);
   const [open, setOpen] = useState(null);
   const [ai, setAi] = useState(false);
+  const phone = useMedia("(max-width: 600px)");
+  const nav = useNavigate();
+  const [slide, setSlide] = useState(0);
   useSEO(p ? titleOf(p) : "Property", p?.property_description ? String(p.property_description).replace(/<[^>]*>/g, "").slice(0, 160) : undefined, p ? listingSeo(p) : {});
   useEffect(() => { if (p?.name) trackView(window.location.pathname, p.name); }, [p?.name]);
   const related = useAsync(async () => {
@@ -95,6 +99,34 @@ export default function PropertyDetail() {
 
   return (
     <>
+      {phone ? (
+        <>
+          <div className="pd-hero">
+            <div className="pd-slides" onScroll={(e) => setSlide(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
+              {(imgs.length ? imgs : ["/demo/1.jpg"]).slice(0, 12).map((src, i) => <button key={i} type="button" className="pd-slide" aria-label="Open photo" onClick={() => setBox(i)}><img src={src} alt="" loading={i ? "lazy" : "eager"} /></button>)}
+            </div>
+            <button type="button" className="pd-fab pd-back" aria-label="Back" onClick={() => (window.history.length > 1 ? nav(-1) : nav("/"))}><ArrowLeft size={20} /></button>
+            <div className="pd-fabs">
+              <button type="button" className="pd-fab" aria-label="Share" onClick={share}><Share2 size={18} /></button>
+              <button type="button" className="pd-fab" aria-label={fav ? "Remove from saved" : "Save"} onClick={() => toggleFav(p.id)}><Heart size={18} fill={fav ? "var(--c-crimson)" : "none"} color={fav ? "var(--c-crimson)" : "currentColor"} /></button>
+            </div>
+            {imgs.length > 1 && <span className="pd-count">{slide + 1} / {Math.min(imgs.length, 12)}</span>}
+          </div>
+          <div className="pd-info">
+            <div className="pd-price tnum">{price ? fmtPrice(price) : "Price on request"}{price && isStay ? <small> / night</small> : price && isRent ? <small> / month</small> : null}</div>
+            <h1 className="pd-title">{titleOf(p)}</h1>
+            <div className="pd-loc"><MapPin size={14} />{p.property_location}{p.district && !String(p.property_location).includes(p.district) ? `, ${p.district}` : ""}</div>
+            <div className="pd-chips">
+              <span className="tag tag-red">{isStay ? "Stay" : p.kind === "invest" ? "Invest" : p.kind === "project" ? "Project" : `For ${purpose}`}</span>
+              {p.property_type && <span className="tag tag-line">{p.property_type}</span>}
+              {isSold(p) && <span className="tag tag-line">{isRent ? "Rented out" : "Sold"}</span>}
+              {s.beds > 0 && <span className="pd-spec"><BedDouble size={14} />{s.beds}</span>}
+              {s.baths > 0 && <span className="pd-spec"><Bath size={14} />{s.baths}</span>}
+              {s.area && <span className="pd-spec"><Ruler size={14} />{s.area}</span>}
+            </div>
+          </div>
+        </>
+      ) : (
       <div className="container" style={{ paddingTop: 24 }}>
         <div className="crumbs"><Link to="/">Home</Link><span>/</span><Link to={`/${purpose.toLowerCase()}`}>{purpose === "Sale" ? "Buy" : purpose}</Link><span>/</span><span>{p.district || p.property_type}</span></div>
         <div className="row between detail-head" style={{ flexWrap: "wrap", alignItems: "center", gap: 16, marginBottom: 20 }}>
@@ -127,10 +159,11 @@ export default function PropertyDetail() {
           );
         })()}
       </div>
+      )}
 
-      <nav className="subnav" style={{ marginTop: 24 }}>
+      {!phone && <nav className="subnav" style={{ marginTop: 24 }}>
         <div className="container">{[["overview", "Overview"], ["details", "Details"], Array.isArray(p.rooms) && p.rooms.length > 0 && ["rooms", "Rooms"], Array.isArray(p.units) && p.units.length > 0 && ["units", "Units"], amen.length > 0 && ["amenities", "Amenities"], vid && ["video", "Video"], ["location", "Location"], ["reviews", "Reviews"]].filter(Boolean).map(([k, l]) => <a key={k} href={`#${k}`}>{l}</a>)}</div>
-      </nav>
+      </nav>}
 
       <div className="container detail-layout" style={{ marginTop: 0 }}>
         <div>
@@ -193,7 +226,9 @@ export default function PropertyDetail() {
       {related.data?.items?.length > 0 && (
         <section className="container section-sm">
           <h2 style={{ marginBottom: 28 }}>Similar properties</h2>
-          <div className="grid-cards">{related.data.items.map((r) => <PropertyCard key={r.id} p={r} />)}</div>
+          {phone
+            ? <MiniStrip count={related.data.items.length}>{related.data.items.map((r) => <PropMini key={r.id} p={slimProp(r)} />)}</MiniStrip>
+            : <div className="grid-cards">{related.data.items.map((r) => <PropertyCard key={r.id} p={r} />)}</div>}
         </section>
       )}
 

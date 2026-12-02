@@ -4121,3 +4121,34 @@ html:has(.job-apply) .wa-btn { display: none !important; }
 [data-theme~="red"] .pa-q span svg, [data-theme~="dark"] .pa-q span svg { color: var(--c-white); }
 [data-theme~="red"] .pa-q > span { background: color-mix(in srgb, var(--c-white) 16%, transparent); }
 [data-theme~="dark"] .pa-q > span { background: color-mix(in srgb, var(--c-white) 10%, transparent); }
+
+/* Phone listing page: photos edge to edge with floating buttons, price first, then the details */
+@media (max-width: 600px) {
+  .pd-hero { position: relative; background: var(--surface-2); }
+  .pd-slides { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .pd-slides::-webkit-scrollbar { display: none; }
+  .pd-slide { flex: 0 0 100%; scroll-snap-align: center; padding: 0; border: 0; background: none; aspect-ratio: 4 / 3; display: block; }
+  .pd-slide img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .pd-fab { width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(255,255,255,.92); color: #222; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 6px rgba(0,0,0,.25); padding: 0; }
+  .pd-back { position: absolute; top: calc(env(safe-area-inset-top) + 10px); left: 12px; }
+  .pd-fabs { position: absolute; top: calc(env(safe-area-inset-top) + 10px); right: 12px; display: flex; gap: 8px; }
+  .pd-count { position: absolute; right: 12px; bottom: 12px; padding: 3px 10px; border-radius: 10px; background: rgba(0,0,0,.55); color: #fff; font-size: 12px; font-weight: 500; }
+  .pd-info { padding: 14px 16px 6px; display: flex; flex-direction: column; gap: 6px; }
+  .pd-price { font-family: var(--font-display); font-size: 24px; font-weight: 600; color: var(--text-strong); line-height: 1.1; }
+  .pd-price small { font-family: var(--font-ui); font-size: 13px; font-weight: 400; color: var(--muted); }
+  .pd-title { margin: 0; font-size: 16px; font-weight: 500; line-height: 1.35; color: var(--text-strong); }
+  .pd-loc { display: flex; align-items: center; gap: 5px; font-size: 13px; color: var(--muted); }
+  .pd-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
+  .pd-spec { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--text-strong); padding: 2px 8px; border-radius: 8px; background: var(--surface); }
+  .detail-layout { padding-top: 0; }
+  .detail-section { padding-top: 18px; }
+  .detail-section h3 { font-size: 16px; }
+}
+
+/* Phone results: four across at most; one, two or three results share the width */
+@media (max-width: 600px) {
+  .pa-grid3 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 6px; }
+  .pa-grid3[data-n="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pa-grid3 .pa-mini-t b { font-size: 11px; }
+  .pa-grid3 .pa-mini-t span { font-size: 10px; }
+}
