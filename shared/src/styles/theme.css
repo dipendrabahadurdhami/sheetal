@@ -4528,3 +4528,34 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   .map-prw .pa-prow-t { padding-right: 38px; }
   .map-prw.on .pa-prow { box-shadow: 0 0 0 2px var(--accent); }
 }
+
+/* ---- phone polish pass: headings aligned, empty states centred, steps in one line, calm About and Technology heads ---- */
+@media (max-width: 600px) {
+  .page-head .row.between { align-items: stretch !important; }
+  .page-head .row.between > div { width: 100%; }
+  main .empty, main .empty p { text-align: center !important; }
+  .empty { display: flex; flex-direction: column; align-items: center; padding: 56px 24px; }
+  .empty p { display: flex; flex-direction: column; align-items: center; gap: 4px; line-height: 1.45; }
+  .empty p .btn { margin-top: 14px !important; }
+  .result-box b { font-size: 22px; }
+  .pl .pl-head h1 { font-size: 24px; }
+  .pl .pl-rail { flex-direction: row; flex-wrap: nowrap; gap: 6px; padding: 0; border: 0; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
+  .pl .pl-rail::-webkit-scrollbar { display: none; }
+  .pl .pl-rail button { flex: none; white-space: nowrap; padding: 6px 12px 6px 6px; gap: 8px; border-radius: 999px; background: var(--surface); }
+  .pl .pl-rail button:not(.on) span { display: none; }
+  .pl .pl-rail button:not(.on) { padding: 6px; }
+  .pl .pl-bar-in .pl-prog { gap: 8px; }
+  .pl .pl-bar-in .pl-prog span { white-space: nowrap; font-size: 12px; }
+  .pl .pl-bar-in .pl-prog div { flex: 1 1 24px; min-width: 24px; }
+  .ab3-hero::before, .ab3-hero::after { display: none !important; }
+  .ab3-hero, .ab3-hero .ab-head, .ab3-hero .ab-head * { text-align: left !important; }
+  .ab3-hero h1, .ab3-hero p, .ab3-hero .ab-eyebrow, .ab3-hero .ab3-stats span, .ab3-hero .ab3-stats b { text-shadow: none !important; }
+  .ab3 .ab3-stats { display: grid !important; grid-template-columns: repeat(3, 1fr); gap: 8px; justify-content: stretch; margin: 18px 0 0; }
+  .ab3 .ab3-stats > div { flex: none; align-items: flex-start; text-align: left; padding: 12px !important; border-radius: 14px; background: var(--surface); }
+  .ab3 .ab3-stats b { font-size: 22px; }
+  .ab3 .ab3-stats span { font-size: 12px; }
+  .tech-hero-in { padding-top: 16px; padding-bottom: 20px; gap: 14px; }
+  .tech-logo { justify-content: flex-start; }
+  .tech-logo img { max-width: 150px; padding: 10px; border-radius: 14px; }
+  .tech-hero h1 { font-size: 26px; }
+}
