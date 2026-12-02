@@ -90,7 +90,7 @@ export function DetailSide({ p, price: listed, unit: per, open, setOpen, InvestF
         {agent.email && <a href={`mailto:${agent.email}`} className="ds-ico"><Mail size={17} /><span>Email</span></a>}
         <Link to={agent.id ? `/agency/${agent.id}` : "#"} className="ds-ico"><Building2 size={17} /><span>Profile</span></Link>
       </div>
-      <p className="tiny muted ds-trust"><ShieldCheck size={13} aria-hidden="true" />{kind === "stay" && stay?.bookable ? "Pay by Fonepay QR. Your room is held until the hotel confirms." : online?.on ? "Pay by Fonepay QR. The business confirms after checking your payment." : "Free to ask. Your details go only to this business."}</p>
+      {((kind === "stay" && stay?.bookable) || online?.on) && <p className="tiny muted ds-trust"><ShieldCheck size={13} aria-hidden="true" />{kind === "stay" && stay?.bookable ? "Pay by Fonepay QR. Your room is held until the hotel confirms." : "Pay by Fonepay QR. The business confirms after checking your payment."}</p>}
 
       <ActionWindow open={open} onClose={() => setOpen(null)} p={p} stay={stay} online={online} kind={kind} InvestForm={InvestForm} />
     </div>
