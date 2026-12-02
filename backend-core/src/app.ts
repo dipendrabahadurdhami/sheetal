@@ -15,6 +15,7 @@ import type { Config } from "@sheetal/platform/core/config";
 import { createCache, type Cache } from "./lib/cache.js";
 import { createDb, type Db } from "@sheetal/platform/db/client";
 import { errorHandler, notFoundHandler } from "@sheetal/platform/core/errors";
+import { pushRoutes } from "./modules/push.js";
 import { healthRoutes } from "./routes/health.js";
 import { Mailer } from "./lib/mailer.js";
 import { registerAuth } from "./modules/auth/sessions.js";
@@ -29,7 +30,7 @@ declare module "fastify" {
   }
 }
 
-export interface AppDeps { db?: Db; cache?: Cache }
+export interface AppDeps { db?: Db; cache?: Cache; /** Tests hand in a push sender; real runs read the keys from the Setup center. */ push?: import("@sheetal/platform/push/service").PushService }
 
 export async function buildBaseApp(config: Config, deps: AppDeps = {}): Promise<FastifyInstance> {
   const app = Fastify({
@@ -63,6 +64,7 @@ export async function buildBaseApp(config: Config, deps: AppDeps = {}): Promise<
   registerAuth(app);
 
   await app.register(healthRoutes);
+  await app.register(pushRoutes, { prefix: "/v1", push: deps.push });   // push notification devices and the on/off setting (all three APIs)
 
   app.addHook("onClose", async () => {
     await app.db?.$disconnect();

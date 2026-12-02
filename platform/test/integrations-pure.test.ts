@@ -116,7 +116,7 @@ describe("fields and safe words", () => {
 describe("registry", () => {
   it("is consistent and offers the right things to each scope", () => {
     expect(registryProblems()).toEqual([]);
-    expect(INTEGRATIONS.filter((i) => i.describe().built).map((i) => i.id).sort()).toEqual(["ai.anthropic", "ai.gemini", "ai.openai", "cloudflare", "esewa", "fonepay", "google", "khalti", "voice.elevenlabs", "whatsapp"]); // AI built in P3-BE-8
+    expect(INTEGRATIONS.filter((i) => i.describe().built).map((i) => i.id).sort()).toEqual(["ai.anthropic", "ai.gemini", "ai.openai", "cloudflare", "esewa", "fonepay", "google", "khalti", "push", "voice.elevenlabs", "whatsapp"]); // AI built in P3-BE-8
     const biz = specsFor("business").map((s) => s.id);
     expect(biz).toContain("esewa"); expect(biz).toContain("delivery.pathao"); expect(biz).toContain("tax.cbms");
     expect(biz).not.toContain("cloudflare"); expect(biz).not.toContain("google");

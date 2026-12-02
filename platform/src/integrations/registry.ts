@@ -8,6 +8,7 @@ import type { Integration, IntegrationScope, IntegrationSpec } from "./types.js"
 import { shell } from "./providers/base.js";
 import { EsewaIntegration, FonepayIntegration, KhaltiIntegration } from "./providers/payments.js";
 import { CloudflareIntegration, GoogleIntegration, WhatsappIntegration } from "./providers/web.js";
+import { PushIntegration } from "./providers/push.js";
 import { AnthropicIntegration, ElevenLabsIntegration, GeminiIntegration, OpenAiIntegration } from "./providers/ai.js";
 
 const key = (label: string, k = "apiKey") => ({ key: k, label: { en: label }, required: true, secret: true, maxLength: 400 } as const);
@@ -23,7 +24,7 @@ export const INTEGRATIONS: readonly Integration[] = [
   new WhatsappIntegration(),
   shell({ id: "sms", name: { en: "SMS" }, group: "messaging", icon: "message-square", scopes: ["platform"], modes: ["live"], fields: [text("provider", "Provider"), key("Token", "token"), text("sender", "Sender name")], capabilities: ["messages.send"], note: { en: "Not used for now: WhatsApp sends instead." } }),
   shell({ id: "email", name: { en: "Email" }, group: "email", icon: "mail", scopes: ["platform"], modes: ["live"], fields: [text("accountId", "Cloudflare account id"), key("API token", "apiToken"), text("domain", "Domain")], requires: ["cloudflare"], capabilities: ["email.send"] }),
-  new CloudflareIntegration(), new GoogleIntegration(),
+  new CloudflareIntegration(), new GoogleIntegration(), new PushIntegration(),
   // Built in P3-BE-8 (providers/ai.ts): same ids and fields as the shells they replace.
   new AnthropicIntegration(), new OpenAiIntegration(), new GeminiIntegration(), new ElevenLabsIntegration(),
   shell({ id: "meta", name: { en: "Facebook and Instagram" }, group: "social", icon: "megaphone", scopes: BOTH, modes: ["live"], fields: [text("appId", "App id", true), key("App secret", "appSecret"), text("pageId", "Page id"), key("Page token", "pageToken")], capabilities: ["messages.send", "social.post"] }),

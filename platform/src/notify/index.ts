@@ -12,6 +12,7 @@ import { hasPerm } from "../tenancy/perms.js";
 import { STAFF_GRANTS } from "../tenancy/staff-roles.js";
 import { reconcileOldNames } from "../tenancy/branch-links.js";
 import { worksAt } from "../tenancy/works-at.js";
+import { firePush } from "../push/service.js";
 
 export interface Note { type: string; title: string; message?: string; link?: string; tenantId?: string | null }
 
@@ -19,6 +20,7 @@ export async function notify(db: Db, userIds: (string | null | undefined)[], not
   const ids = [...new Set(userIds.filter((x): x is string => !!x))];
   if (!ids.length) return;
   await db.notification.createMany({ data: ids.map((userId) => ({ userId, tenantId: note.tenantId ?? null, type: note.type, title: note.title.slice(0, 200), message: (note.message ?? "").slice(0, 1000), link: note.link })) });
+  firePush(ids, note);   // also to phones and browsers when push is set up (never waits, never fails the caller)
 }
 
 /**

@@ -999,6 +999,36 @@ model Notification {
   @@map("notifications")
 }
 
+/// A phone, browser or Windows app that may be sent push notifications for a person. kind: fcm (Android, token) or webpush (browser or
+/// Windows app: token is the push endpoint, p256dh and auth are the browser's keys). One row per device; a dead one is removed when the provider says so.
+/// @app workspace
+model DeviceToken {
+  id         String   @id @default(cuid())
+  userId     String   @map("user_id")
+  kind       String
+  token      String   @unique
+  p256dh     String?
+  auth       String?
+  /// android, web or windows (for the person's own device list).
+  platform   String   @default("web")
+  label      String?
+  createdAt  DateTime @default(now()) @map("created_at")
+  lastSeenAt DateTime @default(now()) @map("last_seen_at")
+
+  @@index([userId])
+  @@map("device_tokens")
+}
+
+/// A person's push on/off setting. No row = on. Off stops push only; the bell inside the panel still fills.
+/// @app workspace
+model PushPref {
+  userId    String   @id @map("user_id")
+  enabled   Boolean  @default(true)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("push_prefs")
+}
+
 // ───────────── Support (Message Sheetal) ─────────────
 
 /// Where a ticket stands: open = waiting for Sheetal, waiting = Sheetal answered, closed.

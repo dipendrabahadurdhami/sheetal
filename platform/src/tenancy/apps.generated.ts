@@ -125,6 +125,8 @@ export const APPS: readonly AppManifest[] = [
       "IntegrationTestLog",
       "ApprovalRequest",
       "Notification",
+      "DeviceToken",
+      "PushPref",
       "ApiKey",
       "DocCounter",
       "MailDomain",

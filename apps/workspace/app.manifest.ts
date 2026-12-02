@@ -129,6 +129,8 @@ const manifest = {
     "IntegrationTestLog",
     "ApprovalRequest",
     "Notification",
+    "DeviceToken",
+    "PushPref",
     "ApiKey",
     "DocCounter",
     "MailDomain",
