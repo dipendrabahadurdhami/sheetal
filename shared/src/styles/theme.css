@@ -4042,3 +4042,27 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   .pa-msec { margin-top: 24px; }
   .pa-msec:first-child { margin-top: 8px; }
 }
+
+/* Phone menu top: logo mark left, name centred, close right; taller; no login card (the bottom bar has Log in) */
+@media (max-width: 600px) {
+  .pa-menu .pa-mtop { display: grid; grid-template-columns: 56px 1fr 56px; align-items: center; height: 68px; padding: 6px 8px 0 14px; }
+  .pa-menu .pa-mtop-mark { display: flex; align-items: center; }
+  .pa-menu .pa-mtop-mark img { height: 36px; width: auto; }
+  .pa-menu .pa-mtop-word { justify-self: center; width: 112px; height: 32px; }
+  .pa-menu .pa-mtop .pa-hbtn { justify-self: end; width: 44px; height: 44px; }
+  .pa-msec:first-child { margin-top: 4px; }
+}
+@media (max-width: 600px) { .pa-menu .pa-mtiles.c5 .pa-mtile { height: 58px; } }
+
+/* Phone menu: each group sits on its own softly different tint, so the groups read as clean separate blocks */
+@media (max-width: 600px) {
+  .pa-menu .pa-msec { margin-top: 10px; padding: 8px 4px; border-radius: 16px; }
+  .pa-menu .pa-msec:first-child { margin-top: 4px; }
+  .pa-menu .pa-msec:nth-child(1) { background: color-mix(in srgb, var(--c-crimson) 6%, transparent); }
+  .pa-menu .pa-msec:nth-child(2) { background: color-mix(in srgb, var(--c-slate) 6%, transparent); }
+  .pa-menu .pa-msec:nth-child(3) { background: color-mix(in srgb, var(--c-crimson) 10%, transparent); }
+  .pa-menu .pa-msec:nth-child(4) { background: color-mix(in srgb, var(--c-slate) 10%, transparent); }
+  .pa-menu .pa-msec:nth-child(5) { background: color-mix(in srgb, var(--c-crimson) 6%, transparent); }
+  [data-theme~="dark"] .pa-menu .pa-msec:nth-child(odd), [data-theme~="red"] .pa-menu .pa-msec:nth-child(odd) { background: color-mix(in srgb, var(--text-strong) 7%, transparent); }
+  [data-theme~="dark"] .pa-menu .pa-msec:nth-child(even), [data-theme~="red"] .pa-menu .pa-msec:nth-child(even) { background: color-mix(in srgb, var(--text-strong) 12%, transparent); }
+}

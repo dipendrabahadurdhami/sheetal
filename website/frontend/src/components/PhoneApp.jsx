@@ -235,10 +235,10 @@ const SHORT = { "/sale": "Buy", "/rent": "Rent", "/stays": "Stays", "/project": 
   "/tools/emi": "EMI", "/tools/units": "Units", "/tools/land-price": "Land", "/tools/property-tax": "Tax", "/tools/roi": "Yield", "/tools/rent-vs-buy": "Rent/Buy", "/tools/afford": "Afford", "/tools/invest-return": "Return", "/tools/host-income": "Host", "/tools/pay-schedule": "Schedule",
   "/blog": "Journal", "/rates-and-trends": "Rates", "/gallery": "Gallery", "/offers": "Offers", "/help/booking": "Help",
   "/about": "About", "/careers": "Careers", "tel:+9779801000434": "Contact", "/pricing": "Pricing", "/business": "Business" };
-// Every menu link by its address, then the menu laid out in full rows of four (Explore 12 in fours, the rest in fives).
+// Every menu link by its address, then the menu laid out in full rows of four (every group five across: 10, 5, 10, 5, 5).
 const ALL_ROWS = Object.fromEntries([...GROUPS.flatMap(([, , rows]) => rows).map((r) => [r[3], r]), ["https://wa.me/9779801136817", [MessageCircle, "WhatsApp", "", "https://wa.me/9779801136817", false, true]], ["/privacy-policy", [ShieldCheck, "Privacy", "", "/privacy-policy"]], ["/terms-and-conditions", [FileText, "Terms", "", "/terms-and-conditions"]]]);
 const MENU_GROUPS = [
-  ["/sale", "/rent", "/stays", "/project", "/investment/explore", "/map", "/partners?type=agency", "/property-demand", "/requirement", "/post-property", "/my-profile?tab=saved", "/my-profile"],
+  ["/sale", "/rent", "/stays", "/project", "/investment/explore", "/map", "/partners?type=agency", "/property-demand", "/requirement", "/post-property"],
   ["/services/home-loan", "/services/legal-help", "/services/management", "/services/pay-rent", "/services/valuation"],
   ["/tools/emi", "/tools/units", "/tools/land-price", "/tools/property-tax", "/tools/roi", "/tools/rent-vs-buy", "/tools/afford", "/tools/invest-return", "/tools/host-income", "/tools/pay-schedule"],
   ["/blog", "/rates-and-trends", "/gallery", "/offers", "/help/booking"],
@@ -272,14 +272,18 @@ export function PhoneMenu({ onClose }) {
       <nav className="pa-menu" aria-label="Menu"
         onTouchStart={(e) => { swipe.current = e.touches[0].clientY; }}
         onTouchEnd={(e) => { if (swipe.current != null && swipe.current - e.changedTouches[0].clientY > 70 && e.target.closest(".pa-foot, .pa-mtop")) onClose(); swipe.current = null; }}>
-        <div className="pa-mtop"><PhoneLogo /><button type="button" className="pa-hbtn" aria-label="Close menu" onClick={onClose}><X size={22} /></button></div>
-        {user
-          ? <Link to="/my-profile" className="pa-person" onClick={onClose}><User size={22} /><span><b>{name}</b>{user.email && user.email !== name && <small>{user.email}</small>}</span><ChevronRight size={16} /></Link>
-          : <button className="pa-person" onClick={() => { onClose(); setAuth("login"); }}><User size={22} /><span><b>Log in or sign up</b><small>Save homes, get alerts</small></span><ChevronRight size={16} /></button>}
+        <div className="pa-mtop">
+          <Link to="/" className="pa-mtop-mark" aria-label="Sheetal Property home" onClick={onClose}><img src="/brand/logo-mark.png" alt="" /></Link>
+          <svg className="pa-mtop-word" viewBox="0 0 112 32" width="112" height="32" role="img" aria-label="Sheetal Property" focusable="false">
+            <text x="0" y="14" textLength="112" lengthAdjust="spacing" className="pa-lw1">SHEETAL</text>
+            <text x="0" y="29" textLength="112" lengthAdjust="spacing" className="pa-lw2">PROPERTY</text>
+          </svg>
+          <button type="button" className="pa-hbtn" aria-label="Close menu" onClick={onClose}><X size={22} /></button>
+        </div>
         <div className="pa-groups">
           {MENU_GROUPS.map((keys, gi) => (
             <section key={gi} className="pa-msec">
-              <div className={`pa-mtiles ${gi === 0 ? "c4" : "c5"}`}>{keys.map((to) => {
+              <div className="pa-mtiles c5">{keys.map((to) => {
                 const [I, t, , , , ext] = ALL_ROWS[to];
                 const inner = <><span><I size={22} strokeWidth={1.75} /></span><em>{SHORT[to] || t}</em></>;
                 return ext || to.startsWith("tel:") || to.startsWith("http")
