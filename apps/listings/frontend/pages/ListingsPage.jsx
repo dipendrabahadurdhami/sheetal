@@ -61,7 +61,7 @@ export function ListingsPage({ tenant, canEdit, onChanged }) {
 
   return (
     <>
-      <PageHead title={t("nav.listings")} sub={counts.published + " live · " + (Object.entries(counts).filter(([k]) => k !== "all").reduce((a, [, n]) => a + n, 0)).toLocaleString("en-IN") + " in total"}
+      <PageHead dock title={t("nav.listings")} sub={counts.published + " live · " + (Object.entries(counts).filter(([k]) => k !== "all").reduce((a, [, n]) => a + n, 0)).toLocaleString("en-IN") + " in total"}
         actions={<><DataActions kind="listings" onlyExport={!canEdit} />{canEdit && <Button icon="plus" onClick={() => { update((d) => { if (d.drafts[tenant.id]?.editId) delete d.drafts[tenant.id]; }); navigate("/business/listings/new"); }}>{t("listings.new")}</Button>}</>} />
       {draft && !draft.editId && (
         <div className="pf-alert progress"><Icon name="file-pen" size={18} /><div><b>{t("listings.draftTitle")}</b><span>{t("listings.draftText", { kind: kindName(draft.kind) })}</span></div><Button size="sm" onClick={() => navigate("/business/listings/new")}>{t("listings.resume")}</Button></div>

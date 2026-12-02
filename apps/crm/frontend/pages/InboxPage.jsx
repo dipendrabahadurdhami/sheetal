@@ -12,7 +12,7 @@ import { useT } from "@sheetal/shared/core/i18n";
 import { useRouter } from "@sheetal/shared/core/router";
 import { fdate, fdatetime, inDays, rsShort } from "@sheetal/shared/core/format";
 import { Icon } from "@sheetal/shared/core/icons";
-import { Badge, Button, Drawer, Empty, Field, PageHead, Seg, Select, useToast } from "@sheetal/ui/primitives";
+import { Badge, Button, Drawer, Empty, Field, PageHead, Select, Tabs, useToast } from "@sheetal/ui/primitives";
 import { bizApi } from "@sheetal/sdk/client";
 import { useApiGet, useApiList } from "@sheetal/sdk/hooks";
 
@@ -62,7 +62,8 @@ export function InboxPage({ tenant, Finder, onChanged }) {
 
   return (
     <>
-      <PageHead title={t("nav.inbox")} sub={t("inbox.sub")} actions={<><DataActions kind="leads" />{Finder && <Button variant="outline" icon="radar" onClick={() => setFinder(true)}>{t("ai.findLeads")}</Button>}<Seg value={view} onChange={setView} options={[{ id: "inbox", label: t("inbox.inbox"), icon: "inbox" }, { id: "pipeline", label: t("inbox.pipeline"), icon: "kanban" }]} /><Button variant="ghost" icon="plug" onClick={() => navigate("/business/channels")}>{t("inbox.channels")}</Button></>} />
+      <PageHead dock title={t("nav.inbox")} sub={t("inbox.sub")} actions={<><DataActions kind="leads" />{Finder && <Button variant="outline" icon="radar" onClick={() => setFinder(true)}>{t("ai.findLeads")}</Button>}<Button variant="ghost" icon="plug" onClick={() => navigate("/business/channels")}>{t("inbox.channels")}</Button></>} />
+      <Tabs value={view} onChange={setView} tabs={[{ id: "inbox", label: t("inbox.inbox"), icon: "inbox" }, { id: "pipeline", label: t("inbox.pipeline"), icon: "kanban" }]} />
       {Finder && <Drawer open={finder} onClose={() => setFinder(false)} title={t("ai.leadsTitle")} sub={t("ai.leadsSub")}><Finder tenant={tenant} only="leads" /></Drawer>}
       {view === "inbox" && (
         <div className="card pf-inbox">

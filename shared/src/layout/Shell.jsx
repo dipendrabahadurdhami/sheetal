@@ -93,6 +93,7 @@ export function Shell({ sub, nav, settings, mark, markImg, sideFooter, topExtra,
   const setSide = (v) => { setSideChoice(v); try { localStorage.setItem(sideKey, v); } catch { /* storage off */ } };
   const cycleSide = () => setSide(SIDES[(SIDES.indexOf(side) + 1) % SIDES.length]);
   const dockOn = !phone && side === "full";
+  const [dockSlot, setDockSlot] = useState(null); // the box under the open page in the side column where DockActions put their buttons
   const [dockEpoch, setDockEpoch] = useState(0); // bumps when a claim is let go, so tabs that were turned away try again
   const dockCtx = React.useMemo(() => ({
     on: dockOn,
@@ -104,7 +105,8 @@ export function Shell({ sub, nav, settings, mark, markImg, sideFooter, topExtra,
       const key = JSON.stringify([info.value, info.tabs.map((x) => [x.id, x.label, x.count ?? null])]);
       setDockInfo((cur) => (cur?.key === key ? cur : { key, value: info.value, tabs: info.tabs.map(({ id: i, label, count }) => ({ id: i, label, count })) }));
     },
-  }), [dockOn, dockEpoch]);
+    slot: dockOn ? dockSlot : null,
+  }), [dockOn, dockEpoch, dockSlot]);
   const [sheet, setSheet] = useState(null); // "areas" | "more" | "new" | null (phone sheets)
   useEffect(() => { setSheet(null); }, [path]);
   // A sheet takes the focus when it opens (first link, or the open one) and gives it back to the button that opened it;
@@ -204,6 +206,7 @@ export function Shell({ sub, nav, settings, mark, markImg, sideFooter, topExtra,
             {tabsHere && tabButtons()}
           </div>
         )}
+        {on && !kidOn && dockOn && <div className={`sh-actions ${subClosed && expandable ? "closed" : ""}`} ref={setDockSlot} />}
       </React.Fragment>
     );
   };

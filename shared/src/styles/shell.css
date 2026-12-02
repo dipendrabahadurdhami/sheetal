@@ -191,3 +191,10 @@ html.has-brand { --sh-rail-on-ink: var(--accent); --sh-rail-on-text: color-mix(i
 .sh-app .sh-sub a:hover { background: var(--surface); color: var(--text-strong); }
 .sh-sub a small { font-size: 11.5px; color: var(--muted); }
 .sh-sub .sh-sub2 { margin: 0 0 4px 12px; }
+
+/* page buttons that live in the side column (Import, Export, Find leads…): rows like the sub-pages, no boxes */
+.sh-actions { display: grid; gap: 1px; margin: 4px 0 6px 20px; padding: 6px 0 0 8px; border-top: 1px solid var(--line); }
+.sh-actions:empty, .sh-actions.closed { display: none; }
+.sh-actions .btn, .sh-actions .seg button { width: 100%; justify-content: flex-start; height: 34px; padding: 0 10px; border: 0; background: none; box-shadow: none; color: var(--muted); font-size: 13.5px; font-weight: 400; border-radius: 8px; }
+.sh-actions .btn:hover { background: var(--surface); color: var(--text-strong); }
+.sh-actions .btn svg { flex: none; }
