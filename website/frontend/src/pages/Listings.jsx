@@ -15,6 +15,7 @@ import { PageHead, Pagination, Empty } from "../components/ui";
 import { Dropdown } from "../components/Dropdown";
 import { SearchFilters } from "../components/SearchFilters";
 import { SortSheet } from "../components/PhoneApp";
+import { MiniSkeleton, PropMini, slimProp } from "../components/PhoneCards";
 import { platformListings, matches } from "../utils/platformDb";
 
 const PER = 12;
@@ -38,7 +39,8 @@ export default function Listings({ purpose }) {
   const page = Number(params.get("page") || 1);
   const q = Object.fromEntries(params);
   const hasFilters = FILTER_KEYS.some((k) => q[k]) || purpose === "search";
-  const key = params.toString() + purpose;
+  const per = phone ? 18 : PER;
+  const key = params.toString() + purpose + per;
 
   // business listings published from Sheetal workspaces go first on page 1
   // Only without the API: listings saved in this browser by the sample business panel (never on the live site).
@@ -48,8 +50,8 @@ export default function Listings({ purpose }) {
   });
   const { data, loading } = useAsync(() => {
     const add = (r) => ({ ...r, items: [...own, ...(r?.items || []).filter((x) => !own.some((o) => o.id === x.id))] });
-    if (!hasFilters) return api.byPurpose(purpose, page, PER).then(toList).then(add, () => ({ items: own }));
-    const p = { ...q, page, per_page: PER };
+    if (!hasFilters) return api.byPurpose(purpose, page, per).then(toList).then(add, () => ({ items: own }));
+    const p = { ...q, page, per_page: per };
     if (purpose !== "search") p.advertisement_purpose = meta.api;
     return api.search(p).then(toList).then(add, () => ({ items: own }));
   }, [key]);
@@ -76,8 +78,8 @@ export default function Listings({ purpose }) {
   return (
     <>
       {sortOpen && <SortSheet value={q.price_order || ""} onChange={(v) => set("price_order", v)} onClose={() => setSortOpen(false)} />}
-      <div className="tools-hero listings-hero"><PageHead crumbs={[{ label: meta.kicker }]} kicker={meta.kicker} title={meta.title}>{meta.text}</PageHead></div>
-      <div className="container listing-layout">
+      {!phone && <div className="tools-hero listings-hero"><PageHead crumbs={[{ label: meta.kicker }]} kicker={meta.kicker} title={meta.title}>{meta.text}</PageHead></div>}
+      <div className={`container listing-layout${phone ? " pa-results" : ""}`}>
         {wide && filters}
         {!wide && showFilters && (
           <div className="pa-sheet" role="dialog" aria-label="All filters">
@@ -88,7 +90,15 @@ export default function Listings({ purpose }) {
         )}
         <section>
           {phone && <ResultsSearch kind={purpose} value={q.keyword} onSearch={(v) => set("keyword", v)} />}
-          <div className="toolbar">
+          {phone && <SearchTabs />}
+          {phone && (
+            <div className="pa-acts">
+              <button type="button" className={`pa-chip ${active.length ? "on" : ""}`} onClick={() => setShowFilters(true)}><SlidersHorizontal size={14} /> Filters{active.length ? ` (${active.length})` : ""}</button>
+              <button type="button" className={`pa-chip ${q.price_order ? "on" : ""}`} onClick={() => setSortOpen(true)}>Sort</button>
+              <Link to={`/map${purpose === "sale" || purpose === "rent" ? `?advertisement_purpose=${purpose}` : ""}`} className="pa-chip"><MapPin size={14} /> Map</Link>
+            </div>
+          )}
+          {!phone && <div className="toolbar">
             <SearchTabs />
             <div className="row" style={{ gap: 8 }}>
               {!wide && <button className="btn btn-outline btn-sm" onClick={() => setShowFilters((s) => !s)}><SlidersHorizontal size={15} /> Filters{active.length ? ` (${active.length})` : ""}</button>}
@@ -101,7 +111,7 @@ export default function Listings({ purpose }) {
                 <button className={layout === "list" ? "on" : ""} onClick={() => setLayout("list")} aria-label="List"><List size={15} /></button>
               </div>
             </div>
-          </div>
+          </div>}
           {phone && !loading && data?.total > 0 && <div className="pa-count"><b>{data.total.toLocaleString("en-IN")}</b> places {purpose === "rent" ? "for rent" : purpose === "sale" ? "for sale" : "found"}</div>}
           {active.length > 0 && (
             <div className="row-wrap" style={{ gap: 8, marginBottom: 20 }}>
@@ -110,7 +120,9 @@ export default function Listings({ purpose }) {
           )}
           {!loading && !data?.items?.length
             ? <Empty title="No properties match">Try a nearby locality or remove a filter.</Empty>
-            : <PropertyGrid loading={loading} items={data?.items || []} count={9} layout={layout} />}
+            : phone
+              ? <div className="pa-grid3">{loading ? <MiniSkeleton n={9} /> : (data?.items || []).map((p) => <PropMini key={p.id} p={slimProp(p)} />)}</div>
+              : <PropertyGrid loading={loading} items={data?.items || []} count={9} layout={layout} />}
           <Pagination page={page} last={data?.last} onChange={(n) => { const p = new URLSearchParams(params); p.set("page", n); setParams(p); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
         </section>
       </div>
