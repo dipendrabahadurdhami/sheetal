@@ -4630,3 +4630,8 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   .pl textarea { height: auto; min-height: 96px; }
   .pl .pl-side { display: none; }
 }
+@media (max-width: 600px) {
+  .pl .pl-card-head { padding-top: 14px !important; }
+  .pl .pl-card-head p { margin-top: 2px; }
+  .pl .pl-card-body { padding-top: 4px !important; }
+}
