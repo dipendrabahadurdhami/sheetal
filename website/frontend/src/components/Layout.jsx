@@ -38,7 +38,7 @@ const MORE_RE = /^\/(investment|property-demand|offers|services\/|requirement|bl
 function PullTab({ onOpen }) {
   useEffect(() => {
     let y0 = null;
-    const st = (e) => { y0 = e.touches[0].clientY <= 56 ? e.touches[0].clientY : null; };
+    const st = (e) => { y0 = e.touches[0].clientY <= 56 && !(e.target.closest && e.target.closest(".pa-sheet, .pa-full, .pa-menu")) ? e.touches[0].clientY : null; };
     const mv = (e) => { if (y0 == null) return; if (e.cancelable) e.preventDefault(); if (e.touches[0].clientY - y0 > 40) { y0 = null; onOpen(); } };
     const en = () => { y0 = null; };
     document.addEventListener("touchstart", st, { passive: true });
