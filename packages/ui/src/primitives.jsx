@@ -109,7 +109,7 @@ export function Table({ columns, rows, onRowClick, empty, rowKey = "id", minWidt
 // row of tabs per page dock; `publish` sends it the current tabs and value after each render.
 export const DockCtx = createContext(null);
 export const NoDockCtx = createContext(false);
-export function Tabs({ tabs, value, onChange }) {
+export function Tabs({ tabs, value, onChange, side = false }) {
   const dock = useContext(DockCtx);
   const blocked = useContext(NoDockCtx);
   const id = React.useId();
@@ -125,6 +125,12 @@ export function Tabs({ tabs, value, onChange }) {
   useEffect(() => { if (mine) dock.publish(id, { tabs, value, onChange }); });
   useEffect(() => () => dock?.release(id), []);
   if (mine) return null;
+  // side: when not docked, a vertical list beside the page (the old in-page section list) instead of a row of tabs.
+  if (side) return (
+    <nav className="pf-settings-nav">
+      {tabs.map((tb) => <button key={tb.id} type="button" className={value === tb.id ? "on" : ""} aria-current={value === tb.id ? "true" : undefined} onClick={() => onChange(tb.id)}>{tb.icon && <Icon name={tb.icon} size={16} />}{tb.label}{tb.count != null && <span className="pf-count">{tb.count}</span>}</button>)}
+    </nav>
+  );
   return (
     <div className="tabs pf-tabs" role="tablist">
       {tabs.map((tb) => (

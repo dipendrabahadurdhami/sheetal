@@ -181,3 +181,7 @@ html.has-brand { --sh-rail-on-ink: var(--accent); --sh-rail-on-text: color-mix(i
 .side-mini .sh-sub { display: none; }
 /* the page column never scrolls sideways */
 .sh-col-list { overflow-x: hidden; }
+
+/* a folding group heading (Settings → Advanced) */
+.sh-grp-fold { display: flex; align-items: center; justify-content: space-between; width: 100%; border: 0; background: none; font: inherit; font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); padding: 12px 10px 4px; cursor: pointer; }
+.sh-grp-fold:hover { color: var(--text-strong); }

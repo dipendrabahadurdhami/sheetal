@@ -79,6 +79,8 @@ export function Shell({ sub, nav, settings, mark, markImg, sideFooter, topExtra,
   const dockSend = React.useRef(null);
   const [dockInfo, setDockInfo] = useState(null);
   const [subClosed, setSubClosed] = useState(false);
+  const [foldOpen, setFoldOpen] = useState(() => { try { return localStorage.getItem(`sheetal_fold_${sub || "panel"}`) === "1"; } catch { return false; } });
+  const toggleFold = () => setFoldOpen((v) => { try { localStorage.setItem(`sheetal_fold_${sub || "panel"}`, v ? "0" : "1"); } catch { /* storage off */ } return !v; });
   useEffect(() => { setSubClosed(false); }, [path]);
   const phTabsRef = React.useRef(null);
   // The open tab slides into view in the phone tab strip (sections further right would otherwise stay hidden).
@@ -218,7 +220,18 @@ export function Shell({ sub, nav, settings, mark, markImg, sideFooter, topExtra,
           </div>
           <div className="sh-col-list">
             {inSettings
-              ? settings.groups.map((g) => <React.Fragment key={g.group}><span className="sh-grp">{g.group}</span>{g.items.map((it) => pageLink(it))}</React.Fragment>)
+              ? settings.groups.map((g) => {
+                // A group marked `fold` (Advanced) is shut until opened, and opens by itself on one of its pages.
+                const open = !g.fold || foldOpen || g.items.some(isOn);
+                return (
+                  <React.Fragment key={g.group}>
+                    {g.fold
+                      ? <button type="button" className="sh-grp sh-grp-fold" aria-expanded={open} onClick={() => toggleFold()}><span>{g.group}</span><Icon name={open ? "chevron-up" : "chevron-down"} size={14} /></button>
+                      : <span className="sh-grp">{g.group}</span>}
+                    {open && g.items.map((it) => pageLink(it))}
+                  </React.Fragment>
+                );
+              })
               : area?.items.map((it) => pageLink(it))}
           </div>
           {(brandSlot || sideFooter) && <div className="sh-col-foot">{brandSlot}{side === "full" && sideFooter}</div>}

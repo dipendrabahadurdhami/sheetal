@@ -300,3 +300,6 @@
 
 /* the search box inside the search window has no border or focus ring of its own: the window around it is the box */
 .pf-palette-in input, .pf-palette-in input:focus, .pf-palette-in input:focus-visible { border: 0 !important; outline: 0 !important; box-shadow: none !important; background: transparent !important; }
+
+/* a section page whose section list moved to the side column is one column, not "list + page" */
+.sh-app .pf-settings:not(:has(> .pf-settings-nav)) { grid-template-columns: minmax(0, 1fr); }
