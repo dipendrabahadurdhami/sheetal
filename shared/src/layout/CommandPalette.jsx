@@ -77,7 +77,7 @@ export function CommandPalette({ nav, actions = [], records = [], loadRecords })
   }, [open, loadRecords]);
 
   const all = useMemo(() => [
-    ...nav.flatMap((g) => g.items).map((it) => ({ group: "Pages", icon: it.icon, label: it.label || t(it.key), sub: g_label(nav, it, t), to: it.to })),
+    ...nav.flatMap((g) => g.items.flatMap((it) => [it, ...(it.children || [])])).map((it) => ({ group: "Pages", icon: it.icon, label: it.label || t(it.key), sub: g_label(nav, it, t), to: it.to })),
     ...actions.map((a) => ({ group: "Create", ...a })),
     ...records.map((r) => ({ ...r, group: r.kind === "setting" ? "Settings" : r.group || "Records" })),
     ...live.map((r) => ({ ...r, group: r.group || "Records" })),

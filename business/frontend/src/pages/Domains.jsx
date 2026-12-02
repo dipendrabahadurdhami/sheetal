@@ -57,8 +57,8 @@ function AddDomain({ run, first }) {
   const add = () => { setBusy(true); run(api("POST", "/mail/domains", { name })).then(() => setName("")).catch(() => {}).finally(() => setBusy(false)); };
   return (
     <Panel title={first ? "Connect your domain" : "Add another domain"} sub="The domain your team's email will use, like yourbusiness.com" pad>
-      <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-        <Input aria-label="Domain name" value={name} onChange={(e) => setName(e.target.value)} placeholder="yourbusiness.com" style={{ maxWidth: 320 }} onKeyDown={(e) => e.key === "Enter" && name && add()} />
+      <div className="row" style={{ gap: 10, flexWrap: "nowrap", alignItems: "stretch" }}>
+        <Input aria-label="Domain name" value={name} onChange={(e) => setName(e.target.value)} placeholder="yourbusiness.com" style={{ flex: 1, minWidth: 0 }} onKeyDown={(e) => e.key === "Enter" && name && add()} />
         <Button icon="plus" disabled={!name || busy} onClick={add}>Add domain</Button>
       </div>
     </Panel>
@@ -170,25 +170,36 @@ function DomainPanel({ d, run }) {
   const [busy, setBusy] = useState(false);
   const [auto, setAuto] = useState(false);
   const [removing, setRemoving] = useState(false);
+  const [showRecords, setShowRecords] = useState(false);
   const check = () => { setBusy(true); run(api("POST", `/mail/domains/${d.id}/check`)).catch(() => {}).finally(() => setBusy(false)); };
   const copy = (v) => navigator.clipboard?.writeText(v).then(() => toast("Copied"), () => toast("Couldn't copy"));
   const required = d.records.filter((r) => r.required);
   const ok = required.filter((r) => r.status === "ok").length;
+  // Once the domain is connected and every needed record is found, the records stay folded away (owner, 2 Dec); they open again
+  // by a click, and by themselves if a needed record stops matching.
+  const connected = d.verified && ok === required.length;
+  const showTable = !connected || showRecords;
   return (
-    <Panel title={d.name} sub={d.verified ? "Ready: mailboxes can use this domain" : `Add these records at your domain provider (${ok} of ${required.length} found)`}
-      actions={<>{d.verified ? <Badge tone="done" icon="check">Ready</Badge> : <Badge tone="action">Waiting for DNS</Badge>}
+    <Panel title={d.name} sub={connected ? "Connected: mailboxes can use this domain" : d.verified ? "Ready: mailboxes can use this domain" : `Add these records at your domain provider (${ok} of ${required.length} found)`}
+      actions={<>{d.verified ? <Badge tone="done" icon="check">{connected ? "Connected" : "Ready"}</Badge> : <Badge tone="action">Waiting for DNS</Badge>}
         {!d.verified && <Button size="sm" icon="wand-sparkles" onClick={() => setAuto(true)}>Add the records for me</Button>}
-        <Button size="sm" variant="outline" icon="refresh-cw" disabled={busy} onClick={check}>{busy ? "Checking…" : "Check records"}</Button>
+        <Button size="sm" variant="outline" icon="refresh-cw" disabled={busy} onClick={check}>{busy ? "Checking…" : connected ? "Check again" : "Check records"}</Button>
         <Button size="sm" variant="ghost" icon="trash-2" onClick={() => setRemoving(true)}>Remove</Button></>}>
-      <Table rows={d.records} minWidth={760} columns={[
+      {connected && (
+        <div className="pf-pad pf-domain-ok">
+          <p className="small muted" style={{ margin: 0 }}>{d.checkedAt ? `Last checked ${fdatetime(d.checkedAt)}. ` : ""}Nothing to do here. </p>
+          <button type="button" className="pf-rbox-expandall" onClick={() => setShowRecords((v) => !v)} aria-expanded={showRecords}>{showRecords ? "Hide DNS records" : "Show DNS records"}</button>
+        </div>
+      )}
+      {showTable && <Table rows={d.records} minWidth={760} columns={[
         { key: "t", label: "Type", render: (r) => <b className="tnum">{r.type}</b> },
         { key: "h", label: "Name / host", render: (r) => <span className="pf-two"><code className="small">{r.host}</code><small>{r.purpose}{r.required ? "" : " · optional"}</small>
           {!d.verified && <small className="row" style={{ gap: 4 }}>Type in the Name box: <code className="small">{shortName(r.host, d.name)}</code>
             <button type="button" className="btn btn-ghost btn-icon" aria-label="Copy name" onClick={() => copy(shortName(r.host, d.name))}><Icon name="copy" size={12} /></button></small>}</span> },
         { key: "v", label: "Value", render: (r) => <span className="row" style={{ gap: 6 }}><code className="small mail-dns-value">{r.priority ? `${r.priority} ` : ""}{r.value}</code><button type="button" className="btn btn-ghost btn-icon" aria-label="Copy value" onClick={() => copy(r.value)}><Icon name="copy" size={14} /></button></span> },
         { key: "s", label: "Status", render: (r) => <Badge tone={STATUS[r.status][1]}>{STATUS[r.status][0]}</Badge> },
-      ]} />
-      <p className="small muted" style={{ padding: "10px 16px 14px", margin: 0 }}>{d.checkedAt ? `Last checked ${fdatetime(d.checkedAt)}. ` : ""}DNS changes can take up to an hour to show. Keep any other MX records off this domain, or mail may go elsewhere.</p>
+      ]} />}
+      {showTable && <p className="small muted" style={{ padding: "10px 16px 14px", margin: 0 }}>{d.checkedAt ? `Last checked ${fdatetime(d.checkedAt)}. ` : ""}DNS changes can take up to an hour to show. Keep any other MX records off this domain, or mail may go elsewhere.</p>}
       {!d.verified && <DnsGuide d={d} />}
       {auto && <AutoDns d={d} run={run} onClose={() => setAuto(false)} />}
       {removing && <RemoveDomain d={d} run={run} onClose={() => setRemoving(false)} />}

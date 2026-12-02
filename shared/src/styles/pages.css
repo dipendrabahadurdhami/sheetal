@@ -319,3 +319,29 @@
   .sh-app .sh-view .pf-table-wrap::-webkit-scrollbar-track, .sh-app .sh-view .pf-board::-webkit-scrollbar-track, .sh-app .sh-view .pf-units::-webkit-scrollbar-track { background: var(--surface); border-radius: 4px; }
   .sh-app .sh-view .pf-table-wrap::-webkit-scrollbar-thumb, .sh-app .sh-view .pf-board::-webkit-scrollbar-thumb, .sh-app .sh-view .pf-units::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--muted) 65%, transparent); border-radius: 4px; }
 }
+
+/* Roles and access: one folding section per app, a clear head with "x of y on", and evenly sized permission cards that fit the width */
+.sh-app .pf-rbox-app { margin: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--card); }
+.sh-app .pf-rbox-app + .pf-rbox-app { margin-top: 10px; }
+.sh-app .pf-rbox-apphead { margin: 0; font-size: 14px; }
+.sh-app .pf-rbox-apphead button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 13px 16px; border: 0; background: none; font: inherit; color: var(--text-strong); text-align: left; cursor: pointer; }
+.sh-app .pf-rbox-apphead button:hover { background: var(--surface); }
+.sh-app .pf-rbox-appname { font-weight: 600; flex: 1; min-width: 0; }
+.sh-app .pf-rbox-apphead small { color: var(--muted); font-size: 12px; font-weight: 400; }
+.sh-app .pf-rbox-apphead svg { color: var(--muted); flex: none; }
+.sh-app .pf-rbox-app.open > .pf-rbox-apphead { border-bottom: 1px solid var(--line); }
+.sh-app .pf-rbox-app > .pf-hint { margin: 10px 16px 0; }
+.sh-app .pf-rbox-app > .pf-rbox-groups { padding: 14px 16px 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); align-items: stretch; gap: 12px; }
+.sh-app .pf-rbox-group { height: 100%; }
+.sh-app .pf-rbox-fields { align-items: end; }
+.sh-app .pf-rbox-expandall { border: 0; background: none; font: inherit; font-size: 12.5px; color: var(--accent-ink); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; justify-self: start; }
+.sh-app .pf-rbox-fields { grid-template-columns: minmax(0, 1fr) auto; }
+@media (max-width: 899px) { .sh-app .pf-rbox-fields { grid-template-columns: minmax(0, 1fr); } }
+
+/* list page toolbar: filters on the left, actions (Export, Add) on the right; wraps under on small screens */
+.sh-app .pf-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.sh-app .pf-toolbar-note { flex: 1 0 100%; margin: 0; }
+.sh-app .pf-toolbar-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; flex: 1 1 auto; }
+.sh-app .pf-toolbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
+.sh-app .pf-toolbar-filters .select { min-width: 0; }
+@media (max-width: 599px) { .sh-app .pf-toolbar-actions { width: 100%; } .sh-app .pf-toolbar-actions .btn { flex: 1 1 auto; justify-content: center; } }

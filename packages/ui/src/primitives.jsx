@@ -4,6 +4,7 @@
 // How it works: plain React components styled by shared/src/styles. Nothing in this file changed in the move except the import paths.
 // Rules: keep every exported name and prop as it was; new components go in crud/ or their own file, not here.
 
+import { createPortal } from "react-dom";
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Icon } from "@sheetal/shared/core/icons";
 import { useT } from "@sheetal/shared/core/i18n";
@@ -58,7 +59,15 @@ export function Panel({ title, sub, actions, children, className, pad, ...p }) {
 }
 
 export const EmbedCtx = createContext(false);
-export function PageHead({ title, sub, actions, back }) {
+// DockActions: buttons that sit in the Shell's side column under the open page (owner, 2 Dec) instead of crowding the page header.
+// Where there is no side-column slot (phones, shrunk or hidden column, other apps) they stay where they were written.
+export function DockActions({ children }) {
+  const dock = useContext(DockCtx);
+  const blocked = useContext(NoDockCtx);
+  if (dock?.on && !blocked && dock.slot) return createPortal(children, dock.slot);
+  return <>{children}</>;
+}
+export function PageHead({ title, sub, actions, back, dock = false }) {
   const embedded = useContext(EmbedCtx);
   if (embedded) return actions ? <div className="pf-row-actions pf-embed-actions">{actions}</div> : null;
   return (
@@ -68,9 +77,16 @@ export function PageHead({ title, sub, actions, back }) {
         <h1>{title}</h1>
         {sub && <p>{sub}</p>}
       </div>
-      {actions && <div className="pf-head-actions">{actions}</div>}
+      {actions && <DockSwitch dock={dock}>{actions}</DockSwitch>}
     </div>
   );
+}
+/** The header's button row: in the side column when `dock` is set and there is room, else the usual row on the page. */
+function DockSwitch({ dock, children }) {
+  const ctx = useContext(DockCtx);
+  const blocked = useContext(NoDockCtx);
+  if (dock && ctx?.on && !blocked && ctx.slot) return createPortal(children, ctx.slot);
+  return <div className="pf-head-actions">{children}</div>;
 }
 
 export const Stat = ({ label, value, note, noteIcon, tone, to }) => {

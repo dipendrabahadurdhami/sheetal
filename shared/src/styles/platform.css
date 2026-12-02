@@ -1821,3 +1821,18 @@ button.pf-card-row { cursor: pointer; }
 @keyframes sh-skel { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 .pf-loading { display: grid; gap: 10px; padding: 16px; }
 .pf-loading .pf-skel-row { display: block; height: 14px; border-radius: 6px; background: var(--surface-2); }
+
+/* One applicant (Jobs → Applications): a card with the name and status on top, contact, then each answer as a label above its text. */
+.ap-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.ap { display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 1px solid var(--line); border-radius: var(--r-md, 12px); background: var(--card, #fff); min-width: 0; }
+.ap-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ap-who { display: flex; flex-direction: column; min-width: 0; }
+.ap-who b { font-size: 16px; font-weight: 600; color: var(--text-strong); overflow-wrap: anywhere; }
+.ap-contact { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13.5px; }
+.ap-contact a { display: inline-flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+.ap-cover { margin: 0; padding: 10px 12px; background: var(--surface); border-radius: var(--r); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ap-answers { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px 16px; margin: 4px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
+.ap-answers > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ap-answers dt { font-size: 12px; }
+.ap-answers dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-strong); }
+.ap-foot { padding-top: 4px; }
