@@ -138,7 +138,7 @@ function BoardTab({ tenant, canManage }) {
   const rows = data?.rows || [];
   return (
     <>
-      <div className="pf-grid-4" style={{ marginBottom: 12 }}>
+      <div className="pf-stats">
         <Stat label="In today" value={data?.counts.present ?? "—"} note={`of ${data?.counts.total ?? "—"} people`} />
         <Stat label="Late" value={data?.counts.late ?? "—"} tone={data?.counts.late ? "action" : undefined} />
         <Stat label="On leave" value={data?.counts.leave ?? "—"} />
