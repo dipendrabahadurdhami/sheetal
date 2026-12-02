@@ -19,7 +19,7 @@ import { SortSheet } from "../components/PhoneApp";
 import { MiniSkeleton, PropMini, slimProp } from "../components/PhoneCards";
 import { platformListings, matches } from "../utils/platformDb";
 
-const PER = 12;
+const PER = 20;
 const META = {
   sale: { kicker: "Buy", title: "Property for sale", text: "Houses, land and apartments for sale across Nepal.", api: "sale" },
   rent: { kicker: "Rent", title: "Property for rent", text: "Flats, houses and commercial spaces ready to move in.", api: "rent" },
