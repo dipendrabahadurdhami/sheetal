@@ -8,6 +8,7 @@ import { RouterProvider, match, useRouter } from "@sheetal/shared/core/router";
 import { ToastProvider } from "@sheetal/shared/core/ui";
 import { config } from "@sheetal/shared/core/config";
 import BusinessApp from "./pages/BusinessApp";
+const PhoneApp = React.lazy(() => import("./phone/PhoneApp"));
 import { AcceptInvite } from "./pages/AcceptInvite";
 import { Webmail } from "./pages/Webmail";
 import "@sheetal/shared/styles/platform.css";
@@ -52,6 +53,8 @@ function Gate() {
   const { path } = useRouter();
   const m = match("/business/f/:slug", path);
   if (m) { if (typeof window !== "undefined") window.location.replace(`/f/${encodeURIComponent(m.slug)}`); return null; }
+  // The phone app (Android app and phones): its own light screens, one area at a time.
+  if (path === "/business/m" || path.startsWith("/business/m/")) return <React.Suspense fallback={null}><PhoneApp /></React.Suspense>;
   if (path === "/business/accept-invite") return <AcceptInvite />;
   // Webmail (sheetalproperty.com/mail): one mailbox with its own password, no Sheetal account.
   if (path === "/mail" || path.startsWith("/mail/")) return <Webmail />;

@@ -1,0 +1,79 @@
+/* The phone app (/business/m). Logo colours only: crimson, red, slate, silver, white. Everything is scoped to .ph-root. */
+.ph-root { --ph-ink: var(--c-slate, #59595B); --ph-line: color-mix(in srgb, var(--c-silver, #BCBCBF) 55%, #fff); --ph-soft: color-mix(in srgb, var(--c-silver, #BCBCBF) 18%, #fff);
+  --ph-main: var(--c-crimson, #9D1D21); --ph-accent: var(--c-red, #EA2229); --ph-ease: cubic-bezier(.2, .8, .2, 1);
+  min-height: 100dvh; background: #fff; color: var(--ph-ink); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+.ph-root *, .ph-root *::before, .ph-root *::after { box-sizing: border-box; }
+.ph-root :where(button, input, select, textarea) { font: inherit; color: inherit; }
+.ph-app { display: flex; flex-direction: column; min-height: 100dvh; max-width: 640px; margin: 0 auto; }
+.ph-top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(10px + env(safe-area-inset-top)) 16px 10px; background: var(--ph-main); color: #fff; }
+.ph-top strong, .ph-top select { font-size: 17px; font-weight: 700; background: transparent; border: 0; color: #fff; max-width: 70vw; text-overflow: ellipsis; }
+.ph-top select option { color: var(--ph-ink); }
+.ph-body { flex: 1; padding: 16px 16px calc(84px + env(safe-area-inset-bottom)); animation: ph-in .22s var(--ph-ease); }
+@keyframes ph-in { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .ph-body, .ph-sheet { animation: none; } }
+.ph-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; max-width: 640px; margin: 0 auto; background: #fff; border-top: 1px solid var(--ph-line); padding-bottom: env(safe-area-inset-bottom); }
+.ph-tabs button { flex: 1; display: grid; justify-items: center; gap: 2px; padding: 8px 2px 7px; min-height: 56px; background: none; border: 0; font-size: 12px; color: var(--ph-ink); }
+.ph-tabs button.on { color: var(--ph-main); font-weight: 700; box-shadow: inset 0 3px 0 var(--ph-main); }
+.ph-h1 { font-size: 24px; margin: 4px 0 12px; line-height: 1.2; }
+.ph-h2 { font-size: 19px; margin: 0; flex: 1; }
+.ph-h3 { font-size: 14px; text-transform: uppercase; letter-spacing: .04em; margin: 18px 0 8px; color: var(--ph-main); }
+.ph-muted { color: var(--ph-ink); font-size: 14px; margin: 4px 0; }
+.ph-empty { text-align: center; color: var(--ph-ink); padding: 28px 12px; background: var(--ph-soft); border-radius: 14px; }
+.ph-err { color: var(--ph-main); font-weight: 600; margin: 8px 0; }
+.ph-ok { color: var(--ph-ink); font-weight: 600; margin: 8px 0; }
+.ph-card { border: 1px solid var(--ph-line); border-radius: 16px; padding: 14px; margin: 0 0 10px; background: #fff; }
+.ph-card.ph-hero { background: var(--ph-soft); }
+.ph-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ph-big { font-size: 24px; font-weight: 800; margin: 6px 0 2px; color: var(--ph-main); }
+.ph-chip { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 99px; background: var(--ph-soft); border: 1px solid var(--ph-line); white-space: nowrap; }
+.ph-chip.warn, .ph-chip.pending { border-color: var(--ph-accent); color: var(--ph-main); }
+.ph-chip.approved { background: var(--ph-main); color: #fff; border-color: var(--ph-main); }
+.ph-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 12px 0; }
+.ph-tile { display: grid; gap: 2px; align-content: start; text-align: left; padding: 14px; border: 1px solid var(--ph-line); border-radius: 16px; background: #fff; min-height: 96px; }
+.ph-tile svg { color: var(--ph-main); }
+.ph-tile b { font-size: 28px; line-height: 1.1; }
+.ph-tile span { font-size: 13px; }
+.ph-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; padding: 0 18px; border: 0; border-radius: 14px; background: var(--ph-main); color: #fff; font-weight: 700; text-decoration: none; margin-top: 10px; }
+.ph-btn:disabled { opacity: .55; }
+.ph-btn.small { width: auto; min-height: 40px; font-size: 14px; }
+.ph-btn.ghost { background: #fff; color: var(--ph-main); border: 1.5px solid var(--ph-main); }
+.ph-link { background: none; border: 0; color: var(--ph-main); font-weight: 700; padding: 10px; }
+.ph-icon { position: relative; display: inline-grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 12px; background: transparent; color: inherit; text-decoration: none; }
+.ph-dot { position: absolute; top: 4px; right: 3px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 99px; background: #fff; color: var(--ph-main); font: 700 11px/18px system-ui; text-align: center; font-style: normal; }
+.ph-bar { display: flex; align-items: center; gap: 4px; margin: 0 0 8px -8px; }
+.ph-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 4px; background: none; border: 0; border-bottom: 1px solid var(--ph-line); min-height: 64px; }
+.ph-row.on b { color: var(--ph-main); }
+.ph-row-main { flex: 1; min-width: 0; display: grid; }
+.ph-row-main > span, .ph-row-main small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.ph-av { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--ph-soft); border: 1px solid var(--ph-line); font-weight: 700; color: var(--ph-main); flex-shrink: 0; }
+.ph-pip { width: 12px; height: 12px; border-radius: 50%; background: var(--ph-accent); }
+.ph-chat { display: grid; gap: 8px; margin: 12px 0; }
+.ph-bub { max-width: 86%; margin: 0; padding: 10px 12px; border-radius: 16px; background: var(--ph-soft); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ph-bub.out { justify-self: end; background: var(--ph-main); color: #fff; }
+.ph-bub small { display: block; font-size: 11px; opacity: .75; margin-top: 2px; }
+.ph-reply { display: flex; gap: 8px; align-items: flex-end; position: sticky; bottom: calc(68px + env(safe-area-inset-bottom)); background: #fff; padding: 8px 0; }
+.ph-reply .ph-btn { width: 52px; margin: 0; min-height: 48px; padding: 0; }
+.ph-form { display: grid; gap: 12px; }
+.ph-form label { display: grid; gap: 4px; font-size: 14px; font-weight: 600; }
+.ph-root :where(input:not([type=checkbox]), select, textarea) { width: 100%; min-height: 48px; padding: 10px 12px; border: 1.5px solid var(--ph-line); border-radius: 12px; background: #fff; font-weight: 400; }
+.ph-root input:focus, .ph-root select:focus, .ph-root textarea:focus { outline: 2px solid var(--ph-main); outline-offset: 1px; }
+.ph-top select { min-height: 0; border: 0; padding: 4px 0; width: auto; background: transparent; }
+.ph-search { margin: 8px 0 12px; }
+.ph-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ph-check { display: flex !important; align-items: center; gap: 8px; }
+.ph-check input { width: 22px; min-height: 22px; }
+.ph-signin { max-width: 420px; margin: 0 auto; padding: calc(40px + env(safe-area-inset-top)) 22px 40px; text-align: center; }
+.ph-signin h1 { margin: 8px 0 0; color: var(--ph-main); }
+.ph-sub { margin: 4px 0 22px; }
+.ph-signin .ph-form { text-align: left; }
+.ph-logo { border-radius: 18px; }
+.ph-center { display: grid; place-content: center; justify-items: center; gap: 10px; min-height: 100dvh; padding: 24px; text-align: center; }
+.ph-sheet { position: fixed; inset: 0; z-index: 20; background: #fff; display: flex; flex-direction: column; max-width: 640px; margin: 0 auto; animation: ph-in .2s var(--ph-ease); }
+.ph-sheet-top { display: flex; align-items: center; gap: 6px; padding: calc(8px + env(safe-area-inset-top)) 8px 8px; background: var(--ph-main); color: #fff; }
+.ph-sheet-top h2 { flex: 1; margin: 0; font-size: 18px; }
+.ph-sheet-top .ph-link { color: #fff; }
+.ph-scroll { overflow: auto; padding: 8px 16px 24px; flex: 1; }
+.ph-note { display: grid; gap: 2px; width: 100%; text-align: left; padding: 12px 10px; background: none; border: 0; border-bottom: 1px solid var(--ph-line); }
+.ph-note.on { background: var(--ph-soft); border-left: 4px solid var(--ph-accent); }
+.ph-note span { font-size: 14px; }
+.ph-note small { opacity: .75; }
