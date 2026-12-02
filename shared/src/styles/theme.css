@@ -4559,3 +4559,15 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   .tech-logo img { max-width: 150px; padding: 10px; border-radius: 14px; }
   .tech-hero h1 { font-size: 26px; }
 }
+
+/* About on a phone (stronger rules, because the page carries its own styles) */
+@media (max-width: 600px) {
+  html body .ab3-hero::before, html body .ab3-hero::after { display: none !important; }
+  html body .ab3-hero .ab-head { align-items: flex-start !important; text-align: left !important; }
+  html body .ab3-hero .ab-head > *, html body .ab3-hero h1, html body .ab3-hero p, html body .ab3-hero .ab-eyebrow { text-align: left !important; margin-left: 0 !important; margin-right: 0 !important; text-shadow: none !important; }
+  html body .ab3-hero .ab3-stats span, html body .ab3-hero .ab3-stats b { text-shadow: none !important; }
+  html body .ab3 .ab3-stats { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 18px 0 0 !important; }
+  html body .ab3 .ab3-stats > div { flex: none !important; align-items: flex-start !important; text-align: left !important; padding: 12px !important; border-radius: 14px; background: var(--surface); }
+  html body .ab3 .ab3-stats b { font-size: 22px; }
+  html body .ab3 .ab3-stats span { font-size: 12px; text-align: left; }
+}
