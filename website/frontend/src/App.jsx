@@ -47,6 +47,7 @@ const Valuation = lazy(() => import("./pages/ServicePages").then((m) => ({ defau
 const RatesTrends = lazy(() => import("./pages/RatesTrends"));
 const Project = lazy(() => import("./pages/InvestHub").then((m) => ({ default: m.Project })));
 const Contact = lazy(() => import("./pages/Contact"));
+const Brand = lazy(() => import("./pages/Brand"));
 const Gallery = lazy(() => import("./pages/InvestHub").then((m) => ({ default: m.Gallery })));
 const MapSearch = lazy(() => import("./pages/MapSearch"));
 const Catalog = lazy(() => import("./pages/Catalog"));
@@ -151,6 +152,7 @@ export default function App() {
           <Route path="/project" element={<Catalog kind="project" />} />
           <Route path="/gallery" element={<Gallery />} />
           <Route path="/contact" element={<Contact />} />
+          <Route path="/brands/:slug" element={<Brand />} />
           <Route path="/agencies" element={<Navigate to="/partners?type=agency" replace />} />
           <Route path="/agents" element={<Navigate to="/partners?type=agency" replace />} />
           {/* Phase 3 (P3-FE-5): the app catalog. /plans stays until the move to apps is signed off. */}

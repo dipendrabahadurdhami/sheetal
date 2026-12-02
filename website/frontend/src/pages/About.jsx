@@ -1,5 +1,6 @@
 // The About page, with the content of the current sheetalproperty.com About page.
 
+import { BRAND_DATA, brandLink } from "../data/brands";
 import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronRight, ChevronDown, Tag, KeyRound } from "lucide-react";
@@ -274,8 +275,8 @@ export default function About() {
 `}</style>
         <h2 className="ab3-h">Our other brands</h2>
         <div className="ab3-grid ab3-grid-3 ab3-brands">
-          {BRANDS.map(([, n, t, img]) => (
-            <div key={n} className="ab3-item ab3-brand"><img className="ab3-logo" src={img} alt={`${n} logo`} loading="lazy" /><div><h3>{n}</h3><p>{t}</p></div></div>
+          {BRAND_DATA.map((b) => (
+            <Link key={b.slug} to={brandLink(b)} className="ab3-item ab3-brand ab3-brand-tile" aria-label={b.name} title={b.name}><img className="ab3-logo" src={b.img} alt={`${b.name} logo`} loading="lazy" /></Link>
           ))}
         </div>
       </section>
