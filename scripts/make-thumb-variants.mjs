@@ -32,7 +32,7 @@ async function one(f) {
       .sharpen({ sigma: 0.5 })
       .webp({ quality: 80, effort: 5, smartSubsample: true })
       .toBuffer();
-    const tmp = `${out}.tmp`;
+    const tmp = `${out}.${process.pid}.tmp`;
     await writeFile(tmp, buf);
     await rename(tmp, out);
     done++;
