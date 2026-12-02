@@ -4168,3 +4168,7 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   .pa-results .pa-list-search { position: sticky; top: env(safe-area-inset-top); z-index: 30; background: linear-gradient(var(--surface), var(--surface)), var(--bg); box-shadow: 0 0 0 6px var(--bg); margin-top: 0; }
   .listing-layout.pa-results { padding-top: 2px !important; }
 }
+
+/* Computer: the results pages show four cards across (three on narrower laptops) */
+@media (min-width: 1000px) { .listing-layout .grid-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1240px) { .listing-layout .grid-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s4); } }
