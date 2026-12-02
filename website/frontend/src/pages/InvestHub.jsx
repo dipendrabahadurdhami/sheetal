@@ -1,7 +1,7 @@
 // Investments: explore projects open for investment, a project's page and its gallery.
 
 import { useState, useRef, useEffect } from "react";
-import { ProjectsSection, InvestSection } from "../market/SiteRows";
+import { ProjectsSection, InvestSection, PlatformWrap } from "../market/SiteRows";
 import { Link } from "react-router-dom";
 import { TrendingUp, ShieldCheck, Building2, Trees, Store, MapPin, Images, Search } from "lucide-react";
 import { api } from "../api/endpoints";
@@ -183,7 +183,7 @@ const PURPOSES = [["", "All"], ["sale", "Sale"], ["rent", "Rent"]];
 const PHONE_CHIPS = [["p:sale", "Sale"], ["p:rent", "Rent"], ["k:stay", "Stay"], ["k:project", "Project"], ["k:invest", "Invest"],
   ...["House", "Land", "Apartment", "Flat", "Commercial Space", "Office Space", "Bungalow", "Agricultural land", "Warehouse", "Room"].map((t) => ["t:" + t, t])];
 
-export function Gallery() {
+function GalleryInner() {
   useSEO("Gallery", "Photos of homes, land and apartments listed with Sheetal Property.");
   const [type, setType] = useState("All");
   const [purpose, setPurpose] = useState("");
@@ -429,3 +429,5 @@ export function Gallery() {
     </>
   );
 }
+
+export function Gallery() { return <PlatformWrap><GalleryInner /></PlatformWrap>; }
