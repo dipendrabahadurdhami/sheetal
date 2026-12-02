@@ -4,7 +4,7 @@
 
 import { Children, cloneElement, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Menu, Search, SlidersHorizontal, X, ArrowLeft, Clock, MapPin, Navigation, Home, KeyRound, BedDouble, Building2, TrendingUp, Map as MapIcon, Plus, ClipboardList, ChevronDown, ChevronRight, Compass, Wallet, Scale, Ruler, Calculator, Newspaper, Briefcase, Phone, MessageCircle, User, Sun, Moon, Droplet, HandCoins, Users, Images, Info, BadgeCheck, ExternalLink, Tag, Landmark, Receipt, HelpCircle, Layers } from "lucide-react";
+import { Menu, Search, SlidersHorizontal, X, ArrowLeft, Clock, MapPin, Navigation, Home, KeyRound, BedDouble, Building2, TrendingUp, Map as MapIcon, Plus, ClipboardList, ChevronDown, ChevronRight, Compass, Wallet, Scale, Ruler, Calculator, Newspaper, Briefcase, Phone, MessageCircle, User, Sun, Moon, Droplet, HandCoins, Users, Images, Info, BadgeCheck, ExternalLink, Tag, Landmark, Receipt, HelpCircle, Layers, Heart, FilePlus2, ShieldCheck, FileText } from "lucide-react";
 import { api } from "../api/endpoints";
 import { toList } from "../api/client";
 import { useAsync } from "../hooks/useAsync";
@@ -223,18 +223,26 @@ export function PhoneHomeTop() {
 }
 
 const GROUPS = [
-  ["Explore", Compass, [[Home, "Buy", "Homes and land for sale", "/sale"], [KeyRound, "Rent", "Houses and flats to rent", "/rent"], [BedDouble, "Stays", "Hotels, homestays, villas", "/stays"], [Building2, "Projects", "Apartments and colonies", "/project"], [HandCoins, "Invest", "From Rs. 10,000", "/investment/explore"], [MapIcon, "Map search", "See places on a map", "/map"], [Users, "Partners and agencies", "Find a local agency", "/partners?type=agency"], [ClipboardList, "Buyer requests", "What buyers want", "/property-demand"], [Plus, "Post a requirement", "Tell us what you need", "/requirement"]]],
+  ["Explore", Compass, [[Home, "Buy", "Homes and land for sale", "/sale"], [KeyRound, "Rent", "Houses and flats to rent", "/rent"], [BedDouble, "Stays", "Hotels, homestays, villas", "/stays"], [Building2, "Projects", "Apartments and colonies", "/project"], [HandCoins, "Invest", "From Rs. 10,000", "/investment/explore"], [MapIcon, "Map search", "See places on a map", "/map"], [Users, "Partners and agencies", "Find a local agency", "/partners?type=agency"], [ClipboardList, "Buyer requests", "What buyers want", "/property-demand"], [Plus, "Post a requirement", "Tell us what you need", "/requirement"], [FilePlus2, "Post property", "List yours for free", "/post-property"], [Heart, "Saved", "Homes you saved", "/my-profile?tab=saved"], [User, "My profile", "Your account", "/my-profile"]]],
   ["Services", Wallet, [[Landmark, "Home loan", "Compare banks, see your EMI", "/services/home-loan"], [Scale, "Legal help", "Land papers and agreements", "/services/legal-help"], [Building2, "Property management", "We look after your tenants", "/services/management"], [KeyRound, "Pay rent", "Find your lease and pay", "/services/pay-rent"], [Ruler, "Property valuation", "What is it worth?", "/services/valuation"]]],
   ["Tools", Calculator, [[Calculator, "EMI", null, "/tools/emi"], [Ruler, "Land unit converter", null, "/tools/units"], [Tag, "Land price estimator", null, "/tools/land-price"], [Receipt, "Property tax estimator", null, "/tools/property-tax"], [TrendingUp, "Rental yield", null, "/tools/roi"], [KeyRound, "Rent vs buy", null, "/tools/rent-vs-buy"], [Wallet, "Affordability", null, "/tools/afford"], [TrendingUp, "Investment return", null, "/tools/invest-return"], [BedDouble, "Host income", null, "/tools/host-income"], [Layers, "Project payment schedule", null, "/tools/pay-schedule"]], true],
   ["Learn", Newspaper, [[Newspaper, "Journal", "Guides and news", "/blog"], [TrendingUp, "Rates and trends", "Prices by area", "/rates-and-trends"], [Images, "Gallery", "Photos and videos", "/gallery"], [Tag, "Offers", "Deals for you", "/offers"], [HelpCircle, "Help", "Answers to common questions", "/help/booking"]]],
   ["Company", Briefcase, [[Info, "About", "Who we are", "/about"], [Briefcase, "Careers", "Join the team", "/careers"], [Phone, "Contact", "Call +977 980-1000434", "tel:+9779801000434", false, true], [BadgeCheck, "Apps and pricing", "Free to start, for every business", "/pricing"], [ExternalLink, "Start a business", "Opens in your browser", "/business", false, true]]],
 ];
 // One short word for each menu icon (the full name is kept as its label for screen readers).
-const SHORT = { "/sale": "Buy", "/rent": "Rent", "/stays": "Stays", "/project": "Projects", "/investment/explore": "Invest", "/map": "Map", "/partners?type=agency": "Partners", "/property-demand": "Requests", "/requirement": "Requirement",
+const SHORT = { "/sale": "Buy", "/rent": "Rent", "/stays": "Stays", "/project": "Projects", "/investment/explore": "Invest", "/map": "Map", "/partners?type=agency": "Partners", "/property-demand": "Requests", "/requirement": "Requirement", "/post-property": "Post", "/my-profile?tab=saved": "Saved", "/my-profile": "Profile", "https://wa.me/9779801136817": "WhatsApp", "/privacy-policy": "Privacy", "/terms-and-conditions": "Terms",
   "/services/home-loan": "Loan", "/services/legal-help": "Legal", "/services/management": "Manage", "/services/pay-rent": "Pay rent", "/services/valuation": "Value",
   "/tools/emi": "EMI", "/tools/units": "Units", "/tools/land-price": "Land", "/tools/property-tax": "Tax", "/tools/roi": "Yield", "/tools/rent-vs-buy": "Rent/Buy", "/tools/afford": "Afford", "/tools/invest-return": "Return", "/tools/host-income": "Host", "/tools/pay-schedule": "Schedule",
   "/blog": "Journal", "/rates-and-trends": "Rates", "/gallery": "Gallery", "/offers": "Offers", "/help/booking": "Help",
   "/about": "About", "/careers": "Careers", "tel:+9779801000434": "Contact", "/pricing": "Pricing", "/business": "Business" };
+// Every menu link by its address, then the menu laid out in full rows of four (12 + 8 + 12 + 8).
+const ALL_ROWS = Object.fromEntries([...GROUPS.flatMap(([, , rows]) => rows).map((r) => [r[3], r]), ["https://wa.me/9779801136817", [MessageCircle, "WhatsApp", "", "https://wa.me/9779801136817", false, true]], ["/privacy-policy", [ShieldCheck, "Privacy", "", "/privacy-policy"]], ["/terms-and-conditions", [FileText, "Terms", "", "/terms-and-conditions"]]]);
+const MENU_GROUPS = [
+  ["/sale", "/rent", "/stays", "/project", "/investment/explore", "/map", "/partners?type=agency", "/property-demand", "/requirement", "/post-property", "/my-profile?tab=saved", "/my-profile"],
+  ["/services/home-loan", "/services/legal-help", "/services/management", "/services/pay-rent", "/services/valuation", "/rates-and-trends", "/blog", "/gallery"],
+  ["/tools/emi", "/tools/units", "/tools/land-price", "/tools/property-tax", "/tools/roi", "/tools/rent-vs-buy", "/tools/afford", "/tools/invest-return", "/tools/host-income", "/tools/pay-schedule", "/offers", "/help/booking"],
+  ["/about", "/careers", "tel:+9779801000434", "/pricing", "/business", "https://wa.me/9779801136817", "/privacy-policy", "/terms-and-conditions"],
+];
 const THEME_ICON = { light: Sun, dark: Moon, red: Droplet };
 
 /** The side menu: person card, groups that open one at a time, theme, WhatsApp and Call, small legal links. */
@@ -268,13 +276,13 @@ export function PhoneMenu({ onClose }) {
           ? <Link to="/my-profile" className="pa-person" onClick={onClose}><User size={22} /><span><b>{name}</b>{user.email && user.email !== name && <small>{user.email}</small>}</span><ChevronRight size={16} /></Link>
           : <button className="pa-person" onClick={() => { onClose(); setAuth("login"); }}><User size={22} /><span><b>Log in or sign up</b><small>Save homes, get alerts</small></span><ChevronRight size={16} /></button>}
         <div className="pa-groups">
-          {GROUPS.map(([g, , rows]) => (
-            <section key={g} className="pa-msec">
-              <h3 className="pa-mh">{g}</h3>
-              <div className={`pa-mtiles ${g === "Explore" ? "c3" : "c5"}`}>{rows.map(([I, t, , to, , ext]) => {
-                const inner = <><span><I size={g === "Explore" ? 22 : 20} strokeWidth={1.75} /></span><em>{SHORT[to] || t}</em></>;
-                return ext || to.startsWith("tel:")
-                  ? <a key={to} href={to} className="pa-mtile" aria-label={t} onClick={onClose}>{inner}</a>
+          {MENU_GROUPS.map((keys, gi) => (
+            <section key={gi} className="pa-msec">
+              <div className="pa-mtiles c4">{keys.map((to) => {
+                const [I, t, , , , ext] = ALL_ROWS[to];
+                const inner = <><span><I size={22} strokeWidth={1.75} /></span><em>{SHORT[to] || t}</em></>;
+                return ext || to.startsWith("tel:") || to.startsWith("http")
+                  ? <a key={to} href={to} className="pa-mtile" aria-label={t} {...(to.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})} onClick={onClose}>{inner}</a>
                   : <Link key={to} to={to} className="pa-mtile" aria-label={t} onClick={onClose}>{inner}</Link>;
               })}</div>
             </section>

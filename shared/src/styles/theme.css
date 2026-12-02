@@ -4017,3 +4017,19 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   .pa-mh { margin-bottom: 2px; }
   .pa-menu .pa-person { background: none; border: 1px solid var(--line); }
 }
+
+/* Phone menu: no section titles, 4 icons per row everywhere, small gap between groups, legal links centred */
+@media (max-width: 600px) {
+  .pa-mtiles.c4 { grid-template-columns: repeat(4, 1fr); }
+  .pa-mtiles.c4 .pa-mtile { height: 56px; }
+  .pa-mtiles.c4 .pa-mtile em { font-size: 11px; }
+  .pa-msec { margin-top: 8px; }
+  .pa-msec:first-child { margin-top: 4px; }
+  .pa-menu .pa-legal { text-align: center; }
+}
+
+/* Phone menu icons stay readable in the dark and red looks */
+[data-theme~="dark"] .pa-mtiles .pa-mtile > span, [data-theme~="red"] .pa-mtiles .pa-mtile > span,
+[data-theme~="dark"] .pa-menu .pa-person > svg:first-child, [data-theme~="red"] .pa-menu .pa-person > svg:first-child { color: var(--text-strong); }
+[data-theme~="dark"] .pa-mtiles .pa-mtile:active, [data-theme~="red"] .pa-mtiles .pa-mtile:active { background: color-mix(in srgb, var(--text-strong) 12%, transparent); }
+@media (max-width: 600px) { .pa-msec { margin-top: 14px; } .pa-msec:first-child { margin-top: 6px; } }
