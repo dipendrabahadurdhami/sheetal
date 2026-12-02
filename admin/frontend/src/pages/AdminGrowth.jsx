@@ -335,7 +335,7 @@ export function AdminMessages({ only }) {
       <PageHead title={t("gm.title")} sub={t("gm.sub")} />
       {!only && <Tabs value={tab} onChange={setTab} tabs={[{ id: "templates", label: t("gm.templates"), icon: "file-text" }, { id: "expiry", label: t("gm.expiry"), icon: "calendar-x" }, { id: "live", label: t("gm.live"), icon: "radio" }]} />}
       {tab === "templates" && <div className="pf-settings">
-        <nav className="pf-settings-nav">{tpl.map((x) => <button key={x.id} className={sel === x.id ? "on" : ""} onClick={() => setSel(x.id)}>{t(`gm.t_${x.id}`)}</button>)}</nav>
+        <Tabs side value={sel} onChange={setSel} tabs={tpl.map((x) => ({ id: x.id, label: t(`gm.t_${x.id}`) }))} />
         <Panel title={t(`gm.t_${cur.id}`)} sub={t("gm.vars")} pad className="grow"><div className="pf-stack">
           <div className="pf-chips">{["sms", "email", "wa"].map((c) => { const on = cur.ch.includes(c); return <button key={c} className={`chip ${on ? "active" : ""}`} onClick={() => setTpl((a) => { const x = a.find((y) => y.id === sel); x.ch = on ? x.ch.filter((z) => z !== c) : [...x.ch, c]; })}>{on && <Icon name="check" size={14} />}{t(`notif.${c}`)}</button>; })}</div>
           <Field label={t("hr.message")} hint={t("gm.len", { n: cur.text.length })}><Textarea rows={4} value={cur.text} onChange={(e) => setTpl((a) => { a.find((y) => y.id === sel).text = e.target.value; })} style={{ minHeight: 100 }} /></Field>

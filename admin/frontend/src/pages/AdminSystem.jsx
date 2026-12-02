@@ -79,9 +79,7 @@ export function AdminSettings() {
       <PageHead title={t("psettings.title")} sub={t("psettings.sub")}
         actions={<><span className="small muted">{dirty ? t("common.unsaved") : t("common.allSaved")}</span><Button disabled={!dirty} onClick={save}>{t("common.save")}</Button></>} />
       <div className="pf-settings">
-        <nav className="pf-settings-nav" aria-label={t("psettings.title")}>
-          {tabs.map((k) => <button key={k} className={tab === k ? "on" : ""} onClick={() => { setTab(k); setAdv(false); }}><Icon name={ICON[k]} size={16} />{k === "channels" ? "Other sites" : k === "messaging" ? "Email and messaging" : t(`psettings.${k}`)}</button>)}
-        </nav>
+        <Tabs side value={tab} onChange={(k) => { setTab(k); setAdv(false); }} tabs={tabs.map((k) => ({ id: k, icon: ICON[k], label: k === "channels" ? "Other sites" : k === "messaging" ? "Email and messaging" : t(`psettings.${k}`) }))} />
         <Panel title={tab === "channels" ? "Selling on other sites" : tab === "messaging" ? "Email and messaging" : t(`psettings.${tab}`)} sub={tab === "messaging" ? "Status of every connected service." : tab === "channels" ? "Booking.com, Airbnb and others, sold under Sheetal's partner accounts. These numbers are shown to businesses before they post." : t(`psettings.${tab}Sub`)} pad className="grow">
           <div className="pf-stack">
             {tab === "general" && <>

@@ -52,7 +52,7 @@ export function Panel({ title, sub, actions, children, className, pad, ...p }) {
           {actions && <div className="pf-panel-actions">{actions}</div>}
         </div>
       )}
-      <div className={pad ? "pf-pad" : undefined}>{children}</div>
+      <div className={pad ? "pf-pad" : undefined}><NoDockCtx.Provider value={true}>{children}</NoDockCtx.Provider></div>
     </section>
   );
 }
@@ -103,15 +103,44 @@ export function Table({ columns, rows, onRowClick, empty, rowKey = "id", minWidt
   );
 }
 
-export const Tabs = ({ tabs, value, onChange }) => (
-  <div className="tabs pf-tabs" role="tablist">
-    {tabs.map((tb) => (
-      <button key={tb.id} role="tab" aria-selected={value === tb.id} className={value === tb.id ? "on" : ""} onClick={() => onChange(tb.id)}>
-        {tb.icon && <Icon name={tb.icon} size={16} />}{tb.label}{tb.count != null && <span className="pf-tab-count tnum">{tb.count}</span>}
-      </button>
-    ))}
-  </div>
-);
+// Page tabs in the side column (owner, 2 Dec): the Shell provides DockCtx. The first row of tabs on a page (outside any card, pop-up or
+// side panel) is drawn by the Shell as an expandable list under that page in the page column, and the page itself shows no tabs.
+// Phones, a shrunk or hidden column, and every other app (website) draw the tabs on the page as before. `claim` lets only the first
+// row of tabs per page dock; `publish` sends it the current tabs and value after each render.
+export const DockCtx = createContext(null);
+export const NoDockCtx = createContext(false);
+export function Tabs({ tabs, value, onChange, side = false }) {
+  const dock = useContext(DockCtx);
+  const blocked = useContext(NoDockCtx);
+  const id = React.useId();
+  const [mine, setMine] = useState(false);
+  const eligible = !!dock && dock.on && !blocked && tabs.length > 1;
+  // The claim is made after the page is drawn, never while rendering (React renders twice in development and throws one away).
+  // `dock` changes when a claim is let go, so tabs that were turned away try again.
+  React.useLayoutEffect(() => {
+    if (!eligible) { if (mine) { dock?.release(id); setMine(false); } return; }
+    const got = dock.claim(id);
+    if (got !== mine) setMine(got);
+  }, [eligible, dock]);
+  useEffect(() => { if (mine) dock.publish(id, { tabs, value, onChange }); });
+  useEffect(() => () => dock?.release(id), []);
+  if (mine) return null;
+  // side: when not docked, a vertical list beside the page (the old in-page section list) instead of a row of tabs.
+  if (side) return (
+    <nav className="pf-settings-nav">
+      {tabs.map((tb) => <button key={tb.id} type="button" className={value === tb.id ? "on" : ""} aria-current={value === tb.id ? "true" : undefined} onClick={() => onChange(tb.id)}>{tb.icon && <Icon name={tb.icon} size={16} />}{tb.label}{tb.count != null && <span className="pf-count">{tb.count}</span>}</button>)}
+    </nav>
+  );
+  return (
+    <div className="tabs pf-tabs" role="tablist">
+      {tabs.map((tb) => (
+        <button key={tb.id} role="tab" aria-selected={value === tb.id} className={value === tb.id ? "on" : ""} onClick={() => onChange(tb.id)}>
+          {tb.icon && <Icon name={tb.icon} size={16} />}{tb.label}{tb.count != null && <span className="pf-tab-count tnum">{tb.count}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export const Seg = ({ options, value, onChange, label }) => (
   <div className="seg" role="radiogroup" aria-label={label}>
@@ -195,7 +224,7 @@ export function Modal({ open, onClose, title, children, footer, wide }) {
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={cx("modal pf-modal", wide && "modal-lg")} role="dialog" aria-modal="true" aria-label={title}>
         <div className="pf-modal-head"><h3>{title}</h3><IconButton icon="x" label={t("common.close")} onClick={onClose} /></div>
-        <div className="pf-modal-body">{children}</div>
+        <div className="pf-modal-body"><NoDockCtx.Provider value={true}>{children}</NoDockCtx.Provider></div>
         {footer && <div className="pf-modal-foot">{footer}</div>}
       </div>
     </div>
@@ -227,7 +256,7 @@ export function Drawer({ open, onClose, title, sub, children, footer, dock = fal
           <div><h3>{title}</h3>{sub && <span className="small muted">{sub}</span>}</div>
           <IconButton icon="x" label={t("common.close")} onClick={onClose} />
         </div>
-        <div className="pf-drawer-body">{children}</div>
+        <div className="pf-drawer-body"><NoDockCtx.Provider value={true}>{children}</NoDockCtx.Provider></div>
         {footer && <div className="pf-drawer-foot">{footer}</div>}
       </aside>
     </>

@@ -232,9 +232,12 @@ function Workspace() {
     ] },
     { id: "cust", label: stayOnly ? "Guests" : "Customers", icon: "messages-square", items: [
       { to: "/business/inbox", icon: "messages-square", key: "nav.inbox", permAny: ["crm.message.reply", "crm.lead.read"], count: newLeads || undefined, countTone: "action" },
-      { to: "/business/mail", icon: "mail", key: "nav.mail", count: newMail || undefined, countTone: "action" },
       { to: "/business/forms", icon: "file-text", key: "nav.forms", permAny: ["crm.message.reply", "crm.lead.read", "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete"] },
       { to: "/business/agreements", paid: true, icon: "file-pen-line", key: "nav.agreements", permAny: ["agreements.agreement.read+agreements.agreement.create+agreements.agreement.update+agreements.agreement.delete"], count: undefined, countTone: "action" },
+    ] },
+    // Sheetal Mail has its own place in the strip (owner, 2 Dec); Sheetal SMS joins it here when it is built.
+    { id: "mail", label: "Mail", icon: "mail", items: [
+      { to: "/business/mail", icon: "mail", key: "nav.mail", count: newMail || undefined, countTone: "action" },
     ] },
     // Starter (free) gets its type's core tools within its limits; point of sale and stock are paid.
     { id: "work", label: workLabel, icon: workIcon, items: [
@@ -266,10 +269,10 @@ function Workspace() {
   ]), role, types)));
   // Settings (things set once): the sections fill the page column. Plans and the app store live here too (one home each).
   const SETTINGS_ALL = "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete";
-  const setGroups = settingsSections(role, t).map((g) => ({ group: g.group, items: g.items.map((i) => ({ to: i.to, label: i.label, icon: i.icon, match: i.id === "billing" ? ["/business/plans", "/business/billing", "/business/settings/payments"] : i.match })) }));
+  const setGroups = settingsSections(role, t).map((g) => ({ group: g.group, fold: g.fold, items: g.items.map((i) => ({ to: i.to, label: i.label, icon: i.icon, match: i.id === "billing" ? ["/business/plans", "/business/billing", "/business/settings/payments"] : i.match })) }));
   if (onApps && can(role, "workspace.billing.manage")) {
     const money = setGroups.find((g) => g.items.some((i) => i.to === "/business/billing"));
-    if (money) money.items.splice(1, 0, { to: "/business/marketplace", label: t("nav.marketplace"), icon: "shopping-bag" });
+    if (money) money.items.splice(money.items.findIndex((i) => i.to === "/business/billing") + 1, 0, { to: "/business/marketplace", label: t("nav.marketplace"), icon: "shopping-bag" });
   }
   const settingsArea = setGroups.some((g) => g.items.length)
     ? { to: can(role, SETTINGS_ALL) ? "/business/settings" : "/business/billing", groups: setGroups.filter((g) => g.items.length), match: ["/business/settings", "/business/billing", "/business/plans", "/business/marketplace", "/business/domains", "/business/developers", "/business/data", "/business/branches", "/business/channels", "/business/ai-accounts"] }

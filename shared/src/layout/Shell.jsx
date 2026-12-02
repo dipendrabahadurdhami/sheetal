@@ -12,7 +12,7 @@ import { Icon } from "../core/icons";
 import { Link, useRouter } from "../core/router";
 import { LANGS, useLang, useT } from "../core/i18n";
 import { useStore } from "../core/store";
-import { Avatar, Menu } from "../core/ui";
+import { Avatar, DockCtx, Menu } from "../core/ui";
 import { CommandPalette, openPalette } from "./CommandPalette";
 import { PANEL_THEMES } from "../core/theme";
 import "../styles/shell.css";
@@ -72,6 +72,16 @@ export function Shell({ sub, nav, settings, mark, markImg, sideFooter, topExtra,
   const { db, update } = useStore();
   const width = useWidth();
   const busy = useBusy(path);
+  // Page tabs in the page column (see Tabs in packages/ui): who owns the dock for this page, and the tabs they last sent.
+  const dockOwner = React.useRef(null);
+  const dockPath = React.useRef(path);
+  dockPath.current = path;
+  const dockSend = React.useRef(null);
+  const [dockInfo, setDockInfo] = useState(null);
+  const [subClosed, setSubClosed] = useState(false);
+  const [foldOpen, setFoldOpen] = useState(() => { try { return localStorage.getItem(`sheetal_fold_${sub || "panel"}`) === "1"; } catch { return false; } });
+  const toggleFold = () => setFoldOpen((v) => { try { localStorage.setItem(`sheetal_fold_${sub || "panel"}`, v ? "0" : "1"); } catch { /* storage off */ } return !v; });
+  useEffect(() => { setSubClosed(false); }, [path]);
   const phTabsRef = React.useRef(null);
   // The open tab slides into view in the phone tab strip (sections further right would otherwise stay hidden).
   useEffect(() => { phTabsRef.current?.querySelector(".on")?.scrollIntoView?.({ block: "nearest", inline: "center" }); }, [path]);
@@ -82,6 +92,19 @@ export function Shell({ sub, nav, settings, mark, markImg, sideFooter, topExtra,
   const side = sideChoice || (width < 1200 ? "mini" : "full");
   const setSide = (v) => { setSideChoice(v); try { localStorage.setItem(sideKey, v); } catch { /* storage off */ } };
   const cycleSide = () => setSide(SIDES[(SIDES.indexOf(side) + 1) % SIDES.length]);
+  const dockOn = !phone && side === "full";
+  const [dockEpoch, setDockEpoch] = useState(0); // bumps when a claim is let go, so tabs that were turned away try again
+  const dockCtx = React.useMemo(() => ({
+    on: dockOn,
+    claim: (id) => { const o = dockOwner.current; if (!o || o.id === id || o.path !== dockPath.current) { dockOwner.current = { id, path: dockPath.current }; return true; } return false; },
+    release: (id) => { if (dockOwner.current?.id === id) { dockOwner.current = null; dockSend.current = null; setDockInfo(null); setDockEpoch((e) => e + 1); } },
+    publish: (id, info) => {
+      if (dockOwner.current?.id !== id) return;
+      dockSend.current = info.onChange;
+      const key = JSON.stringify([info.value, info.tabs.map((x) => [x.id, x.label, x.count ?? null])]);
+      setDockInfo((cur) => (cur?.key === key ? cur : { key, value: info.value, tabs: info.tabs.map(({ id: i, label, count }) => ({ id: i, label, count })) }));
+    },
+  }), [dockOn, dockEpoch]);
   const [sheet, setSheet] = useState(null); // "areas" | "more" | "new" | null (phone sheets)
   useEffect(() => { setSheet(null); }, [path]);
   // A sheet takes the focus when it opens (first link, or the open one) and gives it back to the button that opened it;
@@ -144,13 +167,28 @@ export function Shell({ sub, nav, settings, mark, markImg, sideFooter, topExtra,
   const curTheme = themes.find((x) => x.id === db.session.theme) || themes[0];
   const nextTheme = themes[(themes.indexOf(curTheme) + 1) % themes.length];
 
+  const hasSub = (it) => dockOn && isOn(it) && dockInfo && dockInfo.tabs.length > 1;
   const pageLink = (it, extra = "") => {
     const on = isOn(it);
+    const sub = hasSub(it);
     return (
-      <Link key={it.to} to={it.to} className={`sh-pl ${on ? "on" : ""} ${extra}`} aria-current={on ? "page" : undefined} title={side === "mini" ? (it.label || t(it.key)) : undefined} data-c={it.count ? "1" : undefined}>
-        <Icon name={it.icon} size={17} /><span className="sh-t">{it.label || t(it.key)}</span>
-        {it.count ? <span className={`sh-c ${it.countTone || ""}`}>{it.count}</span> : null}
-      </Link>
+      <React.Fragment key={it.to}>
+        <Link to={it.to} className={`sh-pl ${on ? "on" : ""} ${extra}`} aria-current={on ? "page" : undefined} title={side === "mini" ? (it.label || t(it.key)) : undefined} data-c={it.count ? "1" : undefined}
+          onClick={(e) => { if (on && sub) { e.preventDefault(); setSubClosed((c) => !c); } }} aria-expanded={sub ? !subClosed : undefined}>
+          <Icon name={it.icon} size={17} /><span className="sh-t">{it.label || t(it.key)}</span>
+          {it.count ? <span className={`sh-c ${it.countTone || ""}`}>{it.count}</span> : null}
+          {sub && <Icon name={subClosed ? "chevron-right" : "chevron-down"} size={15} className="sh-chev" />}
+        </Link>
+        {sub && !subClosed && (
+          <div className="sh-sub" role="group" aria-label={it.label || t(it.key)}>
+            {dockInfo.tabs.map((tb) => (
+              <button key={tb.id} type="button" className={tb.id === dockInfo.value ? "on" : undefined} aria-current={tb.id === dockInfo.value ? "true" : undefined} onClick={() => dockSend.current?.(tb.id)}>
+                <span>{tb.label}</span>{tb.count != null && tb.count !== "" ? <small className="tnum">{tb.count}</small> : null}
+              </button>
+            ))}
+          </div>
+        )}
+      </React.Fragment>
     );
   };
   const newMenu = news.length > 0 && (
@@ -182,7 +220,18 @@ export function Shell({ sub, nav, settings, mark, markImg, sideFooter, topExtra,
           </div>
           <div className="sh-col-list">
             {inSettings
-              ? settings.groups.map((g) => <React.Fragment key={g.group}><span className="sh-grp">{g.group}</span>{g.items.map((it) => pageLink(it))}</React.Fragment>)
+              ? settings.groups.map((g) => {
+                // A group marked `fold` (Advanced) is shut until opened, and opens by itself on one of its pages.
+                const open = !g.fold || foldOpen || g.items.some(isOn);
+                return (
+                  <React.Fragment key={g.group}>
+                    {g.fold
+                      ? <button type="button" className="sh-grp sh-grp-fold" aria-expanded={open} onClick={() => toggleFold()}><span>{g.group}</span><Icon name={open ? "chevron-up" : "chevron-down"} size={14} /></button>
+                      : <span className="sh-grp">{g.group}</span>}
+                    {open && g.items.map((it) => pageLink(it))}
+                  </React.Fragment>
+                );
+              })
               : area?.items.map((it) => pageLink(it))}
           </div>
           {(brandSlot || sideFooter) && <div className="sh-col-foot">{brandSlot}{side === "full" && sideFooter}</div>}
@@ -228,7 +277,7 @@ export function Shell({ sub, nav, settings, mark, markImg, sideFooter, topExtra,
         <div className={`sh-busy ${busy ? "on" : ""}`} role="progressbar" aria-hidden={!busy} aria-label="Loading" />
         <main className="pf-main sh-view" id="main">
           {previewHere && <div className="pf-preview-note" role="note"><Icon name="eye" size={16} /><span><b>Coming soon.</b> This screen shows how it will work, with sample data. Nothing you enter here is saved or sent yet.</span></div>}
-          {children}
+          <DockCtx.Provider value={dockCtx}>{children}</DockCtx.Provider>
         </main>
         <CommandPalette nav={nav} actions={quickCreate} loadRecords={loadRecords} records={records.some((r) => r.kind === "setting") ? records : [...records, ...setItems.map((it) => ({ kind: "setting", icon: it.icon, label: it.label, sub: "Settings", to: it.to }))]} />
       </div>
