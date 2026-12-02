@@ -13,6 +13,7 @@ import { Dropdown } from "../components/Dropdown";
 import { Enquiry } from "./ServicePages";
 import { images, linkOf, titleOf, fmtPrice, purposeOf, smallThumb } from "../utils/format";
 import { useSEO } from "../utils/seo";
+import { useCatalog, photoFor } from "../market/Market";
 import { SwipeArrows, ARROW_MIN } from "../components/SwipeArrows";
 
 export function InvestmentExplore() {
@@ -178,6 +179,9 @@ function Protractor({ g }) {
 }
 
 const PURPOSES = [["", "All"], ["sale", "Sale"], ["rent", "Rent"]];
+// Phone gallery chips: many can be picked at once. k: = stays / projects / investments, p: = sale or rent, t: = property type.
+const PHONE_CHIPS = [["p:sale", "Sale"], ["p:rent", "Rent"], ["k:stay", "Stay"], ["k:project", "Project"], ["k:invest", "Invest"],
+  ...["House", "Land", "Apartment", "Flat", "Commercial Space", "Office Space", "Bungalow", "Agricultural land", "Warehouse", "Room"].map((t) => ["t:" + t, t])];
 
 export function Gallery() {
   useSEO("Gallery", "Photos of homes, land and apartments listed with Sheetal Property.");
@@ -186,13 +190,35 @@ export function Gallery() {
   const [kw, setKw] = useState("");
   const [draft, setDraft] = useState("");
   const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 700px)").matches);
+  const [sel, setSel] = useState([]);   // phone: the chips picked (empty = everything)
+  const cat = useCatalog();
   const [more, setMore] = useState(1);   // phone: how many batches of 48 photos are asked for
-  const { data, loading } = useAsync(() => api.search({
-    per_page: narrow ? 48 * more : 60, page: 1,
-    ...(type !== "All" ? { property_type: type } : {}),
-    ...(purpose ? { advertisement_purpose: purpose } : {}),
-    ...(kw ? { keyword: kw } : {}),
-  }).then(toList), [type, purpose, kw, narrow, more]);
+  const { data, loading } = useAsync(() => {
+    if (!narrow) return api.search({
+      per_page: 60, page: 1,
+      ...(type !== "All" ? { property_type: type } : {}),
+      ...(purpose ? { advertisement_purpose: purpose } : {}),
+      ...(kw ? { keyword: kw } : {}),
+    }).then(toList);
+    // phone: one search per picked type, merged so the photos mix; sale and rent together means no purpose filter
+    const types = sel.filter((k) => k[0] === "t").map((k) => k.slice(2)), pur = sel.filter((k) => k[0] === "p").map((k) => k.slice(2));
+    if (sel.length && sel.every((k) => k[0] === "k")) return Promise.resolve({ items: [] });
+    const lists = types.length ? types : [null], per = Math.ceil((48 * more) / lists.length);
+    return Promise.all(lists.map((t) => api.search({
+      per_page: per, page: 1,
+      ...(t ? { property_type: t } : {}),
+      ...(pur.length === 1 ? { advertisement_purpose: pur[0] } : {}),
+      ...(kw ? { keyword: kw } : {}),
+    }).then(toList))).then((rs) => {
+      const items = [], seen = new Set();
+      for (let i = 0; items.length < 48 * more; i++) {
+        let any = false;
+        for (const r of rs) { const p = r.items?.[i]; if (p) { any = true; if (!seen.has(p.id)) { seen.add(p.id); items.push(p); } } }
+        if (!any) break;
+      }
+      return { items };
+    });
+  }, [type, purpose, kw, narrow, more, sel.join("|")]);
 
   // one frame per photo (first two photos of each property), cycled so the ring is always full
   const pool = (data?.items || []).flatMap((p) => images(p).slice(0, 2).map((src) => ({ src, p })));
@@ -310,7 +336,12 @@ export function Gallery() {
 
   if (narrow) {
     const tiles = data?.items || [];
-    const TYPES = ["All", "House", "Land", "Apartment", "Flat", "Commercial Space", "Bungalow"];
+    const kinds = sel.filter((k) => k[0] === "k").map((k) => k.slice(2)), q = kw.toLowerCase();
+    const extra = kinds.flatMap((k) => ({ stay: cat.stays, project: cat.projects, invest: cat.invests }[k] || []).map((x) => ({
+      key: k + x.id, to: x.href || ({ stay: "/stays/", project: "/project/", invest: "/investment/" }[k] + x.id), img: x.img || photoFor(x.id), name: x.name,
+      price: x.price || x.from || x.min || 0, city: [x.city, x.area, x.name].filter(Boolean).join(" ").toLowerCase(),
+    }))).filter((x) => !q || x.city.includes(q));
+    const toggle = (k) => { setMore(1); setSel((s) => (s.includes(k) ? s.filter((x) => x !== k) : [...s, k])); };
     return (
       <>
         <style>{GALLERY_CSS}</style>
@@ -320,19 +351,22 @@ export function Gallery() {
               <Search size={17} />
               <input aria-label="Search gallery" value={draft} placeholder="City, locality or code" enterKeyHint="search" onChange={(e) => { setDraft(e.target.value); if (!e.target.value) setKw(""); }} />
             </form>
-            <div className="pg-chips" role="tablist" aria-label="Type">
-              {TYPES.map((t) => <button key={t} type="button" role="tab" aria-selected={type === t} className={type === t ? "on" : ""} onClick={() => setType(t)}>{t}</button>)}
-            </div>
-            <div className="pg-chips pg-purp" role="tablist" aria-label="Purpose">
-              {PURPOSES.map(([v, l]) => <button key={l} type="button" role="tab" aria-selected={purpose === v} className={purpose === v ? "on" : ""} onClick={() => setPurpose(v)}>{l}</button>)}
-              {[["Stay", "/stays"], ["Invest", "/investment/explore"], ["Project", "/project"]].map(([l, to]) => <Link key={l} to={to} className="pg-link">{l}</Link>)}
+            <div className="pg-chips" role="group" aria-label="Filter photos (pick as many as you like)">
+              <button type="button" aria-pressed={!sel.length} className={!sel.length ? "on" : ""} onClick={() => { setMore(1); setSel([]); }}>All</button>
+              {PHONE_CHIPS.map(([k, l]) => <button key={k} type="button" aria-pressed={sel.includes(k)} className={sel.includes(k) ? "on" : ""} onClick={() => toggle(k)}>{l}</button>)}
             </div>
           </div>
           <h1 style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>Gallery</h1>
-          {loading && !tiles.length ? <div className="pg-grid">{Array.from({ length: 18 }, (_, i) => <div key={i} className="sk pg-tile" />)}</div>
-            : !tiles.length ? <p className="muted pg-empty"><Images size={16} /> No photos match this search.</p>
+          {loading && !tiles.length && !extra.length ? <div className="pg-grid">{Array.from({ length: 18 }, (_, i) => <div key={i} className="sk pg-tile" />)}</div>
+            : !tiles.length && !extra.length ? <p className="muted pg-empty"><Images size={16} /> No photos match this search.</p>
             : <>
               <div className="pg-grid">
+                {extra.map((x) => (
+                  <Link key={x.key} to={x.to} className="pg-tile" aria-label={x.name}>
+                    <img src={x.img} alt="" loading="lazy" decoding="async" />
+                    <span className="pg-price tnum">{x.price ? fmtPrice(x.price) : "On request"}</span>
+                  </Link>
+                ))}
                 {tiles.map((p) => {
                   const src = p.thumbnail || images(p)[0], sm = smallThumb(src), rent = purposeOf(p) === "Rent";
                   return (
