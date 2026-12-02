@@ -20,6 +20,8 @@ import { Button, Empty, PageHead, Select, Tabs } from "@sheetal/shared/core/ui";
 import { Icon } from "@sheetal/shared/core/icons";
 import { MenuButton, MenuLink, MenuSep, NoAccess, Pending, Shell } from "@sheetal/shared/layout/Shell";
 import { BusinessRoles, TeamHub } from "./BusinessPages";
+import { SetupWelcome } from "./Setup";
+import { HousekeepingPage } from "@sheetal/app-hotel/frontend";
 import { LiveOverview } from "./LiveOverview";
 import { ListingWizard } from "./ListingWizard";
 import { ListingsPage } from "./ListingsManager";
@@ -245,6 +247,7 @@ function Workspace() {
       { to: "/business/frontdesk", paid: true, icon: "concierge-bell", key: "nav.frontdesk", label: "Front desk", permAny: ["pos.frontdesk.use", "hotel.booking.update"], types: ["hotel", "host"] },
       { to: "/business/bookings", icon: "clipboard-list", key: "nav.bookings", perm: "hotel.booking.read", types: ["hotel", "host"] },
       { to: "/business/calendar", icon: "calendar-days", key: "nav.calendar", perm: "hotel.calendar.read", types: ["hotel", "host"] },
+      { to: "/business/housekeeping", icon: "sparkles", label: "Housekeeping", permAny: ["hotel.calendar.read", "pos.frontdesk.use"], types: ["hotel", "host"] },
       { to: "/business/till", paid: true, icon: "store", key: "nav.pos", label: "Restaurant and till", permAny: ["pos.restaurant.use", "pos.extra.create"], types: ["hotel", "host"], match: ["/business/pos"] },
       { to: "/business/stock", paid: true, icon: "package", key: "nav.stock", permAny: ["pos.restaurant.use", "pos.extra.create", "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete"], types: ["hotel", "host"] },
       manifestNavItem("/business/rentals"),
@@ -429,6 +432,7 @@ function Workspace() {
         { path: "/business/promote/boost/:code", render: ({ code }) => guard(any("listings.listing.read+listings.listing.create+listings.listing.update+listings.listing.delete+listings.listing.publish", "projects.project.read+projects.project.create+projects.project.update+projects.project.delete", "investments.offering.read+investments.offering.create+investments.offering.update+investments.offering.delete", "hotel.calendar.update", "workspace.billing.manage"), <LivePromote key={tenant.id} tenant={tenant} code={code} />) },
         { path: "/business/promote/:tab", render: ({ tab }) => guard(any("listings.listing.read+listings.listing.create+listings.listing.update+listings.listing.delete+listings.listing.publish", "projects.project.read+projects.project.create+projects.project.update+projects.project.delete", "investments.offering.read+investments.offering.create+investments.offering.update+investments.offering.delete", "hotel.calendar.update", "workspace.billing.manage"), <LivePromote key={tenant.id} tenant={tenant} tab={tab} />) },
         { path: "/business/branches", render: () => guard(can(role, "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete"), <SettingsShell role={role}>{<LiveBranches tenant={tenant} role={role} />}</SettingsShell>) },
+        { path: "/business/housekeeping", render: () => guard(any("hotel.calendar.read", "pos.frontdesk.use"), (<HousekeepingPage key={tenant.id} tenant={tenant} />)) },
         { path: "/business/calendar", render: () => guard(can(role, "hotel.calendar.read"), (<LiveCalendar key={tenant.id} tenant={tenant} role={role} />)) },
         { path: "/business/analytics", render: () => guard(can(role, "workspace.overview.read"), (<LiveAnalytics key={tenant.id} tenant={tenant} />)) },
         { path: "/business/files", render: () => (<FilesPage key={tenant.id} tenant={tenant} role={role} />) },
@@ -451,6 +455,7 @@ function Workspace() {
         { path: "/business/notifications", render: () => <NotificationsPage notifs={notifs} prefsTo="/business/me" /> },
       ]} />}
       </BranchProvider>
+      <SetupWelcome tenant={tenant} here={here} ready={!!s.tourDone?.[tenant.id] && can(role, SETTINGS_ALL)} />
       {!s.tourDone?.[tenant.id] && <Tour tenant={tenant} onDone={() => update((d) => { d.session.tourDone = { ...(d.session.tourDone || {}), [tenant.id]: true }; })} />}
     </Shell>
   );

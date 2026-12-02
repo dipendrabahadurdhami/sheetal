@@ -6,7 +6,7 @@ import { BaseController } from "@sheetal/platform/core/controller";
 import type { BusinessContext } from "@sheetal/platform/core/context";
 import type { SetupService } from "./setup.service.js";
 
-const body = z.object({ hidden: z.boolean().optional(), tourSeen: z.boolean().optional() });
+const body = z.object({ hidden: z.boolean().optional(), tourSeen: z.boolean().optional(), welcomed: z.boolean().optional() });
 
 export class SetupController extends BaseController<never, never, never> {
   constructor(private readonly s: SetupService, contextOf: (req: FastifyRequest) => Promise<BusinessContext>) {

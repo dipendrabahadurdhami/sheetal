@@ -6,15 +6,15 @@
 
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Heart, ChevronDown, Search, SlidersHorizontal } from "lucide-react";
+import { ChevronDown, Search, SlidersHorizontal } from "lucide-react";
 import { api } from "../api/endpoints";
 import { toList } from "../api/client";
-import { useApp } from "../context/AppContext";
 import { useMedia } from "../hooks/useAsync";
 import { useSEO } from "../utils/seo";
 import { Avatar } from "../components/ui";
 import { PhoneSearch, HomeTiles } from "../components/PhoneApp";
-import { fmtPrice, images, isSold, linkOf, purposeOf, titleOf, agencyName, fmtDate, imgUrl } from "../utils/format";
+import { MiniSkeleton, PropMini, slimProp } from "../components/PhoneCards";
+import { agencyName, fmtDate, imgUrl } from "../utils/format";
 
 const Rows = lazy(() => import("../market/PhoneRows"));
 
@@ -52,33 +52,10 @@ function useNear() {
 }
 
 // ---- small shapes: only what a small card shows --------------------------------------------------------------------------
-const slimProp = (p) => {
-  const rent = purposeOf(p) === "Rent";
-  return { id: p.id, t: titleOf(p), l: linkOf(p), img: p.thumbnail || images(p)[0] || "", price: rent ? (p.rent_per_month || p.total_price || p.price) : (p.total_price || p.price), per: rent ? (p.price_per === "night" ? "/ night" : "/ month") : "", loc: p.property_location || "", sold: !!isSold(p) };
-};
 const slimBlog = (b) => ({ id: b.id, t: b.title, l: `/blog/${b.slug}`, img: imgUrl(b.thumbnail || b.featured_image || b.image), cat: b.category?.name || "", d: fmtDate(b.published_at || b.created_at) });
 const slimAgency = (a) => ({ id: a.id, name: agencyName(a), photo: a.photo, n: Number(a.listings_count) || 0 });
 
 // ---- pieces --------------------------------------------------------------------------------------------------------------
-function MiniSkeleton({ n = 3 }) {
-  return Array.from({ length: n }, (_, i) => <div key={i} className="pa-mini"><div className="pa-mini-img sk" /><div className="sk" style={{ height: 11, width: "70%", marginTop: 7 }} /><div className="sk" style={{ height: 10, width: "50%", marginTop: 5 }} /></div>);
-}
-
-function PropMini({ p }) {
-  const { favs, toggleFav } = useApp();
-  const fav = favs.has(Number(p.id));
-  return (
-    <div className="pa-mini">
-      <Link to={p.l} className="pa-mini-img">
-        {p.img ? <img src={p.img} alt="" loading="lazy" decoding="async" /> : null}
-        {p.sold && <span className="pa-mini-sold">Sold</span>}
-      </Link>
-      <button type="button" className={`pa-mini-heart ${fav ? "on" : ""}`} aria-label={fav ? "Remove from saved" : "Save"} onClick={() => toggleFav(p.id)}><Heart size={14} /></button>
-      <Link to={p.l} className="pa-mini-t"><b className="tnum">{fmtPrice(p.price)}{p.per && <small> {p.per}</small>}</b><span>{p.t}</span>{p.loc && <em>{p.loc}</em>}</Link>
-    </div>
-  );
-}
-
 function BlogMini({ b }) {
   return (
     <div className="pa-mini">

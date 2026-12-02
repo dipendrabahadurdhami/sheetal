@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { HELP_GUIDES, guideFor, nextStep, searchGuides, withWords } from "./setupGuide.js";
 
-const ids = ["details", "logo", "first", "team", "email", "verify", "apps"];
-const steps = (done = []) => ids.map((id) => ({ id, done: done.includes(id), optional: ["team", "email", "verify", "apps"].includes(id), to: `/x/${id}` }));
+const ids = ["details", "logo", "first", "payment", "branches", "team", "email", "verify", "apps"];
+const steps = (done = []) => ids.map((id) => ({ id, done: done.includes(id), optional: ["payment", "branches", "team", "email", "verify", "apps"].includes(id), to: `/x/${id}` }));
 
 describe("setup guide words", () => {
   it("has words for every step the server sends, for every business type", () => {
@@ -24,7 +24,7 @@ describe("setup guide words", () => {
   it("points at the first step still to do, required before optional", () => {
     expect(nextStep(steps()).id).toBe("details");
     expect(nextStep(steps(["details"])).id).toBe("logo");
-    expect(nextStep(steps(["details", "logo", "first"])).id).toBe("team");
+    expect(nextStep(steps(["details", "logo", "first"])).id).toBe("payment");
     expect(nextStep(steps(ids))).toBeNull();
   });
   it("searches the help guides in the question and in the steps", () => {

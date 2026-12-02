@@ -3896,3 +3896,20 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   .pa-minis[data-n="2"] { grid-auto-columns: calc((100% - 32px - 8px) / 2); }
   .pa-minis[data-n="2"] .pa-mini-img { aspect-ratio: 4 / 3; }
 }
+
+/* Phone results (search, buy, rent): no big title, a search box, quick chips, then small cards three across */
+@media (max-width: 600px) {
+  .listing-layout.pa-results { padding-top: calc(env(safe-area-inset-top) + 10px); padding-left: 16px; padding-right: 16px; }
+  .pa-results .pa-list-search { width: 100%; margin: 0 0 10px; }
+  .pa-results .search-tabs-row { margin: 0 -16px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
+  .pa-acts { display: flex; gap: 8px; margin: 10px 0 4px; overflow-x: auto; scrollbar-width: none; }
+  .pa-acts .pa-chip { flex: none; display: inline-flex; align-items: center; gap: 6px; }
+  .pa-grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; margin-top: 8px; }
+  .pa-grid3 .pa-mini-heart { top: 5px; right: 5px; }
+}
+@media (max-width: 600px) {
+  .pa-grid3[data-n="1"] { grid-template-columns: 1fr; }
+  .pa-grid3[data-n="1"] .pa-mini-img { aspect-ratio: 16 / 9; }
+  .pa-grid3[data-n="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pa-grid3[data-n="2"] .pa-mini-img { aspect-ratio: 4 / 3; }
+}

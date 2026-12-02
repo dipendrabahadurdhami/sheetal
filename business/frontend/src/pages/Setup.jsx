@@ -71,6 +71,18 @@ export function SetupBanner({ tenant }) {
   );
 }
 
+/** Right after the very first sign-in: takes the owner to the step-by-step guide once (then never again), so a new business is not left on an empty Home. */
+export function SetupWelcome({ tenant, here, ready }) {
+  const { navigate } = useRouter();
+  const { data, setState } = useSetupStatus(tenant);
+  useEffect(() => {
+    if (!ready || !data || data.welcomed || data.complete || data.hidden || here !== "/business") return;
+    setState({ welcomed: true });
+    navigate("/business/start");
+  }, [ready, data, here]);
+  return null;
+}
+
 // Small progress chip for the side bar until the required steps are finished.
 export function SetupChip({ tenant }) {
   const { data, setState } = useSetupStatus(tenant);

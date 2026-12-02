@@ -36,13 +36,14 @@ describe("the guided setup", () => {
     expect(t.subscriptions.map((s) => s.appId).sort()).toEqual(["crm", "expenses", "invoicing", "listings", "people"]);
     const r = (await call("owner", "GET", "/setup")).json().data;
     expect(r).toMatchObject({ type: "agency", done: 0, total: 3, complete: false, hidden: false, tourSeen: false });
-    expect(r.steps.map((s: { id: string }) => s.id)).toEqual(["details", "logo", "first", "team", "email", "verify", "apps"]);
+    expect(r.steps.map((s: { id: string }) => s.id)).toEqual(["details", "logo", "first", "payment", "branches", "team", "email", "verify", "apps"]);
+    expect(r.welcomed).toBe(false);
   });
 
   it("ticks a step when the real data is there", async () => {
     await app.db!.tenant.update({ where: { id: ids.agency! }, data: { phone: "9800000000", address: "Baneshwor", city: "Kathmandu", logoUrl: "/brand/x.png" } });
     const r = (await call("owner", "GET", "/setup")).json().data;
-    expect(r.steps.filter((s: { done: boolean }) => s.done).map((s: { id: string }) => s.id)).toEqual(["details", "logo", "team"]);
+    expect(r.steps.filter((s: { done: boolean }) => s.done).map((s: { id: string }) => s.id)).toEqual(["details", "logo", "team"]);   // a new business has the one default branch and no payment QR yet
     expect(r.done).toBe(2);
   });
 
@@ -52,5 +53,19 @@ describe("the guided setup", () => {
     expect(r).toMatchObject({ hidden: true, tourSeen: true });
     expect((await call("owner", "GET", "/setup")).json().data).toMatchObject({ hidden: true, tourSeen: true });
     expect((await call("owner", "POST", "/setup/state", { hidden: false })).json().data).toMatchObject({ hidden: false, tourSeen: true });
+  });
+  it("ticks the payment QR, branches and apps by themselves, and remembers the first welcome", async () => {
+    const db = app.db!;
+    let r = (await call("owner", "GET", "/setup")).json().data;
+    expect(r.steps.find((x: { id: string }) => x.id === "payment").done).toBe(false);
+    expect(r.steps.find((x: { id: string }) => x.id === "branches").done).toBe(false);
+    await db.appSetting.create({ data: { key: `t:${ids.agency}:business.payments`, value: { staticQr: { fileId: "qr-file-1", label: "Fonepay" } } } });
+    await db.branch.create({ data: { tenantId: ids.agency!, name: "Pokhara" } });
+    await db.subscription.updateMany({ where: { tenantId: ids.agency!, appId: "crm" }, data: { editionId: "full" } });
+    r = (await call("owner", "GET", "/setup")).json().data;
+    for (const id of ["payment", "branches", "apps"]) expect(r.steps.find((x: { id: string }) => x.id === id).done, id).toBe(true);
+    expect(r.done).toBe(2);   // the required steps are still details, logo and the first listing
+    expect((await call("agent", "POST", "/setup/state", { welcomed: true })).statusCode).toBe(403);
+    expect((await call("owner", "POST", "/setup/state", { welcomed: true })).json().data.welcomed).toBe(true);
   });
 });
