@@ -351,11 +351,11 @@ function Workspace() {
       topExtra={<BranchPicker branch={branch} allowed={allowed} canAll={canAll} allLabel={t("br.all")} label={t("br.filter")}
         footer={can(role, "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete") ? <MenuLink to="/business/branches" icon={openBranches.length > 1 ? "settings" : "plus"}>{openBranches.length > 1 ? "Manage branches" : "Add a branch"}</MenuLink> : null}
         onPick={(v) => update((d) => { d.session.branchOf = { ...(d.session.branchOf || {}), [tenant.id]: v }; })} />}
-      sideFooter={<>{canPreview && <div className="pf-side-foot"><span className="small muted">{t("preview.viewAs")}</span>
-        <Select value={role.id} onChange={(v) => update((d) => { d.session.previewRoleId = v; })} options={roles.map((r) => ({ id: r.id, label: roleName(r, t) }))} aria-label={t("preview.role")} />
-        <span className="tiny muted">{t("preview.viewAsHint")}</span></div>}</>}
       userMenu={<>
         <MenuLink to="/business/me" icon="user">My profile</MenuLink>
+        {canPreview && <div className="pf-menu-viewas"><span className="small muted">{t("preview.viewAs")}</span>
+          <Select value={role.id} onChange={(v) => update((d) => { d.session.previewRoleId = v; })} options={roles.map((r) => ({ id: r.id, label: roleName(r, t) }))} aria-label={t("preview.role")} />
+          <span className="tiny muted">{t("preview.viewAsHint")}</span></div>}
         <MenuLink to="/business/notifications" icon="bell">Notifications{notifs.unread ? ` (${notifs.unread})` : ""}</MenuLink>
         <MenuSep />
         <MenuLink to={`/site/${tenant.id}`} icon="globe">{t("menu.mySite")}</MenuLink>

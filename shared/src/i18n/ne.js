@@ -35,7 +35,7 @@ export default {
   "nav.projects": "परियोजना", "nav.collections": "रकम संकलन", "nav.investors": "लगानीकर्ता", "nav.listings": "सूचीहरू", "nav.agreements": "सम्झौता", "nav.jobs": "रोजगारी", "nav.plans": "योजना", "nav.accounting": "लेखा", "nav.invoices": "बिल", "nav.payouts": "भुक्तानी प्राप्ति",
   "nav.team": "टोली", "nav.roles": "भूमिका", "nav.plan": "योजना र बिलिङ", "nav.data": "आयात र निर्यात", "nav.domains": "डोमेन र इमेल", "nav.help": "सहायता",
   "menu.business": "व्यवसाय कार्यक्षेत्र", "menu.home": "प्लेटफर्म गृहपृष्ठ", "menu.admin": "सुपर एडमिन", "menu.signOut": "साइन आउट",
-  "preview.signedInAs": "यस रूपमा साइन इन", "preview.role": "भूमिका", "preview.roleHint": "डेमो: भूमिका बदलेर कसले के खोल्न सक्छ हेर्नुहोस्।", "preview.viewAs": "यस रूपमा हेर्नुहोस्", "preview.viewAsHint": "डेमो: जुनसुकै भूमिकाबाट कार्यक्षेत्र हेर्नुहोस्।",
+  "preview.signedInAs": "यस रूपमा साइन इन", "preview.role": "भूमिका", "preview.roleHint": "डेमो: भूमिका बदलेर कसले के खोल्न सक्छ हेर्नुहोस्।", "preview.viewAs": "यस रूपमा हेर्नुहोस्", "preview.viewAsHint": "यो भूमिकाले जस्तै पैनल हेर्नुहोस्। यसले चलाउन नमिल्ने पृष्ठहरू लुकाइन्छ।",
   "ws.switch": "व्यवसाय बदल्नुहोस्", "ws.impersonating": "{name} लाई Sheetal टोलीले हेर्दै। परिवर्तन लग हुन्छ।", "ws.backToAdmin": "एडमिनमा फर्कनुहोस्",
   "pending.title": "अर्को भागमा आउँदैछ", "pending.text": "यो स्क्रिन निर्माणको भाग {part} मा छ।", "noaccess.title": "तपाईंलाई अनुमति छैन", "noaccess.text": "भूमिका बदल्न मालिक वा व्यवस्थापकलाई भन्नुहोस्।",
   "common.optional": "ऐच्छिक", "common.close": "बन्द", "common.cancel": "रद्द", "common.save": "सुरक्षित गर्नुहोस्", "common.delete": "हटाउनुहोस्", "common.edit": "सम्पादन", "common.add": "थप्नुहोस्", "common.back": "पछाडि",

@@ -164,3 +164,7 @@ html.has-brand { --sh-rail-on-ink: var(--accent); --sh-rail-on-text: color-mix(i
 .sh-app .sh-col-head, .sh-app .sh-col-head .pf-menu-wrap { position: static; }
 .sh-app .sh-col-head .pf-menu { top: calc(var(--sh-top-h) - 2px); left: 8px; right: 8px; min-width: 0; max-height: calc(100vh - var(--sh-top-h) - 16px); overflow-y: auto; overscroll-behavior: contain; }
 .sh-app .pf-menu .sh-new-grp { padding: 8px 12px 4px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+
+/* "View as" (owners try the panel as another role) lives in the avatar menu, not in the side column */
+.pf-menu-viewas { display: grid; gap: 6px; padding: 8px 12px 10px; border-top: 1px solid var(--line); margin-top: 4px; }
+.pf-menu-viewas .select { width: 100%; max-width: 100%; }
