@@ -4005,3 +4005,15 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   .pa-mtiles .pa-mtile em { font-style: normal; font-size: 10.5px; font-weight: 500; line-height: 1.1; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pa-mtiles.c3 .pa-mtile em { font-size: 12px; }
 }
+
+/* Phone menu: no tile backgrounds, just the coloured icon and its word; a soft tint only while pressed */
+@media (max-width: 600px) {
+  .pa-mtiles { gap: 2px; }
+  .pa-mtiles .pa-mtile, .pa-mtiles.c3 .pa-mtile { height: 54px; gap: 4px; background: none; border-radius: 12px; }
+  .pa-mtiles.c3 .pa-mtile { height: 58px; }
+  .pa-mtiles .pa-mtile:active { background: color-mix(in srgb, var(--c-crimson) 10%, transparent); transform: none; }
+  .pa-mtiles .pa-mtile em { color: var(--text-strong); }
+  .pa-msec { margin-top: 6px; }
+  .pa-mh { margin-bottom: 2px; }
+  .pa-menu .pa-person { background: none; border: 1px solid var(--line); }
+}
