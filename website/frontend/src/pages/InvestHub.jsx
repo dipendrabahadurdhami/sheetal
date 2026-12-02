@@ -11,7 +11,7 @@ import { PageHead, SectionHead, usePaged, Paged } from "../components/ui";
 import { PropertyGrid } from "../components/PropertyCard";
 import { Dropdown } from "../components/Dropdown";
 import { Enquiry } from "./ServicePages";
-import { images, linkOf, titleOf, fmtPrice, purposeOf } from "../utils/format";
+import { images, linkOf, titleOf, fmtPrice, purposeOf, smallThumb } from "../utils/format";
 import { useSEO } from "../utils/seo";
 import { SwipeArrows, ARROW_MIN } from "../components/SwipeArrows";
 
@@ -119,6 +119,22 @@ const GALLERY_CSS = `
 [data-theme~="red"] .rg-hub{fill:#fff}
 .rg-guide{position:absolute;left:0;top:0;pointer-events:none;z-index:1}
 .rg-empty{padding:80px 0;text-align:center}
+/* phone: a photo grid like a gallery app */
+.pg{padding-bottom:12px}
+.pg-head{position:sticky;top:env(safe-area-inset-top);z-index:20;background:var(--bg);padding:8px 12px 6px}
+.pg-search{display:flex;align-items:center;gap:8px;height:42px;padding:0 14px;border-radius:12px;background:var(--surface);color:var(--muted)}
+.pg-search input{flex:1;min-width:0;height:100%;border:0!important;outline:0!important;background:transparent!important;box-shadow:none!important;font-size:15px;color:var(--text-strong)}
+.pg-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:8px 0 2px}
+.pg-chips::-webkit-scrollbar{display:none}
+.pg-chips button{flex:none;height:32px;padding:0 14px;border:0;border-radius:999px;background:var(--surface);color:var(--text);font-size:13px}
+.pg-chips button.on{background:var(--c-crimson,var(--accent));color:#fff}
+.pg-purp{padding-top:2px}
+.pg-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin-top:6px}
+.pg-tile{position:relative;display:block;aspect-ratio:1;overflow:hidden;background:var(--surface);border-radius:0}
+.pg-tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.pg-price{position:absolute;left:0;right:0;bottom:0;padding:14px 6px 4px;font-size:11px;font-weight:600;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.55));text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.pg-more{display:flex;justify-content:center;padding:14px}
+.pg-empty{padding:60px 16px;text-align:center}
 @media(max-width:700px){
   .rg-stage{--fw:66px;--fh:50px;--fd:83px;height:360px}
   .rg-frame{border-radius:10px;box-shadow:0 6px 16px rgba(0,0,0,.2)}
@@ -168,23 +184,24 @@ export function Gallery() {
   const [purpose, setPurpose] = useState("");
   const [kw, setKw] = useState("");
   const [draft, setDraft] = useState("");
+  const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 700px)").matches);
+  const [more, setMore] = useState(1);   // phone: how many batches of 48 photos are asked for
   const { data, loading } = useAsync(() => api.search({
-    per_page: 60, page: 1,
+    per_page: narrow ? 48 * more : 60, page: 1,
     ...(type !== "All" ? { property_type: type } : {}),
     ...(purpose ? { advertisement_purpose: purpose } : {}),
     ...(kw ? { keyword: kw } : {}),
-  }).then(toList), [type, purpose, kw]);
+  }).then(toList), [type, purpose, kw, narrow, more]);
 
   // one frame per photo (first two photos of each property), cycled so the ring is always full
   const pool = (data?.items || []).flatMap((p) => images(p).slice(0, 2).map((src) => ({ src, p })));
-  const [narrow, setNarrow] = useState(false);
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 700px)");
     const f = () => setNarrow(mq.matches);
     f(); mq.addEventListener("change", f);
     return () => mq.removeEventListener("change", f);
   }, []);
-  const F = pool.length ? (narrow ? 6 : 12) : 0;
+  const F = pool.length && !narrow ? 12 : 0;
   // each frame hands its photo on every lap: when a frame slides out of sight and wraps round, it comes back with the next photo from the pool
   const laps = useRef([]);
   const [, setVer] = useState(0);
@@ -289,6 +306,47 @@ export function Gallery() {
     s.dir = s.moved > 6 ? Math.sign(s.last) : 0;          // drag left/right = keep spinning that way; a plain click stops it
   };
   const shown = hov != null ? frames[hov] : null;
+
+  if (narrow) {
+    const tiles = data?.items || [];
+    const TYPES = ["All", "House", "Land", "Apartment", "Flat", "Commercial Space", "Bungalow"];
+    return (
+      <>
+        <style>{GALLERY_CSS}</style>
+        <div className="pg">
+          <div className="pg-head">
+            <form className="pg-search" onSubmit={(e) => { e.preventDefault(); setKw(draft.trim()); }}>
+              <Search size={17} />
+              <input aria-label="Search gallery" value={draft} placeholder="City, locality or code" enterKeyHint="search" onChange={(e) => { setDraft(e.target.value); if (!e.target.value) setKw(""); }} />
+            </form>
+            <div className="pg-chips" role="tablist" aria-label="Type">
+              {TYPES.map((t) => <button key={t} type="button" role="tab" aria-selected={type === t} className={type === t ? "on" : ""} onClick={() => setType(t)}>{t}</button>)}
+            </div>
+            <div className="pg-chips pg-purp" role="tablist" aria-label="Purpose">
+              {PURPOSES.map(([v, l]) => <button key={l} type="button" role="tab" aria-selected={purpose === v} className={purpose === v ? "on" : ""} onClick={() => setPurpose(v)}>{l}</button>)}
+            </div>
+          </div>
+          <h1 style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>Gallery</h1>
+          {loading && !tiles.length ? <div className="pg-grid">{Array.from({ length: 18 }, (_, i) => <div key={i} className="sk pg-tile" />)}</div>
+            : !tiles.length ? <p className="muted pg-empty"><Images size={16} /> No photos match this search.</p>
+            : <>
+              <div className="pg-grid">
+                {tiles.map((p) => {
+                  const src = p.thumbnail || images(p)[0], sm = smallThumb(src), rent = purposeOf(p) === "Rent";
+                  return (
+                    <Link key={p.id} to={linkOf(p)} className="pg-tile" aria-label={titleOf(p)}>
+                      <img src={src} alt="" loading="lazy" decoding="async" {...(sm ? { srcSet: `${sm} 400w, ${src} 800w`, sizes: "34vw", onError: (e) => { if (e.currentTarget.srcset) { e.currentTarget.removeAttribute("srcset"); e.currentTarget.src = src; } } } : {})} />
+                      <span className="pg-price tnum">{fmtPrice(rent ? (p.rent_per_month || p.total_price || p.price) : (p.total_price || p.price))}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+              {tiles.length >= 48 * more && more < 6 && <div className="pg-more"><button type="button" className="btn btn-outline" onClick={() => setMore((m) => m + 1)}>{loading ? "Loading…" : "Show more"}</button></div>}
+            </>}
+        </div>
+      </>
+    );
+  }
 
   return (
     <>
