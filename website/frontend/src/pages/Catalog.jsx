@@ -6,7 +6,7 @@ import { useSEO } from "../utils/seo";
 import { FilterRail, PRICE_RANGES } from "../components/SearchFilters";
 import { SearchTabs } from "../components/SearchTabs";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { LayoutGrid, List, SlidersHorizontal, X, MapPin, Star, BedDouble, Building2, TrendingUp } from "lucide-react";
+import { Images, LayoutGrid, List, SlidersHorizontal, X, MapPin, Star, BedDouble, Building2, TrendingUp } from "lucide-react";
 import { ResultsSearch } from "../components/ResultsSearch";
 import { InviteCards } from "../components/InviteCards";
 import { useMedia } from "../hooks/useAsync";
@@ -166,6 +166,7 @@ function Inner({ kind }) {
               <button type="button" className={`pa-chip ${active.length ? "on" : ""}`} onClick={() => setShowFilters(true)}><SlidersHorizontal size={14} /> Filters{active.length ? ` (${active.length})` : ""}</button>
               <button type="button" className={`pa-chip ${s ? "on" : ""}`} onClick={() => setSortOpen(true)}>Sort</button>
               <Link to={`/map?kind=${kind}`} className="pa-chip"><MapPin size={14} /> Map</Link>
+              <Link to="/gallery" className="pa-chip"><Images size={14} /> Gallery</Link>
               <button type="button" className="pa-chip pa-vflip" onClick={flipView} aria-label={pview === "list" ? "Show as grid" : "Show as list"}>{pview === "list" ? <LayoutGrid size={15} /> : <List size={15} />}</button>
             </div>
           )}

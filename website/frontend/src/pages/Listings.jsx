@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { useSEO } from "../utils/seo";
 import { SearchTabs } from "../components/SearchTabs";
 import { useSearchParams } from "react-router-dom";
-import { LayoutGrid, List, SlidersHorizontal, X, MapPin } from "lucide-react";
+import { Images, LayoutGrid, List, SlidersHorizontal, X, MapPin } from "lucide-react";
 import { ResultsSearch } from "../components/ResultsSearch";
 import { Link } from "react-router-dom";
 import { api } from "../api/endpoints";
@@ -98,6 +98,7 @@ export default function Listings({ purpose }) {
               <button type="button" className={`pa-chip ${active.length ? "on" : ""}`} onClick={() => setShowFilters(true)}><SlidersHorizontal size={14} /> Filters{active.length ? ` (${active.length})` : ""}</button>
               <button type="button" className={`pa-chip ${q.price_order ? "on" : ""}`} onClick={() => setSortOpen(true)}>Sort</button>
               <Link to={`/map${purpose === "sale" || purpose === "rent" ? `?advertisement_purpose=${purpose}` : ""}`} className="pa-chip"><MapPin size={14} /> Map</Link>
+              <Link to="/gallery" className="pa-chip"><Images size={14} /> Gallery</Link>
               <button type="button" className="pa-chip pa-vflip" onClick={flip} aria-label={pview === "list" ? "Show as grid" : "Show as list"}>{pview === "list" ? <LayoutGrid size={15} /> : <List size={15} />}</button>
             </div>
           )}

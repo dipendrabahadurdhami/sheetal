@@ -4424,3 +4424,10 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   .pa-results .search-tabs-row .hx-tabs { display: flex !important; justify-content: space-between; align-items: center; width: 100%; padding: 0 4px; gap: 0; }
   .pa-results .search-tabs-row .hx-tabs a { width: auto !important; flex: 0 0 auto !important; padding: 0 !important; }
 }
+
+/* phone results: the button row starts and ends exactly where the tab row does, same gaps */
+@media (max-width: 600px) {
+  .pa-results .pa-acts { display: flex !important; justify-content: space-between; align-items: center; gap: 0 !important; padding: 0 4px; }
+  .pa-results .pa-acts .pa-chip { flex: 0 0 auto !important; width: auto !important; padding: 0 !important; height: 40px; font-size: 13.5px; gap: 5px; }
+  .pa-results .pa-acts .pa-vflip { width: 24px !important; margin: 0 !important; }
+}
