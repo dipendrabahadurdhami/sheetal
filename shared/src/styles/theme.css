@@ -4215,3 +4215,29 @@ html:has(.job-apply) .wa-btn { display: none !important; }
 
 /* Phone: pulling down at the top never refreshes the page in Chrome (the swipe opens the menu instead) */
 @media (max-width: 600px) { html, body { overscroll-behavior-y: contain; } }
+
+/* Phone: the details under the photos read like an app: separate soft cards, chips, and a long text that opens with "Read more" */
+@media (max-width: 600px) {
+  .detail-layout .detail-section { margin: 0 0 10px; padding: 14px !important; border: 0 !important; background: var(--surface); border-radius: 12px; }
+  .detail-layout .detail-section#overview { padding-top: 14px !important; }
+  .detail-layout .detail-section h3 { margin: 0 0 10px; font-size: 14px; font-weight: 600; letter-spacing: .01em; }
+  .detail-layout .row-wrap { gap: 10px 16px !important; margin-bottom: 12px !important; font-size: 13px; }
+  .detail-layout .prose { font-size: 14px; line-height: 1.65; }
+  .detail-layout .prose p { margin: 0 0 .8em; }
+  .pd-clamp:not(.open) .prose { max-height: 10.5em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 65%, transparent); mask-image: linear-gradient(#000 65%, transparent); }
+  .pd-more { border: 0; background: none; padding: 6px 0 0; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--accent-ink, var(--accent)); }
+  /* offers as small chips instead of a long list */
+  .detail-layout .amenities { display: flex; flex-wrap: wrap; gap: 6px; }
+  .detail-layout .amenities div { gap: 6px; padding: 6px 10px; font-size: 12.5px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); }
+  .detail-layout .amenities svg { width: 14px; height: 14px; }
+  /* facts and rooms: light cards */
+  .detail-layout .facts { border: 0; gap: 6px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .detail-layout .facts div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+  .detail-layout .facts span { font-size: 10.5px; }
+  .detail-layout .facts b { font-size: 13px; font-weight: 500; }
+  .detail-layout #rooms .facts, .detail-layout #units .facts, .detail-layout #more .facts { grid-template-columns: 1fr; }
+  .detail-layout .facts small { font-size: 11.5px; line-height: 1.4; }
+  .detail-layout #reviews, .detail-layout #location { margin-bottom: 10px; }
+  .detail-layout { padding-top: 10px !important; }
+  .container.detail-layout > div { min-width: 0; }
+}

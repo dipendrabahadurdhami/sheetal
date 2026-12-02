@@ -175,7 +175,7 @@ export default function PropertyDetail() {
               {p.created_at && <span className="row muted small">Listed {fmtDate(p.created_at)}</span>}
             </div>
             {p.property_highlights && <div className="card card-pad prose" style={{ background: "var(--surface)", borderColor: "transparent", marginBottom: 24 }} dangerouslySetInnerHTML={{ __html: clean(p.property_highlights) }} />}
-            {p.property_description && <div className="prose" dangerouslySetInnerHTML={{ __html: clean(p.property_description) }} />}
+            {p.property_description && <Clamp on={phone && String(p.property_description).replace(/<[^>]*>/g, "").length > 380}><div className="prose" dangerouslySetInnerHTML={{ __html: clean(p.property_description) }} /></Clamp>}
             {p.other_description && <div className="prose" dangerouslySetInnerHTML={{ __html: clean(p.other_description) }} />}
           </section>
 
@@ -243,6 +243,13 @@ export default function PropertyDetail() {
       {ai && <AskAi open={ai} onClose={() => setAi(false)} start={p} />}
     </>
   );
+}
+
+// Phones: a long description shows its first lines, with "Read more" to open the rest.
+function Clamp({ on, children }) {
+  const [open, setOpen] = useState(false);
+  if (!on) return children;
+  return <div className={`pd-clamp${open ? " open" : ""}`}>{children}{!open && <button type="button" className="pd-more" onClick={() => setOpen(true)}>Read more</button>}</div>;
 }
 
 // Rooms, beds, bathrooms and the other stay details the host chose in the listing form (business panel).
