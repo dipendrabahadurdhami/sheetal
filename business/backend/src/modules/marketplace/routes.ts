@@ -17,6 +17,7 @@ import { SettingsService } from "@sheetal/platform/settings/service";
 import { Vault } from "@sheetal/platform/auth/vault";
 import { BILLING_SETTING, CATALOG_SETTING, publicCatalog, withAiApp, withNewApps } from "@sheetal/platform/billing/catalog";
 import { addNepalDays, anchorOf } from "@sheetal/platform/billing/days";
+import { currentPackOf } from "@sheetal/platform/billing/current-pack";
 import { effectiveStatus } from "@sheetal/platform/billing/effective-status";
 import { applySubscriptionPayment, createInvoiceFromQuote, taxNumber } from "@sheetal/platform/billing/invoice";
 import { reconcileListingLimit } from "@sheetal/backend-core/domain/listing-limit";
@@ -260,20 +261,7 @@ export async function marketplaceRoutes(app: FastifyInstance, opts: { fetch?: Fe
    * The pack a business is on now: the pack of its latest paid pack invoice, while that pack's apps still have a paid period running
    * (renewals are ordinary app invoices, so the period comes from the subscriptions, not from the first invoice).
    */
-  async function currentPack(tenantId: string) {
-    const now = new Date();
-    const inv = await db().invoice.findFirst({
-      where: { tenantId, kind: "subscription", status: "paid", lines: { some: { description: { path: ["packId"], not: "null" } } } },
-      orderBy: { paidAt: "desc" }, include: { lines: { orderBy: { sort: "asc" } } },
-    });
-    const d = (inv?.lines[0]?.description ?? {}) as { packId?: string; periodMonths?: number };
-    if (!inv || !d.packId) return null;
-    const apps = inv.lines.map((l) => l.appId).filter((x): x is string => !!x);
-    const subs = await db().subscription.findMany({ where: { tenantId, appId: { in: apps }, uninstalledAt: null, currentPeriodEnd: { gt: now }, periodMonths: { not: null } } });
-    if (!subs.length) return null;
-    const periodEnd = subs.reduce((m, s) => (s.currentPeriodEnd! > m ? s.currentPeriodEnd! : m), subs[0]!.currentPeriodEnd!);
-    return { packId: d.packId, months: subs[0]!.periodMonths ?? d.periodMonths ?? inv.months, periodEnd };
-  }
+  const currentPack = (tenantId: string) => currentPackOf(db() as never, tenantId, new Date());
 
   app.get("/packs", async (request) => {
     const { t } = await payer(request, false);

@@ -61,6 +61,7 @@ import { LiveAgreements } from "./LiveAgreements";
 import { LiveInvoices, LivePayouts } from "./LiveMoney";
 import { AccountingPage } from "@sheetal/app-invoicing/frontend";
 import { PayrollPage, MyPayslipsPage, StaffDocumentsPage, MyDocumentsPage } from "@sheetal/app-people/frontend";
+import { FilesPage } from "@sheetal/app-files/frontend";
 import { ExpensesPage } from "@sheetal/app-expenses/frontend";
 import { LiveStock } from "./LiveStock";
 import { LiveDevelopers } from "./LiveDevelopers";
@@ -219,6 +220,7 @@ function Workspace() {
       { to: "/business", exact: true, icon: "layout-grid", key: "nav.overview", perm: "workspace.overview.read" },
       { to: "/business/analytics", icon: "chart-column", key: "nav.analytics", label: "Reports", perm: "workspace.overview.read" },
       { to: "/business/approvals", icon: "shield-check", key: "nav.approvals", label: "Approvals" },
+      { to: "/business/files", icon: "folder", label: "Files" },
       { to: "/business/start", icon: "list-checks", key: "nav.start", label: "Setup guide" },
     ] },
     // Listings first (what every business does), then the people who answer them, then day-to-day operations.
@@ -424,6 +426,7 @@ function Workspace() {
         { path: "/business/branches", render: () => guard(can(role, "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete"), <SettingsShell role={role}>{<LiveBranches tenant={tenant} role={role} />}</SettingsShell>) },
         { path: "/business/calendar", render: () => guard(can(role, "hotel.calendar.read"), (<LiveCalendar key={tenant.id} tenant={tenant} role={role} />)) },
         { path: "/business/analytics", render: () => guard(can(role, "workspace.overview.read"), (<LiveAnalytics key={tenant.id} tenant={tenant} />)) },
+        { path: "/business/files", render: () => (<FilesPage key={tenant.id} tenant={tenant} role={role} />) },
         { path: "/business/payroll", render: () => guard(any("people.payroll.read", "people.payroll.manage"), (<PayrollPage key={tenant.id} tenant={tenant} role={role} />)) },
         { path: "/business/staff-documents", render: () => guard(any("people.documents.read", "people.documents.manage"), (<StaffDocumentsPage key={tenant.id} tenant={tenant} role={role} />)) },
         { path: "/business/my-documents", render: () => (<MyDocumentsPage key={tenant.id} tenant={tenant} />) },

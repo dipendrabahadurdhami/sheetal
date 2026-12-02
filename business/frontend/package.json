@@ -18,6 +18,7 @@
     "@sheetal/app-projects": "*",
     "@sheetal/app-rentals": "*",
     "@sheetal/app-agreements": "*",
+    "@sheetal/app-files": "*",
     "@sheetal/app-people": "*",
     "@sheetal/app-reviews": "*",
     "@sheetal/app-crm": "*",

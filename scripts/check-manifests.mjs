@@ -194,7 +194,9 @@ for (const { file, manifest: m, text } of all) {
     // Payroll and payslips (People app, 2 Dec 2026).
     "people.payroll.read", "people.payroll.manage",
     // Staff documents (People app, 3 Dec 2026).
-    "people.documents.read", "people.documents.manage"]);
+    "people.documents.read", "people.documents.manage",
+    // Files (4 Dec 2026).
+    "files.files.upload", "files.files.manage"]);
 
   // every business permission is reachable from an old name; staff may have new-only ones
   const reach = new Set(Object.values(L.LEGACY_ALIASES).flat());

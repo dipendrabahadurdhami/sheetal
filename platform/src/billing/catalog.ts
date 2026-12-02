@@ -42,6 +42,8 @@ const Ai = z.object({
 const PackPricesSchema = z.object({ m1: Paisa, m6: Paisa, m12: Paisa });
 const PackSchema = z.object({
   name: Text, tagline: Text, sort: z.number().int().min(0).max(1000), highlight: z.boolean(),
+  /** File storage this pack gives, in MB (the Files app). Older saved packs have none: packStorageMb() falls back to the first values. */
+  storageMb: z.number().int().min(1).max(100_000_000).optional(),
   software: z.array(z.string().regex(/^[a-z][a-z0-9_]{0,30}$/)).min(1).max(20), prices: PackPricesSchema,
   offer: z.object({ enabled: z.boolean(), label: Text, prices: PackPricesSchema }),
 });

@@ -8,7 +8,7 @@ import type { AliasMap, BusinessType, PermGroup, PermissionInfo, RoleTemplateV2 
 
 export const BUSINESS_TYPE_IDS = ["hotel", "host", "developer", "agency", "sponsor"] as const;
 export const BUSINESS_TYPE_DEFS = { hotel: { icon: "bed-double" }, host: { icon: "house" }, developer: { icon: "building-2" }, agency: { icon: "briefcase" }, sponsor: { icon: "hand-coins" } } as const;
-export const APP_IDS: string[] = ["workspace", "agreements", "collections", "crm", "expenses", "hotel", "investments", "invoicing", "listings", "people", "pos", "projects", "rentals", "reviews", "platform"];
+export const APP_IDS: string[] = ["workspace", "agreements", "collections", "crm", "expenses", "files", "hotel", "investments", "invoicing", "listings", "people", "pos", "projects", "rentals", "reviews", "platform"];
 
 export const PERMISSION_CATALOG: PermissionInfo[] = [
   {
@@ -188,6 +188,8 @@ export const PERMISSION_CATALOG: PermissionInfo[] = [
     types: "all",
   },
   { id: "expenses.profit.read", app: "expenses", label: { en: "See profit" }, scopes: ["branch", "all"], default: "branch", group: "Profit", approvable: false, sensitive: false, types: "all" },
+  { id: "files.files.upload", app: "files", label: { en: "Upload files, make folders, and share your own" }, scopes: ["all"], default: "all", group: "Files", approvable: false, sensitive: false, types: "all" },
+  { id: "files.files.manage", app: "files", label: { en: "See and manage everyone's files and sharing" }, scopes: ["all"], default: "all", group: "Files", approvable: false, sensitive: false, types: "all" },
   {
     id: "hotel.booking.read",
     app: "hotel",
@@ -786,6 +788,8 @@ export const ROLE_TEMPLATES_V2: Record<BusinessType, RoleTemplateV2[]> = {
         "expenses.recurring.update:branch",
         "expenses.recurring.stop:branch",
         "expenses.profit.read:branch",
+        "files.files.upload:all",
+        "files.files.manage:all",
         "hotel.booking.read:branch",
         "hotel.booking.create:branch",
         "hotel.booking.update:branch",
@@ -878,6 +882,7 @@ export const ROLE_TEMPLATES_V2: Record<BusinessType, RoleTemplateV2[]> = {
         "expenses.recurring.create:branch",
         "expenses.recurring.update:branch",
         "expenses.recurring.stop:branch",
+        "files.files.upload:all",
         "hotel.booking.read:branch",
         "invoicing.invoice.read:branch",
         "invoicing.invoice.create:branch",
@@ -924,6 +929,8 @@ export const ROLE_TEMPLATES_V2: Record<BusinessType, RoleTemplateV2[]> = {
         "expenses.recurring.update:branch",
         "expenses.recurring.stop:branch",
         "expenses.profit.read:branch",
+        "files.files.upload:all",
+        "files.files.manage:all",
         "hotel.booking.read:branch",
         "hotel.booking.create:branch",
         "hotel.booking.update:branch",
@@ -1038,6 +1045,8 @@ export const ROLE_TEMPLATES_V2: Record<BusinessType, RoleTemplateV2[]> = {
         "expenses.recurring.update:branch",
         "expenses.recurring.stop:branch",
         "expenses.profit.read:branch",
+        "files.files.upload:all",
+        "files.files.manage:all",
         "invoicing.invoice.read:branch",
         "invoicing.invoice.create:branch",
         "invoicing.ledger.read:all",
@@ -1115,6 +1124,7 @@ export const ROLE_TEMPLATES_V2: Record<BusinessType, RoleTemplateV2[]> = {
         "collections.payment.create:branch",
         "crm.customer.read:branch",
         "crm.message.reply:branch",
+        "files.files.upload:all",
         "invoicing.invoice.read:branch",
         "people.person.read:branch",
         "people.person.create:branch",
@@ -1169,6 +1179,7 @@ export const ROLE_TEMPLATES_V2: Record<BusinessType, RoleTemplateV2[]> = {
         "expenses.recurring.create:branch",
         "expenses.recurring.update:branch",
         "expenses.recurring.stop:branch",
+        "files.files.upload:all",
         "invoicing.invoice.read:branch",
         "invoicing.invoice.create:branch",
         "invoicing.payout.read:branch",
@@ -1219,6 +1230,8 @@ export const ROLE_TEMPLATES_V2: Record<BusinessType, RoleTemplateV2[]> = {
         "expenses.recurring.update:branch",
         "expenses.recurring.stop:branch",
         "expenses.profit.read:branch",
+        "files.files.upload:all",
+        "files.files.manage:all",
         "invoicing.invoice.read:branch",
         "invoicing.invoice.create:branch",
         "invoicing.ledger.read:all",
@@ -1312,6 +1325,7 @@ export const ROLE_TEMPLATES_V2: Record<BusinessType, RoleTemplateV2[]> = {
         "expenses.recurring.create:branch",
         "expenses.recurring.update:branch",
         "expenses.recurring.stop:branch",
+        "files.files.upload:all",
         "listings.listing.read:branch",
         "listings.listing.create:branch",
         "listings.listing.update:branch",
@@ -1365,6 +1379,7 @@ export const ROLE_TEMPLATES_V2: Record<BusinessType, RoleTemplateV2[]> = {
         "expenses.recurring.create:branch",
         "expenses.recurring.update:branch",
         "expenses.recurring.stop:branch",
+        "files.files.upload:all",
         "invoicing.invoice.read:branch",
         "invoicing.invoice.create:branch",
         "invoicing.payout.read:branch",
@@ -1414,6 +1429,8 @@ export const ROLE_TEMPLATES_V2: Record<BusinessType, RoleTemplateV2[]> = {
         "expenses.recurring.update:branch",
         "expenses.recurring.stop:branch",
         "expenses.profit.read:branch",
+        "files.files.upload:all",
+        "files.files.manage:all",
         "investments.offering.read:branch",
         "investments.offering.create:branch",
         "investments.offering.update:branch",
@@ -1483,6 +1500,7 @@ export const ROLE_TEMPLATES_V2: Record<BusinessType, RoleTemplateV2[]> = {
         "expenses.recurring.create:branch",
         "expenses.recurring.update:branch",
         "expenses.recurring.stop:branch",
+        "files.files.upload:all",
         "invoicing.invoice.read:branch",
         "invoicing.payout.read:branch",
         "invoicing.ledger.read:all",
