@@ -303,3 +303,19 @@
 
 /* a section page whose section list moved to the side column is one column, not "list + page" */
 .sh-app .pf-settings:not(:has(> .pf-settings-nav)) { grid-template-columns: minmax(0, 1fr); }
+
+/* phones and small tablets: a wide list or board scrolls sideways, and says so: a visible thin bar, plus a soft shadow on the
+   side that has more (the shadow goes away at the end). Everywhere else scroll bars stay hidden until hover. */
+@media (max-width: 899px) {
+  .sh-app .sh-view .pf-table-wrap, .sh-app .sh-view .pf-board, .sh-app .sh-view .pf-units {
+    scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted) 65%, transparent) var(--surface); padding-bottom: 10px;
+    background:
+      linear-gradient(90deg, var(--card), var(--card)) left center / 18px 100% no-repeat local,
+      linear-gradient(270deg, var(--card), var(--card)) right center / 18px 100% no-repeat local,
+      linear-gradient(90deg, rgba(40, 36, 36, .16), transparent) left center / 12px 100% no-repeat scroll,
+      linear-gradient(270deg, rgba(40, 36, 36, .16), transparent) right center / 12px 100% no-repeat scroll;
+  }
+  .sh-app .sh-view .pf-table-wrap::-webkit-scrollbar, .sh-app .sh-view .pf-board::-webkit-scrollbar, .sh-app .sh-view .pf-units::-webkit-scrollbar { height: 7px; }
+  .sh-app .sh-view .pf-table-wrap::-webkit-scrollbar-track, .sh-app .sh-view .pf-board::-webkit-scrollbar-track, .sh-app .sh-view .pf-units::-webkit-scrollbar-track { background: var(--surface); border-radius: 4px; }
+  .sh-app .sh-view .pf-table-wrap::-webkit-scrollbar-thumb, .sh-app .sh-view .pf-board::-webkit-scrollbar-thumb, .sh-app .sh-view .pf-units::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--muted) 65%, transparent); border-radius: 4px; }
+}
