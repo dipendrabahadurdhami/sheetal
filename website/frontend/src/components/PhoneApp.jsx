@@ -249,7 +249,6 @@ export function SortSheet({ value, onChange, onClose }) {
 
 export function PhoneMenu({ onClose }) {
   const { user, setAuth, theme, setTheme } = useApp();
-  const [open, setOpen] = useState("Explore");
   const swipe = useRef(null);
   useLock();
   const name = user ? (user.name || [user.first_name, user.last_name].filter(Boolean).join(" ") || user.email) : null;
@@ -259,22 +258,24 @@ export function PhoneMenu({ onClose }) {
         onTouchStart={(e) => { swipe.current = e.touches[0].clientY; }}
         onTouchEnd={(e) => { if (swipe.current != null && swipe.current - e.changedTouches[0].clientY > 70 && e.target.closest(".pa-foot, .pa-mtop")) onClose(); swipe.current = null; }}>
         <div className="pa-mtop"><PhoneLogo /><button type="button" className="pa-hbtn" aria-label="Close menu" onClick={onClose}><X size={22} /></button></div>
+        {user
+          ? <Link to="/my-profile" className="pa-person" onClick={onClose}><User size={22} /><span><b>{name}</b>{user.email && user.email !== name && <small>{user.email}</small>}</span><ChevronRight size={16} /></Link>
+          : <button className="pa-person" onClick={() => { onClose(); setAuth("login"); }}><User size={22} /><span><b>Log in or sign up</b><small>Save homes, get alerts</small></span><ChevronRight size={16} /></button>}
         <div className="pa-groups">
-          {GROUPS.map(([g, GI, rows, grid]) => (
-            <div key={g}>
-              <button className={`pa-grp ${open === g ? "open" : ""}`} aria-expanded={open === g} onClick={() => setOpen(open === g ? "" : g)}><GI size={20} /><span>{g}</span>{open === g ? <ChevronDown size={16} /> : <ChevronRight size={16} />}</button>
-              {open === g && (grid
-                ? rows.map(([I, t, , to]) => <Link key={to} to={to} className="pa-mrow" onClick={onClose}><span className="pa-t">{t}</span></Link>)
-                : rows.map(([I, t, d, to, , ext]) => (ext
-                  ? <a key={to} href={to} className="pa-mrow" onClick={onClose}><span className="pa-ico"><I size={16} /></span><span className="pa-t">{t}<small>{d}</small></span></a>
-                  : <Link key={to} to={to} className="pa-mrow" onClick={onClose}><span className="pa-ico"><I size={16} /></span><span className="pa-t">{t}<small>{d}</small></span></Link>)))}
-            </div>
+          {GROUPS.map(([g, GI, rows, chips]) => (
+            <section key={g} className="pa-msec">
+              <h3 className="pa-mh">{g}</h3>
+              {g === "Explore"
+                ? <div className="pa-mtiles">{rows.map(([I, t, , to]) => <Link key={to} to={to} className="pa-mtile" onClick={onClose}><span><I size={22} strokeWidth={1.75} /></span>{t}</Link>)}</div>
+                : chips
+                ? <div className="pa-mchips">{rows.map(([, t, , to]) => <Link key={to} to={to} className="pa-chip" onClick={onClose}>{t}</Link>)}</div>
+                : <div className="pa-mlist">{rows.map(([I, t, d, to, , ext]) => { const inner = <><span className="pa-ico"><I size={18} /></span><span className="pa-t">{t}{d && <small>{d}</small>}</span><ChevronRight size={16} /></>; return ext
+                  ? <a key={to} href={to} className="pa-mrow" onClick={onClose}>{inner}</a>
+                  : <Link key={to} to={to} className="pa-mrow" onClick={onClose}>{inner}</Link>; })}</div>}
+            </section>
           ))}
         </div>
         <div className="pa-foot">
-          {user
-            ? <Link to="/my-profile" className="pa-person" onClick={onClose}><User size={22} /><span><b>{name}</b>{user.email && user.email !== name && <small>{user.email}</small>}</span><ChevronRight size={16} /></Link>
-            : <button className="pa-person" onClick={() => { onClose(); setAuth("login"); }}><User size={22} /><span><b>Log in or sign up</b><small>Save homes, get alerts</small></span><ChevronRight size={16} /></button>}
           <div className="pa-seg" role="group" aria-label="Theme">{THEMES.map((t) => { const I = THEME_ICON[t.id] || Sun; return <button key={t.id} className={theme === t.id ? "on" : ""} onClick={() => setTheme(t.id)}><I size={14} />{t.label || t.id[0].toUpperCase() + t.id.slice(1)}</button>; })}</div>
           <div className="pa-two"><a href="https://wa.me/9779801136817" target="_blank" rel="noreferrer"><MessageCircle size={16} />WhatsApp</a><a href="tel:+9779801000434"><Phone size={16} />Call</a></div>
           <div className="pa-legal"><Link to="/privacy-policy" onClick={onClose}>Privacy</Link> · <Link to="/terms-and-conditions" onClick={onClose}>Terms</Link> · <Link to="/data-deletion" onClick={onClose}>Data deletion</Link> · Version 1.0</div>

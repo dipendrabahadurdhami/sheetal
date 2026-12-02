@@ -3932,3 +3932,33 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   .pa-circ > span > b { font-size: 24px; color: var(--c-crimson); }
   .pa-circ small { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; margin-top: 7px; font-size: 11.5px; color: var(--text-strong); }
 }
+
+/* Phone: no header bar on any page; the small pull tab opens the menu */
+@media (max-width: 600px) {
+  :root { --header-h: 0px; }
+  .pa-pulltab { position: fixed; top: calc(env(safe-area-inset-top) + 4px); left: 50%; transform: translateX(-50%); z-index: 60; width: 52px; height: 22px; border: 0; border-radius: 0 0 14px 14px; background: color-mix(in srgb, var(--c-slate) 62%, transparent); color: #fff; display: flex; align-items: center; justify-content: center; padding: 0; backdrop-filter: blur(6px); }
+  .pa-pulltab:active { background: var(--c-crimson); }
+}
+
+/* The phone menu, app style: you card, big icon tiles, grouped lists, chips */
+@media (max-width: 600px) {
+  .pa-menu .pa-person { display: flex; align-items: center; gap: 12px; margin: 2px 16px 6px; padding: 12px 14px; width: calc(100% - 32px); border: 0; border-radius: 16px; background: var(--surface); text-align: left; }
+  .pa-menu .pa-person > svg:first-child { color: var(--c-crimson); }
+  .pa-menu .pa-groups { padding: 0 16px 6px; }
+  .pa-msec { margin-top: 14px; }
+  .pa-mh { margin: 0 0 8px 2px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .pa-mtiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .pa-mtile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 78px; border-radius: 16px; background: var(--surface); color: var(--text-strong); font-size: 12.5px; font-weight: 500; text-align: center; padding: 0 4px; }
+  .pa-mtile > span { display: flex; color: var(--c-crimson); }
+  .pa-mtile:active { background: var(--surface-2); transform: scale(.97); }
+  .pa-mlist { border-radius: 16px; background: var(--surface); overflow: hidden; }
+  .pa-mlist .pa-mrow { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 14px; color: var(--text-strong); border-top: 1px solid var(--line); }
+  .pa-mlist .pa-mrow:first-child { border-top: 0; }
+  .pa-mlist .pa-mrow .pa-ico { flex: none; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: var(--bg); color: var(--c-crimson); }
+  .pa-mlist .pa-mrow .pa-t { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 500; display: flex; flex-direction: column; }
+  .pa-mlist .pa-mrow .pa-t small { font-size: 12px; font-weight: 400; color: var(--muted); }
+  .pa-mlist .pa-mrow > svg:last-child { color: var(--muted); flex: none; }
+  .pa-mlist .pa-mrow:active { background: var(--surface-2); }
+  .pa-mchips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pa-mchips .pa-chip { height: 36px; font-size: 13px; }
+}

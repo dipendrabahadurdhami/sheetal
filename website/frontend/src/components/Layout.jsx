@@ -4,7 +4,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { Newspaper, Calculator, TrendingUp, ClipboardList, Images, Info, Building2, HandCoins, Landmark, Scale, KeyRound, Wallet, FilePlus2, Briefcase, BadgeCheck, Sun, Moon, Droplet, Heart, Plus, User, Home, Search, LogOut, LayoutGrid, Bell, Menu, X, Facebook, Instagram, Phone, Mail, MapPin, MessageCircle, MessagesSquare, Layers, Smartphone } from "lucide-react";
+import { Newspaper, Calculator, TrendingUp, ClipboardList, Images, Info, Building2, HandCoins, Landmark, Scale, KeyRound, Wallet, FilePlus2, Briefcase, BadgeCheck, Sun, Moon, Droplet, Heart, Plus, User, Home, Search, LogOut, LayoutGrid, Bell, Menu, X, ChevronDown, Facebook, Instagram, Phone, Mail, MapPin, MessageCircle, MessagesSquare, Layers, Smartphone } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { Logo, Avatar } from "./ui";
 import { HeaderSearch } from "./HeaderSearch";
@@ -23,6 +23,18 @@ const MORE = [
   ["Company", [["/about", Info, "About us", "Who we are"], ["/careers", Briefcase, "Careers", "Work with us"], ["/technology", Layers, "Sheetal Technologies", "Software for your business"], ["/app", Smartphone, "Get the apps", "Android, Windows and iPhone"], ["/contact", Phone, "Contact", "Call or visit"], ["/pricing", BadgeCheck, "Apps and pricing", "Free to start, for every business"]]],
 ];
 const MORE_RE = /^\/(investment|property-demand|offers|services\/|requirement|blog|rates-and-trends|tools|gallery|about|careers|contact|plans)/;
+
+/** The small pill at the top centre of a phone page: swipe it down or tap it to open the menu. */
+function PullTab({ onOpen }) {
+  const y0 = useRef(null);
+  return (
+    <button type="button" className="pa-pulltab" aria-label="Open menu" onClick={onOpen}
+      onTouchStart={(e) => { y0.current = e.touches[0].clientY; }}
+      onTouchMove={(e) => { if (y0.current != null && e.touches[0].clientY - y0.current > 18) { y0.current = null; onOpen(); } }}>
+      <ChevronDown size={16} strokeWidth={2.6} />
+    </button>
+  );
+}
 
 export function Header() {
   const { pathname } = useLocation();
@@ -60,14 +72,11 @@ export function Header() {
     );
   }
   if (phone) {
+    // No logo bar on any phone page: a small pull handle at the top centre opens the menu (swipe it down or tap it).
     return (
       <>
-        <header className="header pa-header">
-          <div className="pa-hbar">
-            <PhoneLogo />
-            <button type="button" className="pa-hbtn" aria-label="Open menu" onClick={() => setDrawer(true)}><Menu size={24} /></button>
-          </div>
-        </header>
+        <div style={{ height: "env(safe-area-inset-top)" }} aria-hidden="true" />
+        <PullTab onOpen={() => setDrawer(true)} />
         {drawer && <PhoneMenu onClose={() => setDrawer(false)} />}
       </>
     );
