@@ -121,7 +121,7 @@ export default function Listings({ purpose }) {
           {!loading && !data?.items?.length
             ? <Empty title="No properties match">Try a nearby locality or remove a filter.</Empty>
             : phone
-              ? <div className="pa-grid3" data-n={loading ? 3 : Math.min(data?.items?.length || 0, 3)}>{loading ? <MiniSkeleton n={9} /> : (data?.items || []).map((p) => <PropMini key={p.id} p={slimProp(p)} />)}</div>
+              ? <div className="pa-grid3" data-n={loading ? 4 : Math.min(data?.items?.length || 0, 4)}>{loading ? <MiniSkeleton n={9} /> : (data?.items || []).map((p) => <PropMini key={p.id} p={slimProp(p)} />)}</div>
               : <PropertyGrid loading={loading} items={data?.items || []} count={9} layout={layout} />}
           <Pagination page={page} last={data?.last} onChange={(n) => { const p = new URLSearchParams(params); p.set("page", n); setParams(p); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
         </section>

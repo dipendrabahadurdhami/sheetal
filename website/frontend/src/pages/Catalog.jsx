@@ -183,7 +183,7 @@ function Inner({ kind }) {
           {!all.length ? <InviteCards kind={kind} />
             : !list.length ? <Empty icon={kind === "stay" ? BedDouble : kind === "project" ? Building2 : TrendingUp} title="Nothing matches">Try another city or remove a filter.</Empty>
             : phone
-              ? <div className="pa-grid3" data-n={Math.min(list.length, 3)}>{list.map((it) => <PropMini key={it.id} p={{ id: it.id, t: it.name, l: it.to + trip, img: it.img || photoFor(it.id), pt: `${it.pre || ""}${fmt(it.price)}`, per: it.sub, loc: [it.area, it.city].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(", ") }} />)}</div>
+              ? <div className="pa-grid3" data-n={Math.min(list.length, 4)}>{list.map((it) => <PropMini key={it.id} p={{ id: it.id, t: it.name, l: it.to + trip, img: it.img || photoFor(it.id), pt: `${it.pre || ""}${fmt(it.price)}`, per: it.sub, loc: [it.area, it.city].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(", ") }} />)}</div>
               : <div className={layout === "list" ? "stack" : "grid-cards"} style={layout === "list" ? { gap: 24 } : undefined}>{list.map((it) => <Card key={it.id} it={it} layout={layout} trip={trip} />)}</div>}
         </section>
       </div>
