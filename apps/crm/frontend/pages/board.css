@@ -1,0 +1,20 @@
+/* The leads pipeline board (PipelineBoard.jsx): own .pb-* classes on top of the shared .pf-board look. */
+.pb-board { grid-auto-columns: minmax(250px, 1fr); align-items: start; scroll-snap-type: x proximity; }
+.pb-col { scroll-snap-align: start; transition: background .15s var(--ease, ease), outline-color .15s var(--ease, ease); outline: 2px solid transparent; outline-offset: -2px; min-height: 220px; }
+.pb-col.is-over { background: var(--accent-soft); outline-color: var(--accent); }
+.pb-card { display: flex; flex-direction: column; gap: 8px; padding: 12px; cursor: grab; transition: opacity .15s, box-shadow .15s var(--ease, ease); }
+.pb-card:hover { box-shadow: var(--shadow); }
+.pb-card:active { cursor: grabbing; }
+.pb-card.is-drag { opacity: .45; }
+.pb-card.is-moving { opacity: .7; }
+.pb-open { display: flex; flex-direction: column; gap: 4px; text-align: left; font: inherit; color: var(--text); background: none; border: 0; padding: 0; cursor: pointer; min-width: 0; }
+.pb-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+.pb-open b { color: var(--text-strong); font-weight: 500; overflow-wrap: anywhere; }
+.pb-due { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); }
+.pb-due.is-late { color: var(--danger); font-weight: 500; }
+.pb-move .select, .pb-move select { width: 100%; font-size: 12.5px; }
+.pb-empty { margin: 8px 4px; text-align: center; padding: 18px 8px; border: 1px dashed var(--line-strong); border-radius: var(--r); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (hover: none) { .pb-card { cursor: default; } }
+@media (max-width: 700px) { .pb-board { grid-auto-columns: minmax(78vw, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .pb-col, .pb-card { transition: none; } }

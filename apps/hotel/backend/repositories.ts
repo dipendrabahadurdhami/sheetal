@@ -42,6 +42,8 @@ export class RoomRepository {
     return (await db(ctx).room.updateMany({ where: { id, tenantId: ctx.business.id, deletedAt: null, ...inView(ctx), ...(version !== undefined ? { version } : {}) }, data: { ...data, ...bump(ctx) } })).count > 0;
   }
   exists(ctx: BusinessContext, id: string) { return db(ctx).room.findFirst({ where: { id, tenantId: ctx.business.id, deletedAt: null, ...inView(ctx) }, select: { id: true } }); }
+  /** A room of this business in view, with its state and cleaner. */
+  get(ctx: BusinessContext, id: string) { return db(ctx).room.findFirst({ where: { id, tenantId: ctx.business.id, deletedAt: null, ...inView(ctx) } }); }
   /** A room of this business in view (active). */
   activeInView(ctx: BusinessContext, id: string) { return db(ctx).room.findFirst({ where: { id, tenantId: ctx.business.id, active: true, deletedAt: null, ...inView(ctx) } }); }
   /** A room at one branch (any status; `active` when asked). */

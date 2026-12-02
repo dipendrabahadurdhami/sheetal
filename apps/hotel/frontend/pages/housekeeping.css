@@ -1,0 +1,47 @@
+/* The housekeeping board (HousekeepingPage.jsx): own .hk-* classes on top of the shared page look; the theme's own colours only. */
+.hk-filters { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.hk-floor { min-width: 150px; }
+.hk-board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.hk-lane { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--r-xl, 12px); background: var(--surface); border: 1px solid var(--line); min-height: 220px; outline: 2px solid transparent; outline-offset: -2px; transition: background .15s var(--ease, ease), outline-color .15s var(--ease, ease); }
+.hk-lane.is-over { background: var(--accent-soft); outline-color: var(--accent); }
+.hk-lane > header { display: flex; align-items: center; gap: 10px; padding: 2px 2px 6px; }
+.hk-lane > header > span:nth-child(2) { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.hk-lane > header b { color: var(--text-strong); font-weight: 600; }
+.hk-lane > header small { color: var(--muted); font-size: 12px; }
+.hk-lane-ico { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--card); color: var(--accent-ink); border: 1px solid var(--line); flex: none; }
+.lane-dirty .hk-lane-ico { background: var(--accent-soft); }
+.lane-blocked .hk-lane-ico { color: var(--danger); }
+.hk-count { font-weight: 600; color: var(--text-strong); font-size: 15px; }
+.hk-card { display: flex; flex-direction: column; gap: 10px; padding: 12px; cursor: grab; transition: opacity .15s, box-shadow .15s var(--ease, ease); }
+.hk-card:hover { box-shadow: var(--shadow); }
+.hk-card:active { cursor: grabbing; }
+.hk-card.is-drag { opacity: .45; }
+.hk-card.is-moving { opacity: .7; }
+.hk-card[draggable="false"] { cursor: default; }
+.hk-open { display: flex; align-items: center; gap: 12px; text-align: left; font: inherit; color: var(--text); background: none; border: 0; padding: 0; cursor: pointer; min-width: 0; }
+.hk-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
+.hk-no { display: grid; place-items: center; min-width: 52px; height: 44px; padding: 0 8px; border-radius: 10px; background: var(--surface); color: var(--text-strong); font-weight: 600; font-size: 18px; font-variant-numeric: tabular-nums; border: 1px solid var(--line); }
+.hk-meta { display: flex; flex-direction: column; min-width: 0; font-size: 13px; color: var(--text-strong); }
+.hk-meta small { color: var(--muted); font-size: 12px; }
+.hk-flags { display: flex; gap: 6px; flex-wrap: wrap; }
+.hk-who { display: flex; align-items: center; gap: 8px; font-size: 13px; min-height: 24px; }
+.hk-note { display: flex; gap: 6px; align-items: flex-start; margin: 0; }
+.hk-acts { display: grid; gap: 6px; }
+.hk-acts .select, .hk-acts select { width: 100%; font-size: 12.5px; }
+.hk-empty { text-align: center; padding: 22px 8px; margin: 0; font-size: 13px; color: var(--muted); border: 1px dashed var(--line-strong); border-radius: var(--r); }
+.hk-guests { display: grid; gap: 6px; }
+.hk-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.hk-chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); font: inherit; color: var(--text); cursor: pointer; font-size: 13px; }
+.hk-chip b { color: var(--text-strong); }
+.hk-chip:hover { border-color: var(--line-strong); }
+.hk-now { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.hk-quick { display: flex; gap: 8px; flex-wrap: wrap; }
+.hk-log { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 0; }
+.hk-log li { display: grid; grid-template-columns: 14px 1fr; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.hk-log li:first-child { border-top: 0; }
+.hk-log li > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hk-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); margin-top: 6px; }
+@media (max-width: 1100px) { .hk-board { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .hk-board { grid-template-columns: minmax(0, 1fr); } .hk-lane { min-height: 0; } }
+@media (hover: none) { .hk-card { cursor: default; } }
+@media (prefers-reduced-motion: reduce) { .hk-lane, .hk-card { transition: none; } }
