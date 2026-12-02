@@ -197,7 +197,7 @@ export default function PropertyDetail() {
           {amen.length > 0 && (
             <section id="amenities" className="detail-section">
               <h3>What this place offers</h3>
-              <div className={`amenities${phone ? " amen-tiles" : ""}`}>{amen.map((a) => { const AI = phone ? amenIcon(a) : Check; return <div key={a}><AI size={phone ? 22 : 18} strokeWidth={1.6} /><span>{a}</span></div>; })}</div>
+              <div className={`amenities${phone ? " amen-tiles" : ""}`} {...(phone ? { style: { "--n": Math.min(amen.length, 5) } } : {})}>{amen.map((a) => { const AI = phone ? amenIcon(a) : Check; return <div key={a}><AI size={phone ? 22 : 18} strokeWidth={1.6} /><span>{a}</span></div>; })}</div>
             </section>
           )}
 
