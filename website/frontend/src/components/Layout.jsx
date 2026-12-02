@@ -101,7 +101,7 @@ export function Header() {
                   <p>Tell us what you need and a local agency will call you back.</p>
                   <Link to="/requirement" className="btn btn-outline btn-sm mega-cta" onClick={() => setMoreOpen(false)}><FilePlus2 size={15} />Post a requirement</Link>
                   <a href="tel:+9779801136817" className="btn btn-outline btn-sm"><Phone size={15} />+977 980-1136817</a>
-                  {[["/pricing", BadgeCheck, "Apps and pricing", "Free to start, for every business"]].map(([to, I, l, d]) => <NavLink key={to} to={to} className="more-it" onClick={() => setMoreOpen(false)}><span className="more-ico"><I size={18} /></span><span className="more-t"><b>{l}</b><small>{d}</small></span></NavLink>)}
+                  <a href="tel:+9779801000434" className="btn btn-outline btn-sm"><Phone size={15} />+977 980-1000434</a>
                 </aside>
               </div>
             </div>
