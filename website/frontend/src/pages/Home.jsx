@@ -80,24 +80,15 @@ function Hero() {
         <h1 className="hh-title" style={{ color: "#fff" }}>Find your place in Nepal</h1><p className="hh-sub" style={{ color: "rgba(255,255,255,.88)" }}>Stays, homes, land, projects and investments across Nepal.</p>
         <HeroSearch />
       </div>
-      {/* The banner's own line, centred: what it is and its button, then the dots and "Advertise here". */}
+      {/* The whole banner is the link: a click anywhere on the picture opens the ad or the listing. Only the dots and "Advertise here" sit on top. */}
+      {cur.listing
+        ? <Link to={cur.link} onClick={() => open(cur)} className="hb-hit" aria-label={cur.title || cur.listing.title || "Open"} />
+        : cur.link ? <a href={cur.link} target="_blank" rel="noopener noreferrer sponsored" onClick={() => open(cur)} className="hb-hit" aria-label={cur.title || "Open"} /> : null}
       <div className="hb-bar">
-        <div className="hb-bar-main">
-        {cur.sponsored && <span className="tag tag-white" style={{ fontSize: 11 }}>Sponsored</span>}
-        {cur.listing ? (
-          // A listing banner opens the listing here on the site.
-          <Link to={cur.link} onClick={() => open(cur)} className="hb-listing">
-            <span className="hb-l-t"><b>{cur.title || cur.listing.title}</b><small>{[cur.listing.price ? `${fmtPrice(cur.listing.price)}${cur.listing.kind?.startsWith("stay") ? " / night" : cur.listing.purpose === "rent" ? " / month" : ""}` : "", cur.listing.place].filter(Boolean).join(" · ")}</small></span>
-            <span className="btn btn-sm" style={{ background: "#fff", color: "#111" }}>{cur.button || "View"}</span>
-          </Link>
-        ) : <>
-          {cur.title && <b style={{ fontSize: 15, textShadow: "0 1px 3px rgba(0,0,0,.5)" }}>{cur.title}</b>}
-          <a href={cur.link} target="_blank" rel="noopener noreferrer sponsored" onClick={() => open(cur)} className="btn btn-sm" style={{ background: "#fff", color: "#111" }}>{cur.button || "Learn more"}</a>
-        </>}
-        </div>
         <div className="hb-bar-sub">
-        {list.length > 1 && <span style={{ display: "flex", gap: 6 }}>{list.map((b, k) => <button key={b.id} type="button" aria-label={`Banner ${k + 1}`} onClick={() => setI(k)} style={{ width: 8, height: 8, borderRadius: 4, border: 0, padding: 0, background: k === i % list.length ? "#fff" : "rgba(255,255,255,.45)", cursor: "pointer" }} />)}</span>}
-        <a href="/business/promote/banner" style={{ ...adLink, color: "rgba(255,255,255,.85)" }}>Advertise here</a>
+          {cur.sponsored && <span className="tag tag-white" style={{ fontSize: 11 }}>Sponsored</span>}
+          {list.length > 1 && <span style={{ display: "flex", gap: 6 }}>{list.map((b, k) => <button key={b.id} type="button" aria-label={`Banner ${k + 1}`} onClick={() => setI(k)} style={{ width: 8, height: 8, borderRadius: 4, border: 0, padding: 0, background: k === i % list.length ? "#fff" : "rgba(255,255,255,.45)", cursor: "pointer" }} />)}</span>}
+          <a href="/business/promote/banner" style={{ ...adLink, color: "rgba(255,255,255,.85)" }}>Advertise here</a>
         </div>
       </div>
     </section>

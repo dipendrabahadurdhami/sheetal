@@ -4369,3 +4369,19 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   .pa-results .pa-acts { grid-template-columns: repeat(3, minmax(0, 1fr)) 44px; }
   .pa-results .pa-acts .pa-vflip { width: 100%; margin: 0; }
 }
+
+/* computer banner: the picture itself is the link; only the dots and "Advertise here" sit on it, on one line */
+.hh-photo .hb-hit { position: absolute; inset: 0; z-index: 0; }
+.hh-photo > .container { position: relative; z-index: 1; pointer-events: none; }
+.hh-photo > .container > * { pointer-events: auto; }
+.hh-photo > .container > .hh-title, .hh-photo > .container > .hh-sub { pointer-events: none; }
+.hb-bar { z-index: 2; pointer-events: none; }
+.hb-bar .hb-bar-sub { pointer-events: auto; flex-wrap: nowrap; white-space: nowrap; gap: 14px; }
+.hb-bar .hb-bar-sub a { white-space: nowrap; }
+/* phone banner: dots and "Advertise here" on one line at the bottom */
+.pa-tb-bar { position: absolute; left: 0; right: 0; bottom: 8px; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 12px; white-space: nowrap; pointer-events: none; }
+.pa-tb-bar > * { pointer-events: auto; }
+.pa-tb-bar a { color: rgba(255,255,255,.92); font-size: 12px; text-decoration: underline; text-underline-offset: 3px; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
+.pa-tb-dots { display: inline-flex; gap: 6px; }
+.pa-tb-dots button { width: 8px; height: 8px; border: 0; padding: 0; border-radius: 4px; background: rgba(255,255,255,.5); box-shadow: 0 0 3px rgba(0,0,0,.4); }
+.pa-tb-dots button.on { background: #fff; }

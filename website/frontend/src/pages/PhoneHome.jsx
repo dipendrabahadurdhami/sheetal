@@ -128,7 +128,14 @@ function TopBanner() {
       ? <Link to={cur.link} className="pa-tb-fill" onClick={click} aria-label={cur.title || "Open"}>{pic}</Link>
       : <a href={cur.link} className="pa-tb-fill" target="_blank" rel="noopener noreferrer sponsored" onClick={click} aria-label={cur.title || "Open"}>{pic}</a>;
   }
-  return <div className="pa-tb">{body}<PullHandle /></div>;
+  return (
+    <div className="pa-tb">{body}<PullHandle />
+      <div className="pa-tb-bar">
+        {list.length > 1 && <span className="pa-tb-dots">{list.map((b, k) => <button key={b.id} type="button" aria-label={`Banner ${k + 1}`} className={k === i % list.length ? "on" : ""} onClick={() => setI(k)} />)}</span>}
+        <a href="/business/promote/banner">Advertise here</a>
+      </div>
+    </div>
+  );
 }
 
 // ---- the page ------------------------------------------------------------------------------------------------------------
