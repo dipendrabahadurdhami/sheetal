@@ -4334,3 +4334,8 @@ html:has(.job-apply) .wa-btn { display: none !important; }
 .pa-full .pa-sbody .pa-t small { font-weight: 400; }
 .pa-full .pa-chips { gap: 8px; padding: 6px 16px 10px; }
 .pa-full .pa-chip { height: 34px; border-radius: 999px; font-size: 13px; padding: 0 14px; }
+
+/* computer: the home banner sits in the same width as the page below it, with soft corners */
+@media (min-width: 1100px) {
+  .home-hero-plain.hh-photo { max-width: var(--maxw); width: calc(100% - 2 * var(--s5)); margin: 16px auto 0; border-radius: var(--r-xl, 20px); }
+}
