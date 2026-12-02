@@ -103,6 +103,7 @@ export function Reviews({ type, id }) {
   const { data, loading, reload } = useAsync(() => api.reviews(type, id).then(toList), [type, id]);
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
+  const [writing, setWriting] = useState(false);
   const items = data?.items || [];
   const avg = items.length ? items.reduce((s, r) => s + Number(r.rating || 0), 0) / items.length : 0;
   const submit = async (e) => {
@@ -110,14 +111,17 @@ export function Reviews({ type, id }) {
     if (!user) { setAuth("login"); return; }
     try {
       await api.addReview(type === "agent" ? { type, rating, comment, agent_id: id } : { type, rating, comment, property_id: id });
-      setComment(""); toast("Thank you for your review."); reload();
+      setComment(""); setWriting(false); toast("Thank you for your review."); reload();
     } catch (x) { toast(x.message || "Could not post review."); }
   };
   return (
     <div className="stack" style={{ gap: 8 }}>
-      <div className="row" style={{ gap: 14 }}>
-        <span className="price-big tnum">{avg ? avg.toFixed(1) : "–"}</span>
-        <div><Stars value={avg} /><div className="small muted">{items.length} review{items.length === 1 ? "" : "s"}</div></div>
+      {/* One slim line: the score and the count, or a short invitation when there is nothing yet. */}
+      <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
+        {items.length > 0
+          ? <><Stars value={avg} size={16} /><b className="tnum" style={{ color: "var(--text-strong)", fontWeight: 600 }}>{avg.toFixed(1)}</b><span className="small muted">· {items.length} review{items.length === 1 ? "" : "s"}</span></>
+          : <span className="small muted">{loading ? "" : "No reviews yet. Be the first."}</span>}
+        {!writing && <button type="button" className="btn btn-outline btn-sm" style={{ marginLeft: "auto" }} onClick={() => setWriting(true)}>Write a review</button>}
       </div>
       {loading ? <div className="sk" style={{ height: 60 }} /> : items.slice(0, 6).map((r) => (
         <div className="review" key={r.id}>
@@ -131,11 +135,13 @@ export function Reviews({ type, id }) {
           {r.reply && <div className="review-reply"><b>Reply from the agency</b><p>{r.reply}</p></div>}
         </div>
       ))}
-      <form className="stack" style={{ gap: 10, marginTop: 16 }} onSubmit={submit}>
-        <div className="row"><span className="small">Your rating</span><Stars value={rating} size={20} onPick={setRating} /></div>
-        <textarea className="textarea" placeholder="Share your experience" required value={comment} onChange={(e) => setComment(e.target.value)} style={{ minHeight: 84 }} />
-        <button className="btn btn-outline" style={{ alignSelf: "flex-start" }}>Post review</button>
-      </form>
+      {writing && (
+        <form className="stack" style={{ gap: 8, marginTop: 4 }} onSubmit={submit}>
+          <div className="row" style={{ gap: 10 }}><span className="small">Your rating</span><Stars value={rating} size={20} onPick={setRating} /></div>
+          <textarea className="textarea" placeholder="Share your experience" required value={comment} onChange={(e) => setComment(e.target.value)} style={{ minHeight: 64 }} />
+          <div className="row" style={{ gap: 8 }}><button className="btn btn-primary btn-sm">Post review</button><button type="button" className="btn btn-ghost btn-sm" onClick={() => setWriting(false)}>Cancel</button></div>
+        </form>
+      )}
     </div>
   );
 }
