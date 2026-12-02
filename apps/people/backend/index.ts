@@ -4,3 +4,4 @@
 // Rules: an app exports its routes; the repositories and the service stay inside the app (tests import them by path).
 
 export { peopleRoutes, type PeopleRoutesOptions } from "./routes.js";
+export { documentJob } from "./documents.jobs.js";

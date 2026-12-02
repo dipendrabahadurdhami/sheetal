@@ -43,8 +43,13 @@ export class LedgerService {
   /** The business's accounts, creating the ready chart the first time. */
   async chart(ctx: BusinessContext) {
     let rows = await this.repo.accounts(ctx);
-    if (!rows.length) {
-      await this.repo.createAccounts(ctx, STARTER_CHART.map((a) => ({ code: a.code, name: a.name, type: a.type, systemKey: a.key })));
+    // The first time: the whole ready chart. Later: ready accounts added to Sheetal since (a code the owner already used moves up to a free one).
+    const have = new Set(rows.map((a) => a.systemKey).filter(Boolean));
+    const missing = STARTER_CHART.filter((a) => !have.has(a.key));
+    if (missing.length) {
+      const codes = new Set(rows.map((a) => a.code));
+      const free = (c: string) => { let x = Number(c); while (codes.has(String(x))) x += 1; codes.add(String(x)); return String(x); };
+      await this.repo.createAccounts(ctx, missing.map((a) => ({ code: free(a.code), name: a.name, type: a.type, systemKey: a.key })));
       rows = await this.repo.accounts(ctx);
     }
     return rows;
@@ -113,6 +118,19 @@ export class LedgerService {
     if (missing) throw badRequest(`The ready account "${missing.key}" is missing from this business's chart.`);
     return this.post(ctx, { date: o.date, memo: o.memo, source: o.source, sourceId: o.sourceId,
       lines: lines.map((l) => ({ accountId: accounts.get(l.key)!, debitPaisa: l.debitPaisa ?? 0n, creditPaisa: l.creditPaisa ?? 0n, note: l.note ?? null })) });
+  }
+
+  /** An automatic entry with account ids (ledger.posting.ts); the same checks as every entry. Not reachable from a request. */
+  postLines(ctx: BusinessContext, o: { source: string; sourceId: string; date: string; memo: string; lines: NewLine[] }) {
+    return this.post(ctx, { ...o, reversalOf: null });
+  }
+
+  /** The mirror entry of an automatic entry whose document changed or was cancelled (ledger.posting.ts); once only. */
+  async reverseAuto(ctx: BusinessContext, id: string, date: string) {
+    const e = await this.repo.entry(ctx, id);
+    if (!e || e.reversalOf || (await this.repo.reversalOf(ctx, id))) return null;
+    return this.post(ctx, { date: date < ymd(e.date) ? ymd(e.date) : date, memo: `Reversal of JE-${e.seq}: ${e.memo}`.slice(0, 300), source: "reversal", sourceId: e.id, reversalOf: e.id,
+      lines: e.lines.map((l) => ({ accountId: l.accountId, debitPaisa: l.creditPaisa, creditPaisa: l.debitPaisa, note: l.note })) });
   }
 
   /** Every entry goes through here: the double-entry checks. */

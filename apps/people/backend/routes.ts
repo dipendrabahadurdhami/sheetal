@@ -11,6 +11,8 @@ import { busOf } from "@sheetal/platform/core/host";
 import { PeopleController } from "./people.controller.js";
 import { PeopleService, type PeopleServiceDeps } from "./people.service.js";
 import { phaseOneContext } from "./scope.js";
+import { payrollRoutes } from "./payroll.routes.js";
+import { documentRoutes } from "./documents.routes.js";
 
 export interface PeopleRoutesOptions {
   /** Builds the context of a request (business/backend/src/modules/access.ts businessContextOf). Passed in because an app does not import an API. */
@@ -24,4 +26,6 @@ export async function peopleRoutes(app: FastifyInstance, opts: PeopleRoutesOptio
     wrap: phaseOneContext,
   });
   new PeopleController(service, async (req) => phaseOneContext(await opts.contextOf(req))).register(app);
+  documentRoutes(app, opts.contextOf);   // Staff documents: business-wide, with their own permissions
+  payrollRoutes(app, opts.contextOf, busOf(app, "people"));   // Payroll and payslips: business-wide, with its own permissions
 }

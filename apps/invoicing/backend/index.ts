@@ -4,3 +4,5 @@ export { METHODS } from "./schemas.js";
 export { bookingCode } from "./presenter.js";
 export { LedgerService } from "./ledger.service.js";
 export { STARTER_CHART, growsOnDebit, type AccountType } from "./ledger.chart.js";
+export { PostingService } from "./ledger.posting.js";
+export { LEDGER_CONSUMERS } from "./ledger.consumers.js";

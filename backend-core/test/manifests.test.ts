@@ -16,12 +16,12 @@ describe("manifest scripts", () => {
     const r = run("gen-permissions.mjs", "--check");
     expect(r.stderr).toBe("");
     expect(r.status).toBe(0);
-    expect(r.stdout).toMatch(/4 generated files are current, 15 manifests/);
+    expect(r.stdout).toMatch(/4 generated files are current, 16 manifests/);
   });
-  it("all 15 manifests pass the checker", () => {
+  it("all 16 manifests pass the checker", () => {
     const r = run("check-manifests.mjs");
     expect(r.stderr).not.toMatch(/problem/);
     expect(r.status).toBe(0);
-    expect(r.stdout).toMatch(/ok \(15 manifests, \d+ permissions\)/);
+    expect(r.stdout).toMatch(/ok \(16 manifests, \d+ permissions\)/);
   });
 });

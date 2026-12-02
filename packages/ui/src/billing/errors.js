@@ -78,6 +78,7 @@ const PATH_APP = {
   invoices: "invoicing", payouts: "invoicing",
   expenses: "expenses", reviews: "reviews", rentals: "rentals", agreements: "agreements",
   projects: "projects", collections: "collections", investors: "investments", people: "people",
+  payroll: "people", "my-payslips": "people", "staff-documents": "people", "my-documents": "people", files: "files",
 };
 /** The app of a business panel path ("/business/pos/shift" → "pos"), or null for workspace pages. */
 export function appOfPath(path) {

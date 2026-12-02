@@ -14,6 +14,7 @@ import { buildApp } from "../src/app.js";
 let app: FastifyInstance;
 const tok: Record<string, string> = {};
 const ids: Record<string, string> = {};
+let apps0: string[] = [];
 const fakeFetch = (async () => new Response(JSON.stringify({ status: "COMPLETE", ref_id: "ESW-REF" }), { status: 200 })) as typeof fetch;
 const call = (who: string, method: "GET" | "POST", url: string, body?: object) =>
   app.inject({ method, url: `/v1${url}`, payload: body, headers: { authorization: `Bearer ${tok[who]}`, "x-tenant-id": ids.biz! } });
@@ -68,6 +69,7 @@ describe("software packs", () => {
 
     const subs = await app.db!.subscription.findMany({ where: { tenantId: ids.biz, currentPeriodEnd: { gt: new Date() } } });
     const apps = subs.map((s) => s.appId);
+    apps0 = apps;
     expect(apps).toEqual(expect.arrayContaining(["crm", "invoicing", "people", "rentals", "agreements", "listings"]));
     expect(apps).not.toContain("hotel"); // Pro only
     for (const s of subs) expect(s).toMatchObject({ periodMonths: 6, status: "active" });
@@ -78,6 +80,25 @@ describe("software packs", () => {
     expect(after.current).toMatchObject({ packId: "business", months: 6 });
     // The apps are paid for now: buying a pack with them again is refused.
     expect((await call("owner", "POST", "/packs/quote", { packId: "pro", months: 1 })).json().data.errors[0].en).toMatch(/already pay/);
+  });
+
+  it("gives the Files app the storage of the pack: 10 GB for Business, and more with extra storage bought", async () => {
+    // Files is free software: every pack includes it. The pack's own storage (Admin -> Pricing) and the extra-storage add-on come on top of the edition's.
+    expect(apps0).toContain("files");
+    const u = (await call("owner", "GET", "/files/usage")).json().data;
+    expect(u).toMatchObject({ quotaMb: 10_240, packMb: 10_240, addonMb: 0, pack: "Business" });
+    await app.db!.addonSubscription.create({ data: { tenantId: ids.biz!, appId: "", addonKey: "storage", qty: 2, renewQty: 2, unitPriceGrossPaisa: 10_000n, periodMonths: 1, currentPeriodEnd: new Date(Date.now() + 20 * 864e5) } });
+    expect((await call("owner", "GET", "/files/usage")).json().data).toMatchObject({ quotaMb: 10_240 + 2 * 1024, addonMb: 2048 });
+    await app.db!.addonSubscription.updateMany({ where: { tenantId: ids.biz! }, data: { currentPeriodEnd: new Date(Date.now() - 864e5) } });   // ended: gone again
+    expect((await call("owner", "GET", "/files/usage")).json().data.quotaMb).toBe(10_240);
+    // A pack saved before Files has no storage figure: the first values apply; a figure saved in Admin wins.
+    const cat = await app.db!.appSetting.findUnique({ where: { key: "platform.catalog" } });
+    if (cat) {
+      const v = cat.value as { packs: Record<string, { storageMb?: number }> };
+      v.packs.business!.storageMb = 20_480;
+      await app.db!.appSetting.update({ where: { key: "platform.catalog" }, data: { value: v as never } });
+      expect((await call("owner", "GET", "/files/usage")).json().data.quotaMb).toBe(20_480);
+    }
   });
 
   it("refuses checkout while sales are off", async () => {

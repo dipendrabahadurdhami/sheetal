@@ -27,6 +27,8 @@ export interface Pack {
   highlight: boolean;
   /** Software ids (SOFTWARE). */
   software: string[];
+  /** File storage this pack gives, in MB (Files app). Missing on packs saved before Files: see packStorageMb(). */
+  storageMb?: number;
   /** Normal prices in paisa, VAT included. */
   prices: PackPrices;
   /** The offer: shown and charged instead of the normal price while switched on (the normal price is shown crossed out). */
@@ -44,6 +46,7 @@ export const SOFTWARE: readonly Software[] = [
   { id: "property", name: { en: "Sheetal Property Management" }, tagline: { en: "Rentals, rent bills, agreements and e-sign." }, icon: "key-round", free: false, apps: ["rentals", "agreements"] },
   { id: "hospitality", name: { en: "Sheetal Hospitality" }, tagline: { en: "Hotel bookings, rooms, channels, point of sale and stock." }, icon: "hotel", free: false, apps: ["hotel", "pos", "restaurant"] },
   { id: "projects", name: { en: "Sheetal Projects" }, tagline: { en: "Projects, units, reservations, progress and investors." }, icon: "building-2", free: false, apps: ["projects", "investments"] },
+  { id: "files", name: { en: "Sheetal Files" }, tagline: { en: "Keep business files in folders and share them with your team. 100 MB free." }, icon: "archive", free: true, apps: ["files"] },
   { id: "growth", name: { en: "Sheetal Promote" }, tagline: { en: "Featured listings and home page banners." }, icon: "rocket", free: false, apps: ["promote"] },
 ];
 
@@ -53,16 +56,20 @@ const periods = (monthly: number): PackPrices => {
   const end99 = (x: number) => Math.ceil(x / 100) * 100 - 1;
   return { m1: rs(monthly), m6: rs(end99(monthly * 6 * 0.9)), m12: rs(end99(monthly * 12 * 0.8)) };
 };
-const pack = (o: { name: string; tagline: string; sort: number; highlight?: boolean; software: string[]; monthly: number; offer: number }): Pack => ({
-  name: { en: o.name }, tagline: { en: o.tagline }, sort: o.sort, highlight: !!o.highlight, software: o.software,
+/** The first storage of each pack in MB (Starter 2 GB, Business 10 GB, Pro 50 GB). */
+export const DEFAULT_PACK_STORAGE_MB: Readonly<Record<string, number>> = { starter: 2048, business: 10_240, pro: 51_200 };
+/** The storage a pack gives: its own value, or the first one for its id, or 2 GB for a pack the owner added. */
+export const packStorageMb = (id: string, p: Pick<Pack, "storageMb">): number => p.storageMb ?? DEFAULT_PACK_STORAGE_MB[id] ?? 2048;
+const pack = (o: { name: string; tagline: string; sort: number; highlight?: boolean; software: string[]; monthly: number; offer: number; storageMb?: number }): Pack => ({
+  name: { en: o.name }, tagline: { en: o.tagline }, sort: o.sort, highlight: !!o.highlight, software: o.software, storageMb: o.storageMb,
   prices: periods(o.monthly), offer: { enabled: true, label: { en: "Launch offer" }, prices: periods(o.offer) },
 });
 
 /** The first packs (Admin -> Pricing changes them). */
 export const SEED_PACKS: Record<string, Pack> = {
-  starter: pack({ name: "Starter", tagline: "Sell and get paid: CRM and accounting.", sort: 1, software: ["cms", "crm", "accounting"], monthly: 4999, offer: 3999 }),
-  business: pack({ name: "Business", tagline: "Run the office: adds HRM and property management.", sort: 2, highlight: true, software: ["cms", "crm", "accounting", "hrm", "property"], monthly: 9999, offer: 8999 }),
-  pro: pack({ name: "Pro", tagline: "Everything, for many branches and businesses.", sort: 3, software: SOFTWARE.map((s) => s.id), monthly: 14999, offer: 13999 }),
+  starter: pack({ name: "Starter", tagline: "Sell and get paid: CRM and accounting.", sort: 1, software: ["cms", "crm", "accounting"], monthly: 4999, offer: 3999, storageMb: 2048 }),
+  business: pack({ name: "Business", tagline: "Run the office: adds HRM and property management.", sort: 2, highlight: true, software: ["cms", "crm", "accounting", "hrm", "property"], monthly: 9999, offer: 8999, storageMb: 10_240 }),
+  pro: pack({ name: "Pro", tagline: "Everything, for many branches and businesses.", sort: 3, software: SOFTWARE.map((s) => s.id), monthly: 14999, offer: 13999, storageMb: 51_200 }),
 };
 
 /** The apps a pack gives, in order, without repeats (free software included). */
@@ -184,7 +191,7 @@ export function packQuote(i: PackQuoteInput): Quote & { packId: string; months: 
 /** What anyone may see: the packs with their software, prices and offer (the technology landing page and the Plans page). */
 export function publicPacks(cat: Catalog) {
   const packs = Object.entries(cat.packs ?? {}).sort(([, a], [, b]) => a.sort - b.sort).map(([id, p]) => ({
-    id, name: p.name, tagline: p.tagline, highlight: p.highlight, software: [...p.software],
+    id, name: p.name, tagline: p.tagline, highlight: p.highlight, software: [...p.software], storageMb: packStorageMb(id, p),
     periods: PACK_PERIODS.map((m) => ({ months: m, ...packPrice(p, m) })),
     offerLabel: p.offer.enabled ? p.offer.label : null,
   }));

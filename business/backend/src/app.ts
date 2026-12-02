@@ -20,6 +20,7 @@ import { hiringRoutes } from "./modules/hiring/routes.js";
 import { expenseRoutes } from "@sheetal/app-expenses/backend";
 import { rentalRoutes } from "@sheetal/app-rentals/backend";
 import { peopleRoutes } from "@sheetal/app-people/backend";
+import { fileRoutes } from "@sheetal/app-files/backend";
 import { agreementRoutes } from "@sheetal/app-agreements/backend";
 import { projectRoutes } from "@sheetal/app-projects/backend";
 import { investmentRoutes } from "@sheetal/app-investments/backend";
@@ -85,6 +86,7 @@ export async function buildApp(config: Config, deps: AppDeps & { resolver?: Reso
   await app.register(promoteRoutes, { prefix: "/v1" });
   await app.register(bannerRoutes, { prefix: "/v1" });
   await app.register(peopleRoutes, { prefix: "/v1", contextOf: businessContextOf });
+  await app.register(fileRoutes, { prefix: "/v1", contextOf: businessContextOf });   // Files: folders, uploads and sharing
   await app.register(devKeyRoutes, { prefix: "/v1" });
   await app.register(aiAccountRoutes, { prefix: "/v1", ai: deps.ai });
   // The bell: the person's notifications about the open business.

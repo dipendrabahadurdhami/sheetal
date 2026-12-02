@@ -5,12 +5,14 @@
 //   GET  /ledger/entries?fy|from&to&accountId&page                 POST /ledger/entries         a manual entry
 //   POST /ledger/entries/:id/reverse      the mirror entry
 //   GET  /ledger/accounts/:id/ledger?fy|from&to    one account with opening, running and closing balance
+//   GET  /ledger/posting                  the posting rules page     PUT /ledger/posting   save them     POST /ledger/posting/catch-up   post earlier records
 //   GET  /ledger/reports/trial-balance | profit-loss | balance-sheet | vat  ?fy|from&to
 // Rules: all checks are in ledger.service.ts.
 
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { BusinessContext } from "@sheetal/platform/core/context";
 import { LedgerService } from "./ledger.service.js";
+import { PostingService } from "./ledger.posting.js";
 
 export function ledgerRoutes(app: FastifyInstance, contextOf: (req: FastifyRequest) => Promise<BusinessContext>) {
   const s = new LedgerService();
@@ -27,4 +29,8 @@ export function ledgerRoutes(app: FastifyInstance, contextOf: (req: FastifyReque
   app.get("/ledger/reports/profit-loss", async (req) => ({ data: await s.profitLoss(await contextOf(req), req.query) }));
   app.get("/ledger/reports/balance-sheet", async (req) => ({ data: await s.balanceSheet(await contextOf(req), req.query) }));
   app.get("/ledger/reports/vat", async (req) => ({ data: await s.vat(await contextOf(req), req.query) }));
+  const rules = new PostingService(s);
+  app.get("/ledger/posting", async (req) => ({ data: await rules.page(await contextOf(req)) }));
+  app.put("/ledger/posting", async (req) => rules.saveRules(await contextOf(req), req.body));
+  app.post("/ledger/posting/catch-up", { config: { rateLimit: { max: 6, timeWindow: "1 minute" } } }, async (req) => rules.catchUp(await contextOf(req)));
 }

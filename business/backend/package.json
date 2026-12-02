@@ -26,6 +26,7 @@
     "@sheetal/app-invoicing": "*",
     "@sheetal/app-investments": "*",
     "@sheetal/app-projects": "*",
+    "@sheetal/app-files": "*",
     "@sheetal/app-people": "*",
     "@sheetal/app-rentals": "*",
     "@sheetal/app-reviews": "*",

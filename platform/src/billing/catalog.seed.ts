@@ -25,6 +25,7 @@ export const SEED_PRICES: Readonly<Record<string, Record<string, { priceMonthPai
   reviews: { full: month(150) },
   people: { full: month(300) },
   agreements: { full: month(200) },
+  files: { full: month(100) },
 };
 
 /** Money-in activity is soft (+20%), everything else hard (Q1). */
