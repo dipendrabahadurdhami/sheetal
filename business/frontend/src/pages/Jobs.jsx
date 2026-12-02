@@ -132,10 +132,15 @@ export function Jobs({ tenant }) {
       </Drawer>
 
       <Drawer open={!!appsOf} onClose={() => setAppsOf(null)} title={appsOf ? `Applications: ${appsOf.title}` : ""}>
-        {!apps ? <Loading /> : !apps.length ? <Empty icon="inbox" title="No applications yet">They show here as soon as someone applies.</Empty> : <ul className="pf-list">{apps.map((a) => (
-          <li key={a.id}><div className="pf-two" style={{ flex: 1 }}><b>{a.name}</b><small><a href={`mailto:${a.email}`}>{a.email}</a>{a.phone ? <> · <a href={`tel:${a.phone}`}>{a.phone}</a></> : ""} · {fdatetime(a.createdAt)}</small>{a.coverLetter && <span className="small">{a.coverLetter.slice(0, 400)}</span>}<ApplicationAnswers app={a} form={appsOf?.form} /></div>
-            {a.cv && <Button size="sm" variant="outline" icon="file-text" onClick={() => openCv(a)}>CV</Button>}
-            <Select value={a.status} onChange={(v) => setStatus(a, v)} options={APP_STATUS.map(([id, label]) => ({ id, label }))} style={{ width: 150 }} aria-label="Status" /></li>))}</ul>}
+        {!apps ? <Loading /> : !apps.length ? <Empty icon="inbox" title="No applications yet">They show here as soon as someone applies.</Empty> : <ul className="ap-list">{apps.map((a) => (
+          <li key={a.id} className="ap">
+            <div className="ap-head"><div className="ap-who"><b>{a.name}</b><small className="muted">Applied {fdatetime(a.createdAt)}</small></div>
+              <Select value={a.status} onChange={(v) => setStatus(a, v)} options={APP_STATUS.map(([id, label]) => ({ id, label }))} style={{ width: 150 }} aria-label="Status" /></div>
+            <div className="ap-contact"><a href={`mailto:${a.email}`}><Icon name="mail" size={14} /> {a.email}</a>{a.phone && <a href={`tel:${a.phone}`}><Icon name="phone" size={14} /> {a.phone}</a>}</div>
+            {a.coverLetter && <p className="ap-cover small">{a.coverLetter.slice(0, 400)}</p>}
+            <ApplicationAnswers app={a} form={appsOf?.form} />
+            {a.cv && <div className="ap-foot"><Button size="sm" variant="outline" icon="file-text" onClick={() => openCv(a)}>Open CV</Button></div>}
+          </li>))}</ul>}
       </Drawer>
     </>
   );
