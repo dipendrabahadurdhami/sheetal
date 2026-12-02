@@ -4,7 +4,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { LoopStrip } from "./PhoneApp";
-import { fmtPrice, images, isSold, linkOf, purposeOf, smallThumb, titleOf } from "../utils/format";
+import { BedDouble, Bath, Ruler, MapPin } from "lucide-react";
+import { fmtPrice, images, isSold, linkOf, purposeOf, smallThumb, specs, titleOf } from "../utils/format";
 
 /** Only what a small card shows (also what the home page keeps on the phone). */
 export const slimProp = (p) => {
@@ -27,6 +28,31 @@ export function PropMini({ p }) {
       </Link>
       <Link to={p.l} className="pa-mini-t"><b className="tnum">{p.pt || fmtPrice(p.price)}{p.per && <small> {p.per}</small>}</b><span>{p.t}</span>{p.loc && <em>{p.loc}</em>}</Link>
     </div>
+  );
+}
+
+/** One property as a row: photo on the left, price, title, place and the main numbers on the right (the "List" view on a phone). */
+export function PropRow({ p }) {
+  const m = slimProp(p), s = specs(p), sm = smallThumb(m.img);
+  const [smBad, setSmBad] = useState(false);
+  return (
+    <Link to={m.l} className="pa-prow">
+      <span className="pa-prow-img">
+        {m.img ? <img src={m.img} alt="" loading="lazy" decoding="async" {...(sm && !smBad ? { srcSet: `${sm} 400w, ${m.img} 800w`, sizes: "40vw", onError: () => setSmBad(true) } : {})} /> : null}
+        {m.sold && <span className="pa-mini-sold">Sold</span>}
+      </span>
+      <span className="pa-prow-t">
+        <b className="tnum">{fmtPrice(m.price)}{m.per && <small> {m.per}</small>}</b>
+        <span className="pa-prow-n">{m.t}</span>
+        {m.loc && <em><MapPin size={12} />{m.loc}</em>}
+        <span className="pa-prow-s">
+          {s.beds > 0 && <i><BedDouble size={13} />{s.beds}</i>}
+          {s.baths > 0 && <i><Bath size={13} />{s.baths}</i>}
+          {s.area && <i><Ruler size={13} />{s.area}</i>}
+          {!s.beds && p.property_type && <i>{p.property_type}</i>}
+        </span>
+      </span>
+    </Link>
   );
 }
 
