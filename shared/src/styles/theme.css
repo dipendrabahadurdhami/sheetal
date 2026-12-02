@@ -4066,3 +4066,22 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   [data-theme~="dark"] .pa-menu .pa-msec:nth-child(odd), [data-theme~="red"] .pa-menu .pa-msec:nth-child(odd) { background: color-mix(in srgb, var(--text-strong) 7%, transparent); }
   [data-theme~="dark"] .pa-menu .pa-msec:nth-child(even), [data-theme~="red"] .pa-menu .pa-msec:nth-child(even) { background: color-mix(in srgb, var(--text-strong) 12%, transparent); }
 }
+
+/* Phone menu: fills the whole phone height so nothing needs scrolling; the real logo keeps its shape */
+@media (max-width: 600px) {
+  .pa-menu { height: 100dvh; max-height: none !important; border-radius: 0 !important; display: flex !important; flex-direction: column; overflow: hidden; box-shadow: none !important; }
+  .pa-menu::after { display: none; }
+  .pa-menu .pa-mtop { flex: none; grid-template-columns: 72px 1fr 72px; height: 62px; }
+  .pa-menu .pa-mtop-mark { width: 72px; }
+  .pa-menu .pa-mtop-mark img { height: 40px; width: auto; max-width: none; flex: none; object-fit: contain; }
+  .pa-menu .pa-groups { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; padding: 0 12px; }
+  .pa-menu .pa-msec, .pa-menu .pa-msec:first-child { margin-top: 0; flex: 1 1 auto; display: flex; align-items: center; padding: 4px; }
+  .pa-menu .pa-mtiles { width: 100%; }
+  .pa-menu .pa-mtiles.c5 .pa-mtile { height: 52px; }
+  .pa-menu .pa-foot { flex: none; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); gap: 6px; }
+  .pa-menu .pa-seg button { height: 32px; }
+  .pa-menu .pa-two a { height: 36px; }
+}
+
+/* Phone menu logo turns one plain colour (white) in the dark and red looks, like the other logos */
+[data-theme~="dark"] .pa-menu .pa-mtop-mark img, [data-theme~="red"] .pa-menu .pa-mtop-mark img { filter: brightness(0) invert(1); }
