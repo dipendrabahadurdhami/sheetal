@@ -12,6 +12,7 @@ import { useMedia } from "../hooks/useAsync";
 import { PageHead, Empty } from "../components/ui";
 import { Dropdown } from "../components/Dropdown";
 import { PlatformWrap } from "../market/SiteRows";
+import { MiniSkeleton, PropMini } from "../components/PhoneCards";
 import { useCatalog, photoFor } from "../market/Market";
 
 // No price (the business chose "on request"): say so instead of "Rs. 0".
@@ -89,6 +90,7 @@ function Inner({ kind }) {
   const [params, setParams] = useSearchParams();
   const [layout, setLayout] = useState("grid");
   const [showFilters, setShowFilters] = useState(false);
+  const [sortOpen, setSortOpen] = useState(false);
   const wide = useMedia("(min-width: 1081px)");
   const phone = useMedia("(max-width: 600px)");
   const cat = useCatalog();
@@ -135,12 +137,37 @@ function Inner({ kind }) {
   );
   return (
     <>
-      <div className="tools-hero listings-hero"><PageHead crumbs={[{ label: meta.kicker }]} kicker={meta.kicker} title={meta.title}>{meta.text}</PageHead></div>
-      <div className="container listing-layout">
-        {(wide || showFilters) && filters}
+      {phone && sortOpen && (
+        <div className="pa-dim" onMouseDown={(e) => e.target === e.currentTarget && setSortOpen(false)}>
+          <div className="pa-bsheet" role="dialog" aria-label="Sort by">
+            <div className="pa-grabbar" />
+            <b className="pa-bs-t">Sort by</b>
+            {meta.sorts.map(([v, l]) => <button key={l} type="button" className="pa-radio" role="radio" aria-checked={s === v} onClick={() => { set("sort", v); setSortOpen(false); }}><span>{l}</span><i className={s === v ? "on" : ""} /></button>)}
+          </div>
+        </div>
+      )}
+      {!phone && <div className="tools-hero listings-hero"><PageHead crumbs={[{ label: meta.kicker }]} kicker={meta.kicker} title={meta.title}>{meta.text}</PageHead></div>}
+      <div className={`container listing-layout${phone ? " pa-results" : ""}`}>
+        {wide && filters}
+        {!wide && showFilters && (
+          <div className="pa-sheet" role="dialog" aria-label="All filters">
+            <div className="pa-sheet-top"><button type="button" className="pa-ib" aria-label="Close filters" onClick={() => setShowFilters(false)}><X size={22} /></button><b>All filters</b><span style={{ width: 44 }} /></div>
+            <div className="pa-sheet-body">{filters}</div>
+            <div className="pa-sheet-bar"><button type="button" className="pa-clear" onClick={() => setParams({})}>Clear all</button><button type="button" className="btn btn-primary pa-show" onClick={() => setShowFilters(false)}>{`Show ${list.length} results`}</button></div>
+          </div>
+        )}
         <section>
           {phone && <ResultsSearch kind={kind} value={q.keyword} onSearch={(v) => set("keyword", v)} />}
-          <div className="toolbar">
+          {phone && <SearchTabs />}
+          {phone && (
+            <div className="pa-acts">
+              <button type="button" className={`pa-chip ${active.length ? "on" : ""}`} onClick={() => setShowFilters(true)}><SlidersHorizontal size={14} /> Filters{active.length ? ` (${active.length})` : ""}</button>
+              <button type="button" className={`pa-chip ${s ? "on" : ""}`} onClick={() => setSortOpen(true)}>Sort</button>
+              <Link to={`/map?kind=${kind}`} className="pa-chip"><MapPin size={14} /> Map</Link>
+            </div>
+          )}
+          {phone && list.length > 0 && <div className="pa-count"><b>{list.length}</b> {kind === "stay" ? "places to stay" : kind === "project" ? "projects" : "investments"}</div>}
+          {!phone && <div className="toolbar">
             <SearchTabs />
             <div className="row" style={{ gap: 8 }}>
               {!wide && <button className="btn btn-outline btn-sm" onClick={() => setShowFilters((v) => !v)}><SlidersHorizontal size={15} /> Filters{active.length ? ` (${active.length})` : ""}</button>}
@@ -151,11 +178,13 @@ function Inner({ kind }) {
                 <button className={layout === "list" ? "on" : ""} onClick={() => setLayout("list")} aria-label="List"><List size={15} /></button>
               </div>
             </div>
-          </div>
+          </div>}
           {active.length > 0 && <div className="row-wrap" style={{ gap: 8, marginBottom: 20 }}>{active.map((k) => <button key={k} className="chip active" style={{ height: 32 }} onClick={() => set(k, "")}>{(EXTRA[kind].find((f) => f.k === k)?.label ? `${EXTRA[kind].find((f) => f.k === k).label}: ` : "") + q[k].split("|").join(", ")}<X size={13} /></button>)}</div>}
           {!all.length ? <InviteCards kind={kind} />
             : !list.length ? <Empty icon={kind === "stay" ? BedDouble : kind === "project" ? Building2 : TrendingUp} title="Nothing matches">Try another city or remove a filter.</Empty>
-            : <div className={layout === "list" ? "stack" : "grid-cards"} style={layout === "list" ? { gap: 24 } : undefined}>{list.map((it) => <Card key={it.id} it={it} layout={layout} trip={trip} />)}</div>}
+            : phone
+              ? <div className="pa-grid3" data-n={Math.min(list.length, 3)}>{list.map((it) => <PropMini key={it.id} p={{ id: it.id, t: it.name, l: it.to + trip, img: it.img || photoFor(it.id), pt: `${it.pre || ""}${fmt(it.price)}`, per: it.sub, loc: [it.area, it.city].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(", ") }} />)}</div>
+              : <div className={layout === "list" ? "stack" : "grid-cards"} style={layout === "list" ? { gap: 24 } : undefined}>{list.map((it) => <Card key={it.id} it={it} layout={layout} trip={trip} />)}</div>}
         </section>
       </div>
     </>
