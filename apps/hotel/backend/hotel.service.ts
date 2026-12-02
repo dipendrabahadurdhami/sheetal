@@ -19,6 +19,7 @@ import { dayOf, nightsBetween, ymd } from "@sheetal/backend-core/domain/money";
 import { nightsOf, quoteStay } from "@sheetal/backend-core/domain/rates";
 import { bookingCode, bookingJson, folioOf, peak, type Full } from "./presenter.js";
 import { BookingRepository, CalendarRepository, RoomRepository, db } from "./repositories.js";
+import { HK_STATES, HK_WORD, HousekeepingRepository } from "./housekeeping.js";
 
 const SETTINGS = "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete";
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 2026-11-20.");
@@ -26,7 +27,7 @@ const METHODS = ["cash", "fonepay", "card", "esewa", "khalti", "bank"] as const;
 const n = (k: number, word = "night") => `${k} ${word}${k > 1 ? "s" : ""}`;
 
 const AddRooms = z.object({ type: z.string().trim().min(2).max(60), rate: z.number().int().min(0).max(10_000_000), nos: z.array(z.string().trim().min(1).max(20)).min(1).max(200), maxGuests: z.number().int().min(1).max(60).default(2), floor: z.string().max(20).optional(), branchId: z.string().max(40).optional(), listingId: z.number().int().optional() });
-const EditRoom = z.object({ rate: z.number().int().min(0).optional(), type: z.string().trim().min(2).max(60).optional(), status: z.enum(["vacant", "dirty", "blocked"]).optional(), active: z.boolean().optional(), version: z.number().int().min(1).optional() });
+const EditRoom = z.object({ rate: z.number().int().min(0).optional(), type: z.string().trim().min(2).max(60).optional(), status: z.enum(HK_STATES).optional(), assigneeId: z.string().max(40).nullable().optional(), note: z.string().trim().max(200).optional(), active: z.boolean().optional(), version: z.number().int().min(1).optional() });
 const Days = z.object({ type: z.string().trim().min(1).max(60), days: z.array(date).min(1).max(370), branchId: z.string().max(40).optional(), rate: z.number().int().min(0).max(10_000_000).nullable().optional(), closed: z.boolean().optional() })
   .refine((x) => x.rate !== undefined || x.closed !== undefined, "Set a price, or close or open the dates.");
 const LongStay = z.array(z.object({ nights: z.number().int().min(2).max(365), rate: z.number().int().min(1).max(10_000_000).nullable().optional(), total: z.number().int().min(1).max(100_000_000).nullable().optional() })
@@ -55,6 +56,7 @@ export class HotelService extends BaseService<B, never, never> {
   readonly rooms = new RoomRepository();
   readonly bookings = new BookingRepository();
   readonly calendar = new CalendarRepository();
+  readonly housekeeping = new HousekeepingRepository();
   constructor(deps: { bus: EventBus }) {
     super({ app: "hotel", resource: "booking", repo: new BookingBase(), permissions: { read: "hotel.booking.read", create: "hotel.booking.create", update: "hotel.booking.update", delete: "hotel.booking.cancel" },
       schemas: { create: z.never(), update: z.never() }, audit: { entity: "booking", label: (b) => bookingCode(b) }, bus: deps.bus, requireVersion: false });
@@ -91,7 +93,7 @@ export class HotelService extends BaseService<B, never, never> {
     return rooms.map((r) => {
       const b = current.find((x) => x.roomId === r.id && x.status === "checked_in") ?? current.find((x) => x.roomId === r.id);
       return { id: r.id, no: r.no, type: r.type, rate: r.rate, maxGuests: r.maxGuests, floor: r.floor, branchId: r.branchId, branch: r.branch?.name ?? null, active: r.active,
-        status: b?.status === "checked_in" ? "occupied" : b ? "arriving" : r.status, guest: b?.guestName ?? null, bookingId: b?.id ?? null, idOk: b?.idChecked ?? false, bill: b ? folioOf(b) : null, version: r.version };
+        status: b?.status === "checked_in" ? "occupied" : b ? "arriving" : r.status, guest: b?.guestName ?? null, bookingId: b?.id ?? null, idOk: b?.idChecked ?? false, bill: b ? folioOf(b) : null, assigneeId: r.assigneeId, version: r.version };
     });
   }
 
@@ -114,17 +116,73 @@ export class HotelService extends BaseService<B, never, never> {
   }
 
   async editRoom(ctx: BusinessContext, id: string, raw: unknown) {
-    const { version, ...b } = EditRoom.parse(raw);
-    // Housekeeping marks rooms clean; changing rates or types is setup.
+    const { version, note, assigneeId, ...b } = EditRoom.parse(raw);
+    // Housekeeping marks rooms clean; changing rates or types is setup; giving a room to a cleaner is for people who run the hotel.
     this.need(ctx, ...(b.rate !== undefined || b.type || b.active !== undefined ? [SETTINGS, "hotel.calendar.update"] : ["hotel.calendar.read", "pos.frontdesk.use", "hotel.booking.update"]));
+    if (assigneeId !== undefined) this.need(ctx, SETTINGS, "hotel.calendar.update", "hotel.booking.update");
+    const before = b.status !== undefined || assigneeId !== undefined ? await this.rooms.get(ctx, id) : null;
+    if (before) {
+      if (before.status === "occupied") throw badRequest("A guest is in this room. Check them out first.");
+      if (assigneeId) {
+        const people = await this.housekeeping.people(ctx);
+        if (!people.some((p) => p.id === assigneeId)) throw badRequest("Pick someone who works in this business.");
+      }
+      if (b.status === "blocked" && !note?.trim()) throw badRequest("Say why the room is out of order.");
+    }
+    // Marking a room clean finishes the job: nobody is left assigned to it.
+    const nextAssignee = assigneeId !== undefined ? assigneeId : b.status === "vacant" ? null : undefined;
     await this.write(ctx, async (tx) => {
-      if (!(await this.rooms.change(tx, id, b, version))) {
+      if (!(await this.rooms.change(tx, id, { ...b, ...(nextAssignee !== undefined ? { assigneeId: nextAssignee } : {}) }, version))) {
         if (version !== undefined && (await this.rooms.exists(tx, id))) throw conflict("Someone else changed this room. Reload to see the latest.");
         throw notFound("Room not found.");
       }
+      if (before && (b.status !== undefined || nextAssignee !== undefined) && (b.status !== before.status || (nextAssignee ?? before.assigneeId) !== before.assigneeId)) {
+        await this.housekeeping.add(tx, { roomId: id, from: before.status, to: b.status ?? before.status, assigneeId: nextAssignee === undefined ? before.assigneeId : nextAssignee, note });
+      }
       return id;
     }, () => ({ event: { name: "hotel.room.updated", payload: { id, status: b.status ?? null } } }));
-    return { message: b.status === "vacant" ? "Room is ready." : "Saved." };
+    return { message: b.status === "vacant" ? "Room is ready." : b.status === "cleaning" ? "Cleaning started." : b.status === "dirty" ? "Room marked dirty." : b.status === "blocked" ? "Room is out of order." : "Saved." };
+  }
+
+  // ───── Housekeeping board ─────
+
+  /** Every active room by state with who is cleaning it and when it last changed; the people a room can be given to; and who may give rooms out. */
+  async board(ctx: BusinessContext) {
+    this.need(ctx, "hotel.booking.read", "hotel.calendar.read", "pos.frontdesk.use", SETTINGS);
+    const today = dayOf(ymd(new Date()));
+    const [rooms, current, people] = await Promise.all([this.rooms.inView(ctx), this.bookings.current(ctx, today), this.housekeeping.people(ctx)]);
+    const active = rooms.filter((r) => r.active);
+    const last = await this.housekeeping.lastOf(ctx, active.map((r) => r.id));
+    const name = new Map(people.map((p) => [p.id, p.name]));
+    const rows = active.map((r) => {
+      const inHouse = current.find((x) => x.roomId === r.id && x.status === "checked_in");
+      const arriving = current.find((x) => x.roomId === r.id && x.status !== "checked_in");
+      const l = last.get(r.id);
+      return {
+        id: r.id, no: r.no, type: r.type, floor: r.floor, branchId: r.branchId, branch: r.branch?.name ?? null,
+        state: inHouse ? "occupied" : r.status === "occupied" ? "vacant" : r.status,
+        guest: inHouse?.guestName ?? null, leavesToday: !!inHouse && ymd(inHouse.checkOut) <= ymd(today), arrivesToday: arriving?.guestName ?? null,
+        assigneeId: r.assigneeId, assignee: r.assigneeId ? name.get(r.assigneeId) ?? null : null,
+        changedAt: l?.createdAt ?? null, note: l?.note ?? null, changedBy: l?.byUserId ? name.get(l.byUserId) ?? null : null, version: r.version,
+      };
+    });
+    const count = (s: string) => rows.filter((x) => x.state === s).length;
+    return {
+      rooms: rows, people, me: ctx.member.userId,
+      canAssign: ["workspace.settings.update", "hotel.calendar.update", "hotel.booking.update"].some((p) => ctx.permissions.can(p)) || ctx.permissions.can(SETTINGS),
+      counts: { dirty: count("dirty"), cleaning: count("cleaning"), vacant: count("vacant"), blocked: count("blocked"), occupied: count("occupied") },
+    };
+  }
+
+  /** The housekeeping log, newest first: one room's, or the whole hotel's. */
+  async housekeepingLog(ctx: BusinessContext, rawQuery: unknown) {
+    this.need(ctx, "hotel.booking.read", "hotel.calendar.read", "pos.frontdesk.use", SETTINGS);
+    const q = z.object({ roomId: z.string().max(40).optional(), take: z.coerce.number().int().min(1).max(200).default(50) }).parse(rawQuery ?? {});
+    const [rows, rooms, people] = await Promise.all([this.housekeeping.list(ctx, q), this.rooms.inView(ctx), this.housekeeping.people(ctx)]);
+    const no = new Map(rooms.map((r) => [r.id, r.no]));
+    const name = new Map(people.map((p) => [p.id, p.name]));
+    return rows.filter((r) => no.has(r.roomId)).map((r) => ({ id: r.id, roomId: r.roomId, room: no.get(r.roomId), from: r.fromStatus, to: r.toStatus, fromWord: r.fromStatus ? HK_WORD[r.fromStatus] ?? r.fromStatus : null, toWord: HK_WORD[r.toStatus] ?? r.toStatus,
+      assignee: r.assigneeId ? name.get(r.assigneeId) ?? null : null, note: r.note, by: r.byUserId ? name.get(r.byUserId) ?? "Someone" : "The system", at: r.createdAt }));
   }
 
   async availability(ctx: BusinessContext, rawQuery: unknown) {
@@ -258,13 +316,14 @@ export class HotelService extends BaseService<B, never, never> {
     if (!roomId) throw badRequest("Pick a room.");
     const room = await this.rooms.atBranch(ctx, roomId, cur.branchId, true);
     if (!room || room.type !== cur.roomType) throw badRequest("Pick a room of the booked type at this branch.");
-    if (room.status === "dirty" || room.status === "blocked") throw badRequest(`Room ${room.no} isn't ready (${room.status}).`);
+    if (room.status === "dirty" || room.status === "cleaning" || room.status === "blocked") throw badRequest(`Room ${room.no} isn't ready (${HK_WORD[room.status]?.toLowerCase() ?? room.status}).`);
     const nights = nightsBetween(cur.checkIn, cur.checkOut);
     await this.write(ctx, async (tx) => {
       await this.checkFree(tx, cur.branchId!, cur.roomType, room.id, cur.checkIn, cur.checkOut, cur.id);
       if (!(await this.bookings.move(tx, cur.id, cur.status, { status: "checked_in", roomId: room.id, idChecked: true, checkedIn: new Date() }))) throw badRequest("Already checked in.");
       await this.bookings.line(tx, cur.id, { kind: "room", what: `Room ${room.no} · ${n(nights)} × Rs. ${cur.rate.toLocaleString("en-IN")}`, qty: nights, amount: cur.rate * nights });
       await this.rooms.setStatus(tx, room.id, "occupied");
+      await this.housekeeping.add(tx, { roomId: room.id, from: room.status, to: "occupied", assigneeId: null, note: `${cur.guestName} checked in` });
       return cur;
     }, () => ({ audit: { action: "booking.checked_in", target: `${bookingCode(cur)} room ${room.no}` }, event: { name: "hotel.booking.checked_in", payload: { id: cur.id, code: bookingCode(cur), roomId: room.id }, branchId: cur.branchId } }));
     return { message: `${cur.guestName} is in room ${room.no}.`, data: bookingJson(await this.full(ctx, cur.id)) };
@@ -301,7 +360,10 @@ export class HotelService extends BaseService<B, never, never> {
       const due = folioOf(now).due;
       if (due > 0) throw badRequest(`Rs. ${due.toLocaleString("en-IN")} is still to pay. Take the payment first.`);
       if (!(await this.bookings.move(tx, cur.id, "checked_in", { status: "completed", checkedOut: new Date() }))) throw badRequest("The guest isn't checked in.");
-      if (cur.roomId) await this.rooms.setStatus(tx, cur.roomId, "dirty");
+      if (cur.roomId) {
+        await this.rooms.setStatus(tx, cur.roomId, "dirty");
+        await this.housekeeping.add(tx, { roomId: cur.roomId, from: "occupied", to: "dirty", assigneeId: null, note: `${cur.guestName} checked out` });
+      }
       return cur;
     }, () => ({ audit: { action: "booking.checked_out", target: bookingCode(cur) }, event: { name: "hotel.booking.checked_out", payload: { id: cur.id, code: bookingCode(cur), total: bill.total }, branchId: cur.branchId } }));
     return { message: `${cur.guestName} checked out. Room ${cur.room?.no ?? ""} goes to housekeeping.`, data: bookingJson(await this.full(ctx, cur.id)) };

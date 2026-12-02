@@ -12,3 +12,7 @@ export const Reserve = z.object({
 });
 export const Pay = z.object({ amount: z.number().int().refine((v) => v !== 0).refine((v) => Math.abs(v) <= 1e12), method: z.enum(["cash", "bank", "cheque", "fonepay", "esewa", "khalti"]), ref: z.string().trim().max(80).optional(), note: z.string().trim().max(200).optional() });
 export const CancelBody = z.object({ note: z.string().trim().min(3, "Say why.").max(300) });
+
+/** A buyer on the website: who they are and which unit. The price and the token are never taken from here. */
+export const PublicReserve = z.object({ unitId: z.string().min(1).max(40), name: z.string().trim().min(2).max(80), phone: z.string().trim().min(6).max(30), email: z.union([z.email(), z.literal("")]).optional(), note: z.string().trim().max(500).optional(), ref: z.string().trim().max(80).optional() });
+export const Decide = z.object({ decision: z.enum(["confirm", "reject"]), reason: z.string().trim().max(300).optional() });

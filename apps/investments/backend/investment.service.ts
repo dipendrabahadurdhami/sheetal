@@ -17,6 +17,9 @@ export const OFFERING = "investments.offering.read+investments.offering.create+i
 const money = z.number().int().min(0).max(1e12);
 const Pledge = z.object({ name: z.string().trim().min(2).max(80), email: z.union([z.email(), z.literal("")]).optional(), phone: z.string().trim().max(30).optional(), amount: money.refine((v) => v > 0) });
 const Mark = z.object({ status: z.enum(["paid", "refunded"]), ref: z.string().trim().max(80).optional(), version: z.number().int().min(1).optional() });
+/** An investor on the website: who they are and how much. The amount is checked against the business's minimum and the offering's target. */
+const PublicInvest = z.object({ name: z.string().trim().min(2).max(80), phone: z.string().trim().min(6).max(30), email: z.union([z.email(), z.literal("")]).optional(), amount: money.refine((v) => v > 0, "Enter the amount."), ref: z.string().trim().max(80).optional() });
+const Decide = z.object({ decision: z.enum(["confirm", "reject"]), reason: z.string().trim().max(300).optional() });
 const Post = z.object({ title: z.string().trim().min(3).max(120), body: z.string().trim().min(10).max(5000) });
 const n = (v: bigint | number | null | undefined) => (v == null ? null : Number(v));
 
@@ -53,10 +56,10 @@ export class InvestmentService extends BaseService<CommitmentRow, never, Partial
     const scope = this.need(ctx, OFFERING, "investments.investor.read");
     const [ls, cs, ups] = await Promise.all([investmentListings(ctx, scope), this.commitments.all(ctx, scope), this.updates.recent(ctx, scope)]);
     return ls.map((l) => {
-      const mine = cs.filter((c) => c.listingId === l.id && c.status !== "refunded");
+      const mine = cs.filter((c) => c.listingId === l.id && !["refunded", "rejected", "requested"].includes(c.status));
       return { id: l.id, code: l.code, title: l.title, status: l.status, target: n(l.price),
         pledged: mine.reduce((s, c) => s + Number(c.amount), 0), paid: mine.filter((c) => c.status === "paid").reduce((s, c) => s + Number(c.amount), 0),
-        investors: cs.filter((c) => c.listingId === l.id).map((c) => ({ id: c.id, name: c.name, email: c.email, phone: c.phone, amount: n(c.amount), status: c.status, paidAt: c.paidAt, ref: c.ref, version: c.version })),
+        investors: cs.filter((c) => c.listingId === l.id).map((c) => ({ online: !!c.paymentProof, id: c.id, name: c.name, email: c.email, phone: c.phone, amount: n(c.amount), status: c.status, paidAt: c.paidAt, ref: c.ref, version: c.version })),
         updates: ups.filter((u) => u.listingId === l.id).map((u) => ({ id: u.id, title: u.title, body: u.body, at: u.createdAt })) };
     });
   }
@@ -77,6 +80,7 @@ export class InvestmentService extends BaseService<CommitmentRow, never, Partial
     if (!c) throw notFound("Commitment not found.");
     if (b.status === "paid" && c.status !== "pledged") throw badRequest("Only pledges can be marked paid.");
     if (b.status === "refunded" && c.status === "refunded") throw badRequest("Already refunded.");
+    if (c.status === "requested" || c.status === "rejected") throw badRequest("This is an online request. Confirm or reject it first.");
     await this.write(ctx, async (tx) => {
       // Taken only if it still has the status it was read with (two clicks, or two people, can't mark it twice).
       if (!(await this.commitments.transition(tx, c.id, { status: c.status, ...(b.version !== undefined ? { version: b.version } : {}) } as Partial<CommitmentRow>, { status: b.status, ref: b.ref ?? c.ref, paidAt: b.status === "paid" ? new Date() : c.paidAt } as Partial<CommitmentRow>, scope))) {
@@ -97,5 +101,39 @@ export class InvestmentService extends BaseService<CommitmentRow, never, Partial
     for (const email of to) await this.x.mailer().send({ to: email, subject: `${l.title}: ${b.title}`, text: `${b.body}\n\n— ${ctx.business.name}\n\nYou get this because you invested in ${l.title} through Sheetal Property.` });
     void u;
     return { message: `Update posted and emailed to ${to.length} investor${to.length === 1 ? "" : "s"}.` };
+  }
+
+  // ───── Online investing (an investor on the website pays the business's Fonepay QR and sends the screenshot) ─────
+
+  /** The investor's request: kept as "requested" until the business sees the payment. The amount is checked here against the minimum and the target. */
+  async requestOnline(ctx: BusinessContext, listing: { id: number; code: string; title: string; price: bigint | null }, min: number, raw: unknown, proofFile: string | null) {
+    const b = PublicInvest.parse(raw);
+    if (b.amount < min) throw badRequest(`The smallest amount is Rs. ${min.toLocaleString("en-IN")}.`);
+    const target = Number(listing.price ?? 0);
+    if (target > 0 && b.amount > target) throw badRequest(`The most you can put in is Rs. ${target.toLocaleString("en-IN")}.`);
+    const c = await this.write(ctx, (tx) => this.commitments.addOnline(tx, { listingId: listing.id, name: b.name, email: b.email || null, phone: b.phone, amount: BigInt(b.amount), paymentProof: proofFile, paymentRef: b.ref || null }),
+      (r) => ({ audit: { action: "investment.requested_online", target: `${b.name} Rs. ${b.amount}` }, event: { name: "investments.commitment.pledged", payload: { id: r.id, listingId: listing.id, amount: b.amount } } }));
+    return { id: c.id, name: b.name, email: b.email || null, phone: b.phone, amount: b.amount, title: listing.title, code: listing.code };
+  }
+
+  /** The business's answer: confirm (the money is seen: paid) or reject (with a reason). */
+  async decide(ctx: BusinessContext, id: string, raw: unknown) {
+    const scope = this.need(ctx, OFFERING);
+    const b = Decide.parse(raw);
+    const c = await this.commitments.find(ctx, id, scope);
+    if (!c || c.status !== "requested") throw badRequest("This request was already answered.");
+    await this.write(ctx, async (tx) => {
+      if (!(await this.commitments.transition(tx, c.id, { status: "requested" } as Partial<CommitmentRow>, b.decision === "confirm" ? { status: "paid", paidAt: new Date(), ref: c.paymentRef ?? c.ref } as Partial<CommitmentRow> : { status: "rejected" } as Partial<CommitmentRow>, scope))) throw badRequest("This request was already answered.");
+      return c;
+    }, () => ({ audit: { action: b.decision === "confirm" ? "investment.online_confirmed" : "investment.online_rejected", target: `${c.name} Rs. ${c.amount}` }, event: { name: b.decision === "confirm" ? "investments.commitment.paid" : "investments.commitment.refunded", payload: { id: c.id, listingId: c.listingId, amount: Number(c.amount) } } }));
+    return { before: c, decision: b.decision, reason: b.reason };
+  }
+
+  /** The investor's payment screenshot file and transaction id, for people who can see offerings. */
+  async proofOf(ctx: BusinessContext, id: string) {
+    const scope = this.need(ctx, OFFERING, "investments.investor.read");
+    const p = await this.commitments.proofOf(ctx, scope, id);
+    if (!p) throw notFound("Pledge not found.");
+    return { file: p.paymentProof, ref: p.paymentRef };
   }
 }

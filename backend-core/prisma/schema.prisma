@@ -1681,7 +1681,10 @@ model Room {
   rate      Int
   maxGuests Int       @default(2) @map("max_guests")
   floor     String?
+  /// vacant (clean and ready), cleaning (in progress), dirty, blocked (out of order) or occupied (a guest is in).
   status    String    @default("vacant")
+  /// The housekeeper cleaning it or asked to clean it (a user id); cleared when the room is marked clean.
+  assigneeId String?  @map("assignee_id")
   active    Boolean   @default(true)
   createdAt DateTime  @default(now()) @map("created_at")
   /// Kernel columns (P2-W4): who changed it last, the version for 409 conflicts, and the soft-delete marks.
@@ -1919,11 +1922,14 @@ model Reservation {
   phone       String?
   email       String?
   price       BigInt
-  /// reserved, sold, cancelled
+  /// requested (from the website, payment to check), reserved, sold, cancelled
   status      String       @default("reserved")
   /// [{ label, due (YYYY-MM-DD), amount }]
   plan        Json         @default("[]")
   notes       String?
+  /// A buyer who reserved on the website pays the token to the business's Fonepay QR: the private screenshot file and the transaction id they typed.
+  paymentProof String?     @map("payment_proof")
+  paymentRef   String?     @map("payment_ref")
   createdBy   String?      @map("created_by")
   createdAt   DateTime     @default(now()) @map("created_at")
   /// Kernel columns (P2-W3): who changed it last, the version for 409 conflicts, and the soft-delete marks.
@@ -1976,10 +1982,13 @@ model Commitment {
   email     String?
   phone     String?
   amount    BigInt
-  /// pledged, paid, refunded
+  /// pledged, requested (from the website, payment to check), paid, rejected, refunded
   status    String    @default("pledged")
   paidAt    DateTime? @map("paid_at")
   ref       String?
+  /// An investor who invested on the website paid the business's Fonepay QR: the private screenshot file and the transaction id they typed.
+  paymentProof String? @map("payment_proof")
+  paymentRef   String? @map("payment_ref")
   createdAt DateTime  @default(now()) @map("created_at")
   /// Kernel columns (P2-W3): who changed it last, the version for 409 conflicts, and the soft-delete marks.
   createdBy   String?   @map("created_by")
@@ -2500,6 +2509,24 @@ model FileShare {
   @@index([tenantId, targetType, targetId])
   @@index([tenantId, userId])
   @@map("file_shares")
+}
+
+/// The housekeeping log: every change of a room's state or cleaner (who, from what to what, why), kept for good. Written by the Hotel app.
+/// @app hotel
+model HousekeepingLog {
+  id         String   @id @default(cuid())
+  tenantId   String   @map("tenant_id")
+  roomId     String   @map("room_id")
+  fromStatus String?  @map("from_status")
+  toStatus   String   @map("to_status")
+  assigneeId String?  @map("assignee_id")
+  note       String?
+  byUserId   String?  @map("by_user_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([tenantId, roomId, createdAt])
+  @@index([tenantId, createdAt])
+  @@map("housekeeping_log")
 }
 
 /// One account in a business's chart (cash, bank, sales, VAT…). `systemKey` marks the ready accounts the automatic entries use

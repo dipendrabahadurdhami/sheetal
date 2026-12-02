@@ -6,7 +6,7 @@
 import React, { useEffect, useState } from "react";
 import { fdate, fdatetime, rs } from "@sheetal/shared/core/format";
 import { can } from "@sheetal/shared/core/rbac";
-import { Badge, Button, Drawer, Empty, Field, Input, PageHead, Panel, Select, Table, Tabs, Textarea, useToast } from "@sheetal/ui/primitives";
+import { Badge, Button, Drawer, Empty, Field, Input, PageHead, Panel, Select, Table, Tabs, Textarea, ToggleRow, useToast } from "@sheetal/ui/primitives";
 import { bizApi } from "@sheetal/sdk/client";
 import { useApiGet } from "@sheetal/sdk/hooks";
 
@@ -29,12 +29,26 @@ export function ProjectsPage({ tenant, role }) {
   const [reserve, setReserve] = useState(null);
   const [res, setRes] = useState(null);
   const [pay, setPay] = useState({ amount: "", method: "bank", ref: "" });
+  // Reserving online from the website: off until the business switches it on and sets the booking amount buyers pay (their own Fonepay QR).
+  const [online, setOnline] = useState(null);
+  const [token, setToken] = useState("");
+  const [proof, setProof] = useState(null);
+  const [reject, setReject] = useState(null);
+  useEffect(() => { bizApi("GET", "/projects/online-reserve").then((r) => { setOnline(r.data); setToken(r.data.token ? String(r.data.token) : ""); }).catch(() => setOnline(null)); }, []);
+  const saveOnline = (on) => run(toast, bizApi("PUT", "/projects/online-reserve", { on, token: Number(token) || 0 }), (r) => setOnline((o) => ({ ...o, ...r.data }))).catch(() => {});
   const both = () => { reload(); reloadRes(); };
   if (!projects) return <p className="muted pf-pad">Loading projects…</p>;
   return (
     <>
       <PageHead title="Projects" sub="Units, holds, reservations and what each buyer has paid." />
-      <Tabs value={tab} onChange={setTab} tabs={[{ id: "units", label: "Units", icon: "layout-grid" }, { id: "reservations", label: "Reservations and collections", icon: "wallet", count: reservations?.filter((r) => r.status === "reserved").length }]} />
+      {online && <section className="card pf-panel pf-pad">
+        <ToggleRow title="Reserve online on your project listings" sub={online.on ? "On: buyers pick a free unit, pay the booking amount to your Fonepay QR and send the screenshot. Requests appear under Reservations as Requested." : "Off: your project listings show Enquire only. Add your real units and prices first, set the booking amount, then switch this on."} checked={!!online.on} disabled={!online.canChange || (!online.on && !Number(token))} onChange={saveOnline} />
+        {online.canChange && <div className="pf-row-actions" style={{ marginTop: 10 }}>
+          <Field label="Booking amount buyers pay online (Rs.)" hint="Taken once per unit, to hold it. Never more than the unit price."><Input className="input tnum" inputMode="numeric" value={token} onChange={(e) => setToken(e.target.value.replace(/\D/g, ""))} style={{ width: 180 }} /></Field>
+          <Button size="sm" variant="outline" disabled={!Number(token) || Number(token) === online.token} onClick={() => saveOnline(!!online.on)}>Save amount</Button>
+        </div>}
+      </section>}
+      <Tabs value={tab} onChange={setTab} tabs={[{ id: "units", label: "Units", icon: "layout-grid" }, { id: "reservations", label: "Reservations and collections", icon: "wallet", count: reservations?.filter((r) => ["reserved", "requested"].includes(r.status)).length }]} />
       {tab === "units" && (!projects.length ? <Empty icon="building-2" title="No project listings yet">Post a project from Listings first; its units are managed here.</Empty> : projects.map((p) => (
         <Panel key={p.id} title={p.title} sub={`${p.code} · ${p.summary.available} free · ${p.summary.held} held · ${p.summary.reserved} reserved · ${p.summary.sold} sold`} actions={can(role, "projects.project.read+projects.project.create+projects.project.update+projects.project.delete") && <Button size="sm" icon="plus" onClick={() => setAdding({ projectId: p.id, block: "A", type: "2BHK", price: "", nos: "" })}>Add units</Button>}>
           {!p.units.length ? <p className="muted pf-pad">No units yet.</p> : <div className="pf-room-grid pf-pad">{p.units.map((u) => (
@@ -49,9 +63,24 @@ export function ProjectsPage({ tenant, role }) {
           { key: "p", label: "Price", num: true, align: "right", render: (r) => rs(r.price) },
           { key: "d", label: "Paid", num: true, align: "right", render: (r) => rs(r.paid) },
           { key: "o", label: "Next due", render: (r) => { const n = r.plan.find((s) => !s.done); return n ? <span className={n.overdue ? "pf-tone-action" : ""}>{n.label} · {fdate(n.due)} · {rs(n.amount - n.paid)}</span> : "—"; } },
-          { key: "s", label: "Status", render: (r) => <Badge tone={{ reserved: "progress", sold: "done", cancelled: "neutral" }[r.status]}>{r.status}</Badge> },
+          { key: "s", label: "Status", render: (r) => <Badge tone={{ requested: "action", reserved: "progress", sold: "done", cancelled: "neutral" }[r.status]}>{r.status}</Badge> },
+          { key: "x", label: "", align: "right", render: (r) => r.status === "requested" && can(role, "projects.reservation.read+projects.reservation.create+projects.reservation.update+projects.reservation.delete") && <div className="pf-row-actions" style={{ justifyContent: "flex-end" }} onClick={(e) => e.stopPropagation()}>
+            <Button size="sm" variant="ghost" icon="image" onClick={() => bizApi("GET", `/reservations/${r.id}/proof`).then((x) => setProof({ code: r.code, buyer: r.buyer, unit: `${r.unit.block}${r.unit.no}`, ...x.data })).catch((e) => toast(e.message))}>Screenshot</Button>
+            <Button size="sm" variant="outline" onClick={() => setReject({ id: r.id, code: r.code, reason: "" })}>Reject</Button>
+            <Button size="sm" onClick={() => run(toast, bizApi("POST", `/reservations/${r.id}/decide`, { decision: "confirm" }), both).catch(() => {})}>Confirm</Button>
+          </div> },
         ]} />
       </section>}
+      <Drawer open={!!proof} onClose={() => setProof(null)} title={proof ? `Payment for ${proof.code}` : ""} sub={proof ? `${proof.buyer} · unit ${proof.unit}${online?.token ? ` · should be ${rs(online.token)}` : ""}` : ""}>
+        {proof && <div className="pf-stack">
+          <img src={`data:${proof.type};base64,${proof.data}`} alt={`Payment screenshot for ${proof.code}`} style={{ width: "100%", borderRadius: 8, border: "1px solid var(--line)" }} />
+          {proof.ref && <p className="small" style={{ margin: 0 }}>Transaction ID the buyer typed: <b className="tnum">{proof.ref}</b></p>}
+          <p className="small muted" style={{ margin: 0 }}>Check that this money really reached your account (bank or Fonepay app) before you confirm.</p>
+        </div>}
+      </Drawer>
+      <Drawer open={!!reject} onClose={() => setReject(null)} title={reject ? `Reject ${reject.code}` : ""} sub="The unit becomes free again and the buyer is emailed." footer={reject && <><Button variant="ghost" onClick={() => setReject(null)}>Cancel</Button><Button onClick={() => run(toast, bizApi("POST", `/reservations/${reject.id}/decide`, { decision: "reject", reason: reject.reason || undefined }), () => { setReject(null); both(); }).catch(() => {})}>Reject request</Button></>}>
+        {reject && <div className="pf-stack"><Field label="Reason the buyer will read (optional)"><Textarea rows={3} value={reject.reason} onChange={(e) => setReject({ ...reject, reason: e.target.value })} /></Field></div>}
+      </Drawer>
       <Drawer open={!!adding} onClose={() => setAdding(null)} title="Add units" footer={adding && <><Button variant="ghost" onClick={() => setAdding(null)}>Cancel</Button><Button disabled={!adding.nos || !adding.price} onClick={() => run(toast, bizApi("POST", `/projects/${adding.projectId}/units`, { block: adding.block, type: adding.type, sizeSqft: Number(adding.size) || undefined, price: Number(adding.price), nos: adding.nos.split(/[\s,]+/).filter(Boolean) }), () => { setAdding(null); reload(); }).catch(() => {})}>Add</Button></>}>
         {adding && <div className="pf-stack"><div className="pf-grid-2 tight"><Field label="Block"><Input value={adding.block} onChange={(e) => setAdding({ ...adding, block: e.target.value })} /></Field><Field label="Type"><Input value={adding.type} onChange={(e) => setAdding({ ...adding, type: e.target.value })} /></Field></div>
           <div className="pf-grid-2 tight"><Field label="Price (Rs.)"><Input className="input tnum" value={adding.price} onChange={(e) => setAdding({ ...adding, price: e.target.value.replace(/\D/g, "") })} /></Field><Field label="Size (sq ft)"><Input className="input tnum" value={adding.size || ""} onChange={(e) => setAdding({ ...adding, size: e.target.value.replace(/\D/g, "") })} /></Field></div>

@@ -131,6 +131,7 @@ export class ProjectService extends BaseService<UnitRow, never, Partial<UnitRow>
     const scope = this.need(ctx, b.amount < 0 ? REFUND : COLLECT);
     const r = await this.reservations.full(ctx, scope, id);
     if (!r || r.status === "cancelled") throw notFound("Reservation not found.");
+    if (r.status === "requested") throw badRequest("This is an online request. Confirm or reject it first.");
     const done = await this.write(ctx, async (tx) => {
       // Read again inside the transaction, so two payments at the same moment can't both pass the "not more than due" check on old numbers.
       const cur = (await this.reservations.full(tx, scope, id))!;
@@ -160,5 +161,56 @@ export class ProjectService extends BaseService<UnitRow, never, Partial<UnitRow>
       return r;
     }, () => ({ audit: { action: "reservation.cancelled", target: `${reservationNo(r.seq)}: ${note}` }, event: { name: PROJECT_EVENTS.cancelled, payload: { id: r.id, unitId: r.unitId } } }));
     return { message: "Reservation cancelled; the unit is free again. Record any refund as a negative collection." };
+  }
+
+  // ───── Online reservations (a buyer on the website pays the token to the business's Fonepay QR) ─────
+
+  /** The token a buyer pays is the business's amount, never more than the unit's price: worked out here, never taken from the buyer. */
+  tokenFor(token: number, price: number) { return Math.min(Math.max(0, Math.round(token)), price); }
+
+  /** A project's free units, for the public page (a hold that ran out counts as free). */
+  async freeUnits(ctx: BusinessContext, listingId: number) {
+    return (await this.units.all(ctx, "all")).filter((u) => u.listingId === listingId && live(u) === "available").map(unitJson);
+  }
+
+  /** A buyer's request: the unit is taken ("reserved") at once so nobody else buys it; the request waits as "requested" until the business sees the payment. */
+  async requestOnline(ctx: BusinessContext, listingId: number, token: number, raw: unknown, proofFile: string | null) {
+    const b = S.PublicReserve.parse(raw);
+    const u = await this.units.one(ctx, "all", b.unitId).catch(() => null);
+    if (!u || u.listingId !== listingId || live(u) !== "available") throw conflict("This unit was just taken. Choose another one.");
+    const price = Number(u.price);
+    if (!(price > 0)) throw badRequest("This unit has no price yet. Send a message instead.");
+    const pay = this.tokenFor(token, price);
+    if (!(pay > 0)) throw badRequest("This business has not set the booking amount yet. Send a message instead.");
+    const created = await this.write(ctx, async (tx) => {
+      if (!(await this.units.move(tx, u.id, u.status, { status: "reserved", holdUntil: null }))) throw conflict("This unit was just taken. Choose another one.");
+      return this.reservations.openOnline(tx, { unitId: u.id, buyerName: b.name, phone: b.phone, email: b.email || null, price: BigInt(price), notes: b.note || undefined, paymentProof: proofFile, paymentRef: b.ref || null });
+    }, (r) => ({ audit: { action: "reservation.requested_online", target: `${u.block}${u.no} ${b.name}` }, event: { name: PROJECT_EVENTS.reserved, payload: { id: r.id, unitId: u.id, price } } }));
+    return { code: reservationNo(created.seq), unit: `${u.block}${u.no}`, type: u.type, price, token: pay, name: b.name, email: b.email || null, phone: b.phone };
+  }
+
+  /** The business's answer: confirm (the token is recorded as received, the unit stays reserved) or reject (the unit is free again). */
+  async decide(ctx: BusinessContext, id: string, token: number, raw: unknown) {
+    const scope = this.need(ctx, RESERVATION, COLLECT);
+    const b = S.Decide.parse(raw);
+    const r = await this.reservations.full(ctx, scope, id);
+    if (!r || r.status !== "requested") throw badRequest("This request was already answered.");
+    const price = Number(r.price);
+    const amount = this.tokenFor(token, price);
+    await this.write(ctx, async (tx) => {
+      if (!(await this.reservations.move(tx, r.id, "requested", b.decision === "confirm" ? { status: "reserved" } : { status: "cancelled", notes: [r.notes, `Rejected${b.reason ? `: ${b.reason}` : ""}`].filter(Boolean).join("\n") }))) throw badRequest("This request was already answered.");
+      if (b.decision === "confirm") await this.reservations.addPayment(tx, r.id, { amount, method: "fonepay", ref: r.paymentRef ?? undefined, note: "Booking amount paid online" });
+      else await this.units.move(tx, r.unitId, null, { status: "available" });
+      return r;
+    }, () => ({ audit: { action: b.decision === "confirm" ? "reservation.online_confirmed" : "reservation.online_rejected", target: `${reservationNo(r.seq)} ${r.buyerName}` }, event: { name: b.decision === "confirm" ? PROJECT_EVENTS.paid : PROJECT_EVENTS.cancelled, payload: b.decision === "confirm" ? { id: r.id, amount, paid: amount } : { id: r.id, unitId: r.unitId } } }));
+    return { before: r, amount, decision: b.decision, reason: b.reason };
+  }
+
+  /** The buyer's payment screenshot file and transaction id, for people who can see reservations. */
+  async proofOf(ctx: BusinessContext, id: string) {
+    const scope = this.need(ctx, RESERVATION, COLLECT, PROJECT);
+    const p = await this.reservations.proofOf(ctx, scope, id);
+    if (!p) throw notFound("Reservation not found.");
+    return { file: p.paymentProof, ref: p.paymentRef };
   }
 }

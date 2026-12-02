@@ -17,6 +17,8 @@ export class HotelController extends BaseController<never, never, never> {
     app.get("/rooms", async (req) => ({ data: await s.roomList(await ctx(req)) }));
     app.post("/rooms", async (req) => s.addRooms(await ctx(req), req.body));
     app.patch<P>("/rooms/:id", async (req) => s.editRoom(await ctx(req), req.params.id, req.body));
+    app.get("/housekeeping", async (req) => ({ data: await s.board(await ctx(req)) }));
+    app.get("/housekeeping/log", async (req) => ({ data: await s.housekeepingLog(await ctx(req), req.query) }));
     app.get("/availability", async (req) => ({ data: await s.availability(await ctx(req), req.query) }));
     app.get("/calendar", async (req) => ({ data: await s.calendarMonth(await ctx(req), req.query) }));
     app.put("/calendar/days", async (req) => s.setDays(await ctx(req), req.body));

@@ -14,6 +14,7 @@ import { fdate, fdatetime, inDays, rsShort } from "@sheetal/shared/core/format";
 import { Icon } from "@sheetal/shared/core/icons";
 import { Badge, Button, Drawer, Empty, Field, PageHead, Select, Tabs, useToast } from "@sheetal/ui/primitives";
 import { bizApi } from "@sheetal/sdk/client";
+import { PipelineBoard } from "./PipelineBoard.jsx";
 import { useApiGet, useApiList } from "@sheetal/sdk/hooks";
 
 export const CHANNELS = {
@@ -128,23 +129,8 @@ export function InboxPage({ tenant, Finder, onChanged }) {
         </div>
       )}
       {view === "pipeline" && (
-        <div className="pf-board">
-          {STAGES.map((s) => {
-            const col = leads.filter((x) => x.stage === s);
-            return (
-              <section key={s} className="pf-board-col">
-                <header><b>{t(`stage.${s}`)}</b><span className="tnum small muted">{col.length} · {rsShort(col.reduce((a, x) => a + (x.value || 0), 0))}</span></header>
-                {col.map((x) => (
-                  <button key={x.id} className="card pf-board-card" onClick={() => { setSel(x.id); setView("inbox"); }}>
-                    <span className="pf-person"><span className="pf-ch-ico"><Icon name={channelOf(x).icon} size={14} /></span><b>{x.name}</b></span>
-                    <span className="small pf-ellipsis">{x.last}</span>
-                    <span className="pf-board-foot"><span className="tnum small">{x.value ? rsShort(x.value) : "—"}</span><span className="small muted">{who(x)}</span></span>
-                  </button>
-                ))}
-              </section>
-            );
-          })}
-        </div>
+        <PipelineBoard leads={leads} stages={STAGES} label={(s) => t(`stage.${s}`)} channelIcon={(x) => channelOf(x).icon} who={who}
+          onOpen={(x) => { setSel(x.id); setView("inbox"); }} onMove={(x, stage) => run(bizApi("PATCH", `/leads/${x.id}`, editBody(x, { stage })))} />
       )}
     </>
   );

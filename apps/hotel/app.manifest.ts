@@ -79,7 +79,7 @@ const manifest = {
   },
   ai: [],
   dependencies: { requires: [], optional: [], reads: [] },
-  models: ["Room", "RoomRule", "RateDay", "Booking", "FolioLine", "GuestPayment", "OtaFeed", "OtaRequest", "OtaAccount"],
+  models: ["Room", "RoomRule", "RateDay", "Booking", "FolioLine", "GuestPayment", "OtaFeed", "OtaRequest", "OtaAccount", "HousekeepingLog"],
   branchOwned: [
     { model: "Room", label: { en: "room" } },
     { model: "RoomRule", label: { en: "room rule" } },

@@ -78,6 +78,15 @@ export class ReservationRepository extends BaseRepository<ReservationRow, never,
     const me = actorIdOf(ctx);
     return (await t(ctx).reservation.create({ data: { ...data, tenantId: ctx.business.id, createdBy: me, updatedBy: me } })) as ReservationRow;
   }
+  /** A buyer's online request (status "requested") with their payment screenshot and transaction id. */
+  async openOnline(ctx: BusinessContext, data: { unitId: string; buyerName: string; phone?: string; email: string | null; price: bigint; notes?: string; paymentProof: string | null; paymentRef: string | null }): Promise<ReservationRow> {
+    const me = actorIdOf(ctx);
+    return (await t(ctx).reservation.create({ data: { ...data, plan: [], status: "requested", tenantId: ctx.business.id, createdBy: me, updatedBy: me } })) as ReservationRow;
+  }
+  /** The private screenshot file and transaction id of one reservation of the business. */
+  async proofOf(ctx: BusinessContext, scope: DataScope, id: string): Promise<{ paymentProof: string | null; paymentRef: string | null } | null> {
+    return (await t(ctx).reservation.findFirst({ where: { AND: [await this.scopeWhere(ctx, scope), { id }] }, select: { paymentProof: true, paymentRef: true } })) as { paymentProof: string | null; paymentRef: string | null } | null;
+  }
   /** Changes the status only from the one it had (false = changed meanwhile). */
   async move(ctx: BusinessContext, id: string, from: string, data: { status: string; notes?: string | null }): Promise<boolean> {
     return (await t(ctx).reservation.updateMany({ where: { id, tenantId: ctx.business.id, status: from }, data: { ...data, version: { increment: 1 }, updatedBy: actorIdOf(ctx) } })).count > 0;
@@ -87,6 +96,11 @@ export class ReservationRepository extends BaseRepository<ReservationRow, never,
     const me = actorIdOf(ctx);
     return (await t(ctx).collection.create({ data: { reservationId, tenantId: ctx.business.id, amount: BigInt(b.amount), method: b.method, ref: b.ref, note: b.note, byUserId: me, createdBy: me, updatedBy: me } })) as CollectionRow;
   }
+}
+
+/** A published project listing of a business, for the public reserve page (null when it is not one). */
+export async function publishedProject(ctx: BusinessContext, id: number): Promise<{ id: number; title: string; branchId: string | null } | null> {
+  return (await t(ctx).listing.findFirst({ where: { id, tenantId: ctx.business.id, kind: "project", status: "published" }, select: { id: true, title: true, branchId: true } })) as { id: number; title: string; branchId: string | null } | null;
 }
 
 /** The business's project (or investment) listings in view, not removed (Listing is the Listings app's table: read only, manifest dependencies.reads). */

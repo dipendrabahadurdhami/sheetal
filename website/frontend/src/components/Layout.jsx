@@ -51,6 +51,14 @@ export function Header() {
   }, []);
 
   // Phone: a clean, balanced bar. Menu on the left, logo in the middle, search on the right.
+  if (phone && pathname === "/") {
+    // Home on a phone is app-like: no logo bar, the banner starts at the top and the menu button floats over it.
+    return (
+      <>
+        {drawer && <PhoneMenu onClose={() => setDrawer(false)} />}
+      </>
+    );
+  }
   if (phone) {
     return (
       <>

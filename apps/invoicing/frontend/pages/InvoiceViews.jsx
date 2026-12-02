@@ -79,7 +79,7 @@ export function InvoicesView({ tenant, list, actions, branches, settings }) {
 
   return (
     <>
-      <PageHead title={t("nav.invoices")} sub={t("binv.sub", { pan: biz.pan })} actions={<>
+      <PageHead dock title={t("nav.invoices")} sub={t("binv.sub", { pan: biz.pan })} actions={<>
         <DataActions kind="invoices" rows={actions.live ? undefined : exportRows} onImport={actions.importRows} />
         {actions.fromBooking && <Button variant="outline" icon="bed-double" onClick={() => setFromBk("")}>From a booking</Button>}
         <Button icon="plus" onClick={() => setEdit(blank())}>{t("binv.new")}</Button></>} />

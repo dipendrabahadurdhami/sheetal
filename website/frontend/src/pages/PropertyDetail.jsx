@@ -2,6 +2,7 @@
 // Rules: the exact location stays private for sale and rent (area only, also in the Google listing data).
 
 import { clean } from "../utils/sanitize";
+import { onlineBar, useOnlineInfo } from "../components/OnlinePay";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { MapPin, Heart, Share2, BedDouble, Bath, Ruler, Compass, Car, Calendar, Layers, Phone, MessageCircle, Mail, Check, Eye, Hash, Route as RoadIcon, Sofa,
@@ -64,6 +65,7 @@ export default function PropertyDetail() {
     return { items: r.items.filter((x) => x.id !== p.id).slice(0, 4) };
   }, [p?.id]);
 
+  const onl = useOnlineInfo(p?.kind, p?.id);   // a project or investment that takes payment online: the phone bar opens that window
   if (loading) return <div className="container" style={{ paddingTop: 32 }}><div className="sk" style={{ height: 470, borderRadius: "var(--r-md)" }} /><div className="sk" style={{ height: 40, width: "60%", marginTop: 32 }} /></div>;
   if (error || !p) return <div className="container"><Empty title="Property not found">It may have been sold or removed. <Link to="/search">Browse other listings</Link>.</Empty></div>;
 
@@ -198,8 +200,8 @@ export default function PropertyDetail() {
       <div className="pa-listbar" role="group" aria-label="Contact">
         <a className="pa-sq" href={`tel:${agent?.phone || "+9779801136817"}`} aria-label="Call"><Phone size={20} /></a>
         <a className="pa-sq" href={`https://wa.me/${String(agent?.whatsapp || "9779801136817").replace(/\D/g, "")}?text=${encodeURIComponent(`Hello, I am asking about ${titleOf(p)} (#${p.property_code || p.id})`)}`} target="_blank" rel="noreferrer" aria-label="WhatsApp"><MessageCircle size={20} /></a>
-        <button type="button" className="btn btn-primary" onClick={() => setOpen(isSold(p) ? "message" : { stay: "book", invest: p.raise_funds ? "invest" : "message", project: "visit" }[kindOf(p)] || "visit")}>
-          {isSold(p) ? "Ask about similar" : { stay: "Book or ask", invest: p.raise_funds ? "Invest now" : "Ask about investing", project: "Book a site visit" }[kindOf(p)] || "Book a site visit"}</button>
+        <button type="button" className="btn btn-primary" onClick={() => setOpen(isSold(p) ? "message" : onlineBar(kindOf(p), onl)?.[0] || { stay: "book", invest: p.raise_funds ? "invest" : "message", project: "visit" }[kindOf(p)] || "visit")}>
+          {isSold(p) ? "Ask about similar" : onlineBar(kindOf(p), onl)?.[1] || { stay: "Book or ask", invest: p.raise_funds ? "Invest now" : "Ask about investing", project: "Book a site visit" }[kindOf(p)] || "Book a site visit"}</button>
       </div>
 
       {box !== null && <Lightbox images={imgs} index={box} onClose={() => setBox(null)} />}
