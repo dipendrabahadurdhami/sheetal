@@ -4742,3 +4742,7 @@ html body .ab3-brands .ab3-brand-tile .ab3-logo { width: 100% !important; height
 .br-back { display: inline-flex; align-items: center; gap: 4px; margin-top: 14px; color: var(--accent-ink, var(--c-crimson)); font-weight: 500; }
 @media (max-width: 600px) { .br-logos { grid-template-columns: repeat(3, minmax(0, 1fr)); } .br-actions .btn { font-size: 13.5px; } .br-card { padding: 16px; } }
 [data-theme~="dark"] .br-logo img, [data-theme~="dark"] .br-tile img, [data-theme~="red"] .br-logo img, [data-theme~="red"] .br-tile img { filter: grayscale(1) invert(1) brightness(1.35) contrast(1.15); mix-blend-mode: screen; }
+@media (max-width: 600px) {
+  .br-logos { display: flex; flex-wrap: wrap; justify-content: center; }
+  .br-logos .br-tile { flex: 0 0 calc((100% - 20px) / 3); }
+}
