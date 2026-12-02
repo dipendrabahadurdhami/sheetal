@@ -4166,5 +4166,5 @@ html:has(.job-apply) .wa-btn { display: none !important; }
 /* Phone results: the search bar sticks to the top while scrolling */
 @media (max-width: 600px) {
   .pa-results .pa-list-search { position: sticky; top: env(safe-area-inset-top); z-index: 30; background: linear-gradient(var(--surface), var(--surface)), var(--bg); box-shadow: 0 0 0 6px var(--bg); margin-top: 0; }
-  .listing-layout.pa-results { padding-top: calc(env(safe-area-inset-top) + 6px); }
+  .listing-layout.pa-results { padding-top: 2px !important; }
 }
