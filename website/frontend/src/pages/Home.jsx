@@ -27,17 +27,13 @@ const adLink = { fontSize: 12, textDecoration: "underline", textUnderlineOffset:
 
 // One banner's background: its own pictures (computer and phone), or for a listing banner the listing's photos as a grid
 // (a big one and up to four small; on a phone a big one and a row of three) that fills the same space.
-// A property photo also exists in a lighter 800 px size; the browser takes it where the picture is small and the full one where the screen needs it, so nothing looks softer.
-const lite = (u) => (typeof u === "string" && u.includes("/media/property/main/") ? u.replace("/media/property/main/", "/media/property/thumbnail/") : null);
-function BannerBg({ b, on, eager, near }) {
+function BannerBg({ b, on, eager }) {
   const style = { position: "absolute", inset: 0, zIndex: -2, opacity: on ? 1 : 0, transition: "opacity .8s ease" };
-  // Only the banner on show and the next one load their pictures; the others wait their turn.
-  if (!on && !near && !eager) return <div aria-hidden="true" style={style} />;
   if (b.listing) {
     const ph = b.listing.photos.slice(0, 5);
     return (
       <div aria-hidden={!on} className={`hb-grid n${ph.length}`} style={style}>
-        {ph.map((u, k) => <img key={u} src={u} alt={k ? "" : b.listing.title} loading={eager && k < 3 ? "eager" : "lazy"} decoding="async" {...(lite(u) ? { srcSet: `${lite(u)} 800w, ${u} 1920w`, sizes: k ? "25vw" : "50vw", onError: (e) => { if (e.currentTarget.srcset) { e.currentTarget.removeAttribute("srcset"); e.currentTarget.src = u; } } } : {})} />)}
+        {ph.map((u, k) => <img key={u} src={u} alt={k ? "" : b.listing.title} loading={eager && k < 3 ? "eager" : "lazy"} decoding="async" />)}
       </div>
     );
   }
@@ -74,7 +70,7 @@ function Hero() {
   const open = (b) => api.bannerClick({ id: b.id }).catch(() => {});
   return (
     <section className="home-hero-plain hh-photo" style={{ position: "relative", overflow: "hidden", isolation: "isolate", minHeight: "min(70vh, 560px)", display: "flex", alignItems: "center" }}>
-      {list.map((b, k) => <BannerBg key={b.id} b={b} on={k === i % list.length} near={k === (i + 1) % list.length} eager={!k} />)}
+      {list.map((b, k) => <BannerBg key={b.id} b={b} on={k === i % list.length} eager={!k} />)}
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, zIndex: -1, background: "linear-gradient(180deg, rgba(0,0,0,.55), rgba(0,0,0,.35) 55%, rgba(0,0,0,.6))" }} />
       <div className="container" style={{ width: "100%" }}>
         <h1 className="hh-title" style={{ color: "#fff" }}>Find your place in Nepal</h1><p className="hh-sub" style={{ color: "rgba(255,255,255,.88)" }}>Stays, homes, land, projects and investments across Nepal.</p>
@@ -126,6 +122,8 @@ export default function Home() {
 
   const phone = useMedia("(max-width: 600px)");
 
+  // Partners on the home page: businesses with something to show, the busiest first (an empty one never pushes a real one out).
+  const partners = (agencies.data?.items || []).filter((a) => Number(a.listings_count) > 0).sort((x, y) => Number(y.listings_count) - Number(x.listings_count));
   return (
     <>
       {phone ? <PhoneHomeTop /> : <Hero />}
@@ -165,9 +163,9 @@ export default function Home() {
       {(agencies.loading || (agencies.data?.items || []).length > 0) && <section className="container">
         <SectionHead kicker="Our partners" title="Partners" action={<Link to="/partners?type=agency" className="link">View all</Link>} />
         <Strip className="agents-grid">
-          {(agencies.data?.items || []).slice(0, 4).map((a) => <AgencyCard key={a.id} a={a} />)}
+          {partners.slice(0, 4).map((a) => <AgencyCard key={a.id} a={a} />)}
           {agencies.loading && Array.from({ length: 4 }, (_, i) => <div key={i} className="sk" style={{ height: 200, borderRadius: "var(--r-xl)" }} />)}
-          {!agencies.loading && (agencies.data?.items || []).length < 4 && <JoinPanel span={4 - (agencies.data?.items || []).length} />}
+          {!agencies.loading && partners.length < 4 && <JoinPanel span={4 - partners.length} />}
         </Strip>
       </section>}
 
