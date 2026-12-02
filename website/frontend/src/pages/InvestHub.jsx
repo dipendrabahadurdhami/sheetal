@@ -181,7 +181,7 @@ function Protractor({ g }) {
 const PURPOSES = [["", "All"], ["sale", "Sale"], ["rent", "Rent"]];
 // Phone gallery chips: many can be picked at once. k: = stays / projects / investments, p: = sale or rent, t: = property type.
 const PHONE_CHIPS = [["p:sale", "Sale"], ["p:rent", "Rent"], ["k:stay", "Stay"], ["k:project", "Project"], ["k:invest", "Invest"],
-  ...["House", "Land", "Apartment", "Flat", "Commercial Space", "Office Space", "Bungalow", "Agricultural land", "Warehouse", "Room"].map((t) => ["t:" + t, t])];
+  ...["House", "Land", "Apartment", "Flat", "Commercial Space", "Office Space", "Shutter"].map((t) => ["t:" + t, t])];
 
 function GalleryInner() {
   useSEO("Gallery", "Photos of homes, land and apartments listed with Sheetal Property.");
@@ -393,7 +393,7 @@ function GalleryInner() {
             <input aria-label="Search gallery" value={draft} placeholder="City, locality or property code" onChange={(e) => { setDraft(e.target.value); if (!e.target.value) setKw(""); }} />
             <button type="submit">Search</button>
           </form>
-          <div className="rg-dd"><Dropdown id="rg-type" value={type} onChange={setType} align="right" options={[["All", "All types"], ...["House", "Land", "Apartment", "Flat", "Commercial Space", "Bungalow"].map((t) => [t, t])]} /></div>
+          <div className="rg-dd"><Dropdown id="rg-type" value={type} onChange={setType} align="right" options={[["All", "All types"], ...["House", "Land", "Apartment", "Flat", "Commercial Space", "Office Space", "Shutter"].map((t) => [t, t])]} /></div>
           <div className="rg-dd rg-dd-s"><Dropdown id="rg-purpose" value={purpose} onChange={setPurpose} align="right" options={[["", "All purposes"], ["sale", "Sale"], ["rent", "Rent"]]} /></div>
         </div>
       </div>
