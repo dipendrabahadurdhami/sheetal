@@ -19,7 +19,7 @@ import { SortSheet } from "../components/PhoneApp";
 import { MiniSkeleton, PropMini, slimProp } from "../components/PhoneCards";
 import { platformListings, matches } from "../utils/platformDb";
 
-const PER = 25;
+const PER = 24;
 const META = {
   sale: { kicker: "Buy", title: "Property for sale", text: "Houses, land and apartments for sale across Nepal.", api: "sale" },
   rent: { kicker: "Rent", title: "Property for rent", text: "Flats, houses and commercial spaces ready to move in.", api: "rent" },
@@ -40,7 +40,7 @@ export default function Listings({ purpose }) {
   const page = Number(params.get("page") || 1);
   const q = Object.fromEntries(params);
   const hasFilters = FILTER_KEYS.some((k) => q[k]) || purpose === "search";
-  const per = phone ? 25 : PER;
+  const per = phone ? 24 : PER;
   const key = params.toString() + purpose + per;
 
   // business listings published from Sheetal workspaces go first on page 1
