@@ -4396,3 +4396,6 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   .hh-photo .hh-types a svg, .hh-photo .hh-types button svg { width: 16px; height: 16px; }
   .hh-photo .hh-types a:hover, .hh-photo .hh-types button:hover { background: #fff !important; color: var(--c-crimson) !important; border-color: #fff !important; }
 }
+
+/* phone: pull the page down from the middle to refresh it again (the swipe from the very top edge still opens the menu) */
+@media (max-width: 600px) { html, body { overscroll-behavior-y: auto; } }
