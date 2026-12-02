@@ -4191,3 +4191,5 @@ html:has(.job-apply) .wa-btn { display: none !important; }
 .mega-side .mega-gl { padding: 0 10px !important; margin-bottom: 4px; }
 .mega-side p { padding: 0 10px; margin: 0 0 6px !important; }
 .mega-side .btn { margin: 0 10px; height: 44px; min-height: 44px; }
+.mega-side .more-it { margin: 0; padding: 0 10px !important; }
+.mega-side .more-it:first-of-type { margin-top: 4px; }
