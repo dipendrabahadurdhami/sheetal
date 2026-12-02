@@ -127,6 +127,7 @@ const GALLERY_CSS = `
 .pg-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:8px 0 2px}
 .pg-chips::-webkit-scrollbar{display:none}
 .pg-chips button{flex:none;height:32px;padding:0 14px;border:0;border-radius:999px;background:var(--surface);color:var(--text);font-size:13px}
+.pg-chips .pg-link{flex:none;display:inline-flex;align-items:center;height:32px;padding:0 14px;border-radius:999px;background:var(--surface);color:var(--text);font-size:13px;text-decoration:none}
 .pg-chips button.on{background:var(--c-crimson,var(--accent));color:#fff}
 .pg-purp{padding-top:2px}
 .pg-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin-top:6px}
@@ -324,6 +325,7 @@ export function Gallery() {
             </div>
             <div className="pg-chips pg-purp" role="tablist" aria-label="Purpose">
               {PURPOSES.map(([v, l]) => <button key={l} type="button" role="tab" aria-selected={purpose === v} className={purpose === v ? "on" : ""} onClick={() => setPurpose(v)}>{l}</button>)}
+              {[["Stay", "/stays"], ["Invest", "/investment/explore"], ["Project", "/project"]].map(([l, to]) => <Link key={l} to={to} className="pg-link">{l}</Link>)}
             </div>
           </div>
           <h1 style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>Gallery</h1>
