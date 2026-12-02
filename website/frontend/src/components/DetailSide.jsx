@@ -10,6 +10,7 @@ import { Link } from "react-router-dom";
 import { Avatar, Modal, Stars } from "./ui";
 import { ContactForm, TourForm } from "./Forms";
 import { StayBooking, useStayInfo } from "./StayBooking";
+import { InvestOnline, ReserveUnit, useOnlineInfo } from "./OnlinePay";
 import { agencyTier, agentName, fmtFull, fmtPrice, images, isSold, titleOf } from "../utils/format";
 
 const BUSINESS_TYPE = { agency: "Real estate agency", hotel: "Hotel or resort", host: "Serviced apartments and stays", developer: "Developer", sponsor: "Investment sponsor" };
@@ -24,10 +25,12 @@ export function kindOf(p) {
 }
 
 /** The windows each kind offers, the first is the main button. */
-function actionsFor(kind, p, bookable) {
+function actionsFor(kind, p, bookable, online) {
   const message = { id: "message", icon: MessageSquareText, label: kind === "stay" ? "Ask the host" : kind === "invest" ? "Ask the sponsor" : kind === "project" ? "Ask the developer" : "Message agency" };
   const visit = { id: "visit", icon: CalendarDays, label: "Book a site visit" };
   if (kind === "stay") return bookable ? [{ id: "book", icon: CalendarCheck, label: "Book online" }, message] : [{ ...message, label: "Check dates and price" }];
+  if (kind === "invest" && online) return [{ id: "investpay", icon: HandCoins, label: "Invest now" }, message, visit];
+  if (kind === "project" && online) return [{ id: "reserve", icon: CalendarCheck, label: "Reserve a unit" }, visit, message];
   if (kind === "invest") return p.raise_funds ? [{ id: "invest", icon: HandCoins, label: "Invest now" }, message, visit] : [{ ...message, label: "Ask about investing" }, visit];
   if (kind === "project") return [visit, message];
   return [visit, message, { id: "owner", icon: User, label: "Contact owner" }];
@@ -39,6 +42,8 @@ const TITLES = {
   owner: ["Contact the owner", "Your message goes to the property owner."],
   visit: ["Book a site visit", "Pick a day and time. The business calls to confirm."],
   invest: ["Invest in this project", "No payment now. The sponsor sends the agreement and how to pay."],
+  reserve: ["Reserve a unit", "Pick a free unit and pay the booking amount by QR. The unit is kept for you until the developer confirms."],
+  investpay: ["Invest online", "Enter the amount and pay by QR. The business confirms after checking your payment."],
 };
 
 export function DetailSide({ p, price: listed, unit: per, open, setOpen, InvestForm }) {
@@ -49,8 +54,9 @@ export function DetailSide({ p, price: listed, unit: per, open, setOpen, InvestF
   const price = from || listed;
   const unit = from ? "onwards" : per;
   const stay = useStayInfo(kind === "stay" ? p.id : null);
+  const online = useOnlineInfo(kind, p.id);   // project and invest listings: reserve or invest online when the business switched it on
   const agent = p.agent || {};
-  const acts = actionsFor(kind, p, !!stay?.bookable);
+  const acts = actionsFor(kind, p, !!stay?.bookable, !!online?.on);
   const [main, ...rest] = acts;
   const type = BUSINESS_TYPE[agent.business_type] || (kind === "stay" ? (p.kind === "stay_hotel" ? "Hotel or resort" : "Serviced apartments and stays")
     : kind === "project" ? "Developer" : kind === "invest" ? "Investment sponsor" : agent.tier ? `${agencyTier(agent.tier)} agency` : "Real estate agency");
@@ -71,7 +77,7 @@ export function DetailSide({ p, price: listed, unit: per, open, setOpen, InvestF
 
       {isSold(p) ? <p className="small muted ds-note">This listing is no longer available. Ask the business about similar ones.</p> : null}
       {/* While a stay checks for online booking, a placeholder, so the wrong button never flashes. */}
-      {kind === "stay" && stay === null ? <div className="sk ds-wait" aria-label="Loading" /> : <>
+      {(kind === "stay" && stay === null) || (["project", "invest"].includes(kind) && online === null) ? <div className="sk ds-wait" aria-label="Loading" /> : <>
       <button type="button" className="btn btn-primary btn-block ds-main" onClick={() => setOpen(isSold(p) ? "message" : main.id)}><main.icon size={17} />{isSold(p) ? "Ask about similar" : main.label}</button>
       {rest.length > 0 && <div className={`ds-more n${rest.length}`}>
         {rest.map((a) => <button key={a.id} type="button" className="btn btn-outline" onClick={() => setOpen(a.id)}><a.icon size={15} />{a.label}</button>)}
@@ -84,15 +90,15 @@ export function DetailSide({ p, price: listed, unit: per, open, setOpen, InvestF
         {agent.email && <a href={`mailto:${agent.email}`} className="ds-ico"><Mail size={17} /><span>Email</span></a>}
         <Link to={agent.id ? `/agency/${agent.id}` : "#"} className="ds-ico"><Building2 size={17} /><span>Profile</span></Link>
       </div>
-      <p className="tiny muted ds-trust"><ShieldCheck size={13} aria-hidden="true" />{kind === "stay" && stay?.bookable ? "Pay by Fonepay QR. Your room is held until the hotel confirms." : "Free to ask. Your details go only to this business."}</p>
+      <p className="tiny muted ds-trust"><ShieldCheck size={13} aria-hidden="true" />{kind === "stay" && stay?.bookable ? "Pay by Fonepay QR. Your room is held until the hotel confirms." : online?.on ? "Pay by Fonepay QR. The business confirms after checking your payment." : "Free to ask. Your details go only to this business."}</p>
 
-      <ActionWindow open={open} onClose={() => setOpen(null)} p={p} stay={stay} kind={kind} InvestForm={InvestForm} />
+      <ActionWindow open={open} onClose={() => setOpen(null)} p={p} stay={stay} online={online} kind={kind} InvestForm={InvestForm} />
     </div>
   );
 }
 
 /** One form at a time, in a window with the listing on top. */
-function ActionWindow({ open, onClose, p, stay, kind, InvestForm }) {
+function ActionWindow({ open, onClose, p, stay, online, kind, InvestForm }) {
   if (!open) return null;
   const agent = p.agent || {};
   const [title, sub] = TITLES[open] || TITLES.message;
@@ -112,6 +118,8 @@ function ActionWindow({ open, onClose, p, stay, kind, InvestForm }) {
         {open === "owner" && <ContactForm key="o" to="owner" {...common} />}
         {open === "visit" && <TourForm propertyId={p.id} onDone={onClose} />}
         {open === "invest" && InvestForm && <InvestForm p={p} />}
+        {open === "reserve" && online?.on && <ReserveUnit listingId={p.id} info={online} />}
+        {open === "investpay" && online?.on && <InvestOnline listingId={p.id} info={online} />}
       </div>
     </Modal>,
     document.body,
