@@ -2290,6 +2290,105 @@ model LedgerPostingRules {
   @@map("ledger_posting_rules")
 }
 
+/// One staff member's pay set-up (Payroll): basic pay and allowances a month, Social Security Fund (SSF) on or off, the tax status for TDS, and whether
+/// days with no attendance are docked. One row per person per business. Money is paisa.
+/// @app people
+model StaffPay {
+  id           String   @id @default(cuid())
+  tenantId     String   @map("tenant_id")
+  userId       String   @map("user_id")
+  basicPaisa   BigInt   @map("basic_paisa")
+  /// [{ name, amountPaisa }] fixed monthly allowances.
+  allowances   Json     @default("[]")
+  ssf          Boolean  @default(true)
+  married      Boolean  @default(false)
+  /// Dock the days with no check-in and no approved leave (off = full pay except unpaid leave).
+  byAttendance Boolean  @default(false) @map("by_attendance")
+  panNo        String?  @map("pan_no")
+  ssfNo        String?  @map("ssf_no")
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at")
+  updatedBy    String?  @map("updated_by")
+
+  @@unique([tenantId, userId])
+  @@map("staff_pay")
+}
+
+/// The business's payroll rules (Payroll → Rules): SSF percentages and the TDS slabs, kept configurable because Nepal's rates change each budget.
+/// One row per business; no row = the defaults in apps/people/backend/payroll.calc.ts.
+/// @app people
+model PayrollRules {
+  tenantId  String   @id @map("tenant_id")
+  rules     Json
+  updatedBy String?  @map("updated_by")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("payroll_rules")
+}
+
+/// A monthly payroll run: draft (editable), approved (posted to the books as salaries to pay) or paid (the payout posted too). One per business and month.
+/// @app people
+model PayRun {
+  id         String    @id @default(cuid())
+  tenantId   String    @map("tenant_id")
+  /// 2026-11
+  month      String
+  /// draft, approved or paid
+  status     String    @default("draft")
+  note       String?
+  approvedBy String?   @map("approved_by")
+  approvedAt DateTime? @map("approved_at")
+  paidOn     DateTime? @map("paid_on") @db.Date
+  /// cash, bank, fonepay, esewa, khalti, cheque, other
+  paidMethod String?   @map("paid_method")
+  paidBy     String?   @map("paid_by")
+  createdBy  String?   @map("created_by")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @default(now()) @updatedAt @map("updated_at")
+  slips      Payslip[]
+
+  @@unique([tenantId, month])
+  @@map("pay_runs")
+}
+
+/// One person's payslip in a run: the figures as worked out from their pay set-up, attendance and leave, plus a manager's extra pay or deduction.
+/// Staff read their own once the run is approved. Money is paisa.
+/// @app people
+model Payslip {
+  id                      String    @id @default(cuid())
+  tenantId                String    @map("tenant_id")
+  runId                   String    @map("run_id")
+  run                     PayRun    @relation(fields: [runId], references: [id], onDelete: Cascade)
+  userId                  String    @map("user_id")
+  name                    String
+  month                   String
+  workingDays             Int       @map("working_days")
+  paidDays                Float     @map("paid_days")
+  unpaidDays              Float     @map("unpaid_days")
+  basicPaisa              BigInt    @map("basic_paisa")
+  allowances              Json      @default("[]")
+  grossPaisa              BigInt    @map("gross_paisa")
+  extraPaisa              BigInt    @default(0) @map("extra_paisa")
+  extraNote               String?   @map("extra_note")
+  absenceDeductionPaisa   BigInt    @default(0) @map("absence_deduction_paisa")
+  ssfEmployeePaisa        BigInt    @default(0) @map("ssf_employee_paisa")
+  ssfEmployerPaisa        BigInt    @default(0) @map("ssf_employer_paisa")
+  tdsPaisa                BigInt    @default(0) @map("tds_paisa")
+  otherDeductionPaisa     BigInt    @default(0) @map("other_deduction_paisa")
+  otherNote               String?   @map("other_note")
+  netPaisa                BigInt    @map("net_paisa")
+  /// What the figures came from (days present, leave days by type, the pay set-up used), for the payslip's small print.
+  details                 Json      @default("{}")
+  emailedAt               DateTime? @map("emailed_at")
+  createdAt               DateTime  @default(now()) @map("created_at")
+  updatedAt               DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  @@unique([runId, userId])
+  @@index([tenantId, userId])
+  @@map("payslips")
+}
+
 /// One account in a business's chart (cash, bank, sales, VAT…). `systemKey` marks the ready accounts the automatic entries use
 /// (they can be renamed, never deleted). `type` decides the side it grows on and where it shows: asset, liability, equity, income, expense.
 /// @app invoicing

@@ -245,6 +245,7 @@ const SOURCES = [
   { id: "expenses", title: "Expenses", sub: "Each confirmed expense goes to its category's account. A change or delete is reversed." },
   { id: "pos", title: "POS sales", sub: "Paid bills with service charge and VAT 13%. A void is reversed. Bills put on a room go with the stay.", income: true },
   { id: "hotel", title: "Hotel stays", sub: "Guest payments when taken; the stay's sales and VAT at check-out (or by its invoice, if you send one).", income: true },
+  { id: "payroll", title: "Payroll", sub: "An approved payroll run posts salaries to pay (salary cost, SSF, tax); marking it paid posts the payout. Reopening reverses it." },
   { id: "rent", title: "Rent", sub: "Rent when it is paid (online payments once you confirm them). A removed payment is reversed.", income: true },
 ];
 const METHOD_WORD = { cash: "Cash", bank: "Bank transfer", card: "Card", cheque: "Cheque", fonepay: "Fonepay", esewa: "eSewa", khalti: "Khalti", other: "Other", sheetal: "Collected by Sheetal" };

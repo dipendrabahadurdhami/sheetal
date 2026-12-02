@@ -24,7 +24,7 @@ import { LedgerService } from "./ledger.service.js";
 type Tx = Prisma.TransactionClient;
 const tx = (ctx: BusinessContext): Tx => (ctx.tx ?? ctx.db) as unknown as Tx;
 
-export const POSTING_SOURCES = ["invoices", "expenses", "pos", "hotel", "rent"] as const;
+export const POSTING_SOURCES = ["invoices", "expenses", "pos", "hotel", "rent", "payroll"] as const;
 export type PostingSource = (typeof POSTING_SOURCES)[number];
 export const PAY_METHODS = ["cash", "bank", "card", "cheque", "fonepay", "esewa", "khalti", "other", "sheetal"] as const;
 
@@ -45,7 +45,7 @@ const ref = z.string().trim().min(1).max(60);
 export const Rules = z.object({
   on: z.boolean(),
   from: day,
-  sources: z.object({ invoices: z.boolean(), expenses: z.boolean(), pos: z.boolean(), hotel: z.boolean(), rent: z.boolean() }),
+  sources: z.object({ invoices: z.boolean(), expenses: z.boolean(), pos: z.boolean(), hotel: z.boolean(), rent: z.boolean(), payroll: z.boolean().default(true) }),
   income: z.object({ invoices: ref, pos: ref, hotel: ref, rent: ref }),
   money: z.record(z.enum(PAY_METHODS), ref),
   expense: z.record(z.string().max(40), ref),
@@ -56,7 +56,7 @@ export type Rules = z.infer<typeof Rules>;
 export const nepalDay = (d: Date) => ymd(new Date(d.getTime() + 345 * 60_000));
 
 export const defaultRules = (from: string): Rules => ({
-  on: true, from, sources: { invoices: true, expenses: true, pos: true, hotel: true, rent: true },
+  on: true, from, sources: { invoices: true, expenses: true, pos: true, hotel: true, rent: true, payroll: true },
   income: { ...DEFAULT_INCOME }, money: { ...DEFAULT_MONEY }, expense: { ...DEFAULT_EXPENSE },
 });
 
@@ -294,6 +294,28 @@ export class PostingService {
     await this.syncDoc(ctx, "rent", r.id, ok ? { date, memo: `Rent for ${r.bill.month} (${r.method})`, lines: [{ ...into, debit: amount }, { ...this.income(rules, "rent"), credit: amount }] } : "none");
   }
 
+  /** A payroll run (People app): when approved, salaries to pay (salary cost, employer SSF, SSF and TDS owed, net owed); when paid, the payout. Reopened = reversed. */
+  async syncPayroll(ctx: BusinessContext, id: string) {
+    const rules = await this.rules(ctx);
+    const r = await tx(ctx).payRun.findFirst({ where: { id, tenantId: ctx.business.id }, include: { slips: true } });
+    if (!r) return;
+    const last = new Date(`${r.month}-01T00:00:00.000Z`); last.setUTCMonth(last.getUTCMonth() + 1); last.setUTCDate(0);
+    const now = nepalDay(ctx.now ?? new Date());
+    const date = ymd(last) > now ? now : ymd(last);
+    if (!this.allowed(ctx, rules, "payroll", date)) return;
+    const slips = r.slips;
+    const sum = (f: (s: (typeof slips)[number]) => bigint) => slips.reduce((t, s) => t + f(s), 0n);
+    const gross = sum((s) => s.grossPaisa), er = sum((s) => s.ssfEmployerPaisa), ee = sum((s) => s.ssfEmployeePaisa), tds = sum((s) => s.tdsPaisa), other = sum((s) => s.otherDeductionPaisa), net = sum((s) => s.netPaisa);
+    const posted = r.status === "approved" || r.status === "paid";
+    await this.syncDoc(ctx, "payroll", r.id, posted ? { date, memo: `Payroll ${r.month} (${r.slips.length} people)`, lines: [
+      { ref: "key:exp_salaries", debit: gross }, { ref: "key:exp_ssf", debit: er }, { ref: "key:ssf_payable", credit: ee + er }, { ref: "key:tds", credit: tds },
+      { ref: "key:advances", credit: other }, { ref: "key:salaries_payable", credit: net },
+    ] } : "none");
+    await this.syncDoc(ctx, "payroll_pay", r.id, r.status === "paid" && r.paidOn ? { date: ymd(r.paidOn), memo: `Salaries paid for ${r.month} (${r.paidMethod})`, lines: [
+      { ref: "key:salaries_payable", debit: net }, { ...this.money(rules, r.paidMethod ?? "cash"), credit: net },
+    ] } : "none");
+  }
+
   /** "Post earlier records": every document of the switched-on sources dated from the start date, in date order. At most 2,000 per source a run. */
   async catchUp(ctx: BusinessContext) {
     this.needManage(ctx);
@@ -308,6 +330,7 @@ export class PostingService {
     if (rules.sources.pos) await each(await tx(ctx).posBill.findMany({ where: { tenantId: b, createdAt: { gte: new Date(from.getTime() - 345 * 60_000) } }, select: { id: true }, orderBy: { createdAt: "asc" }, take }), (id) => this.syncPosBill(ctx, id));
     if (rules.sources.hotel) await each(await tx(ctx).booking.findMany({ where: { tenantId: b, OR: [{ checkedOut: { gte: from } }, { payments: { some: { createdAt: { gte: from } } } }] }, select: { id: true }, orderBy: { checkIn: "asc" }, take }), (id) => this.syncStay(ctx, id));
     if (rules.sources.rent) await each(await tx(ctx).rentPayment.findMany({ where: { tenantId: b, paidOn: { gte: from } }, select: { id: true }, orderBy: { paidOn: "asc" }, take }), (id) => this.syncRentPayment(ctx, id));
+    if (rules.sources.payroll) await each(await tx(ctx).payRun.findMany({ where: { tenantId: b, status: { not: "draft" } }, select: { id: true }, orderBy: { month: "asc" }, take: 120 }), (id) => this.syncPayroll(ctx, id));
     const after = await tx(ctx).journalEntry.count({ where: { tenantId: b, source: { notIn: ["manual"] } } });
     return { message: `Checked ${docs} record${docs === 1 ? "" : "s"} from ${rules.from}. The books now hold ${after} automatic entr${after === 1 ? "y" : "ies"}.` };
   }

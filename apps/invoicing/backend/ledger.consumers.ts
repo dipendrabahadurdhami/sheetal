@@ -21,6 +21,7 @@ const invoice = on((ctx, id) => posting.syncInvoice(ctx, id), "id");
 const expense = on((ctx, id) => posting.syncExpense(ctx, id), "expenseId");
 const posBill = on((ctx, id) => posting.syncPosBill(ctx, id), "id");
 const stay = on((ctx, id) => posting.syncStay(ctx, id), "id");
+const payroll = on((ctx, id) => posting.syncPayroll(ctx, id), "runId");
 const rent = on((ctx, id) => posting.syncRentPayment(ctx, id), "paymentId");
 
 /** Handler id -> code. The ids and event names are in apps/invoicing/app.manifest.ts (events.consumes). */
@@ -42,6 +43,9 @@ export const LEDGER_CONSUMERS: ConsumerImpls = {
   "invoicing.books.guest-paid": stay as never,
   "invoicing.books.checked-out": stay as never,
   "invoicing.books.stay-cancelled": stay as never,
+  "invoicing.books.payroll-approved": payroll as never,
+  "invoicing.books.payroll-paid": payroll as never,
+  "invoicing.books.payroll-reopened": payroll as never,
   "invoicing.books.rent-recorded": rent as never,
   "invoicing.books.rent-confirmed": rent as never,
   "invoicing.books.rent-removed": rent as never,
@@ -63,6 +67,9 @@ export const LEDGER_EVENTS: Record<string, string> = {
   "invoicing.books.guest-paid": "hotel.payment.received",
   "invoicing.books.checked-out": "hotel.booking.checked_out",
   "invoicing.books.stay-cancelled": "hotel.booking.cancelled",
+  "invoicing.books.payroll-approved": "people.payroll.approved",
+  "invoicing.books.payroll-paid": "people.payroll.paid",
+  "invoicing.books.payroll-reopened": "people.payroll.reopened",
   "invoicing.books.rent-recorded": "rentals.payment.recorded",
   "invoicing.books.rent-confirmed": "rentals.payment.confirmed",
   "invoicing.books.rent-removed": "rentals.payment.removed",

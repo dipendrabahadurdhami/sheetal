@@ -60,6 +60,7 @@ import { LiveForms } from "./LiveForms";
 import { LiveAgreements } from "./LiveAgreements";
 import { LiveInvoices, LivePayouts } from "./LiveMoney";
 import { AccountingPage } from "@sheetal/app-invoicing/frontend";
+import { PayrollPage, MyPayslipsPage } from "@sheetal/app-people/frontend";
 import { ExpensesPage } from "@sheetal/app-expenses/frontend";
 import { LiveStock } from "./LiveStock";
 import { LiveDevelopers } from "./LiveDevelopers";
@@ -254,6 +255,8 @@ function Workspace() {
     { id: "people", label: "People", icon: "users", items: [
       { to: "/business/team", icon: "users", key: "nav.team", match: ["/business/roles"] },
       { to: "/business/people", icon: "calendar-check", key: "nav.attendance", label: "Attendance and leave" },
+      { to: "/business/payroll", icon: "wallet", label: "Payroll", perm: "people.payroll.read" },
+      { to: "/business/my-payslips", icon: "receipt", label: "My payslips" },
       { to: "/business/jobs", icon: "briefcase", key: "nav.jobs", perm: "workspace.team.invite" },
     ] },
   ]), role, types)));
@@ -419,6 +422,8 @@ function Workspace() {
         { path: "/business/branches", render: () => guard(can(role, "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete"), <SettingsShell role={role}>{<LiveBranches tenant={tenant} role={role} />}</SettingsShell>) },
         { path: "/business/calendar", render: () => guard(can(role, "hotel.calendar.read"), (<LiveCalendar key={tenant.id} tenant={tenant} role={role} />)) },
         { path: "/business/analytics", render: () => guard(can(role, "workspace.overview.read"), (<LiveAnalytics key={tenant.id} tenant={tenant} />)) },
+        { path: "/business/payroll", render: () => guard(any("people.payroll.read", "people.payroll.manage"), (<PayrollPage key={tenant.id} tenant={tenant} role={role} />)) },
+        { path: "/business/my-payslips", render: () => (<MyPayslipsPage key={tenant.id} tenant={tenant} />) },
         { path: "/business/people", render: () => <TeamHub key={tenant.id + "a"} tenant={tenant} role={role} start="attendance" /> },
         { path: "/business/developers", render: () => guard(can(role, "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete"), <SettingsShell role={role}>{<LiveDevelopers key={tenant.id} tenant={tenant} />}</SettingsShell>) },
         { path: "/business/mail", render: () => <Mail key={tenant.id} /> },

@@ -51,7 +51,7 @@ describe("Posting rules", () => {
     const r = await call("owner", "GET", "/ledger/posting", undefined, ids.hotel!);
     expect(r.statusCode).toBe(200);
     const d = r.json().data;
-    expect(d.rules).toMatchObject({ on: true, sources: { invoices: true, expenses: true, pos: true, hotel: true, rent: true }, income: { hotel: "key:sales_rooms" } });
+    expect(d.rules).toMatchObject({ on: true, sources: { invoices: true, expenses: true, pos: true, hotel: true, rent: true, payroll: true }, income: { hotel: "key:sales_rooms" } });
     expect(d.rules.from).toBe(day(0));
     expect(d.accounts.some((a: { key: string }) => a.key === "sheetal_due")).toBe(true);
     expect((await call("staff", "PUT", "/ledger/posting", { ...d.rules, on: false }, ids.hotel!)).statusCode).toBe(403);

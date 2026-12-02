@@ -332,6 +332,8 @@ export const APPS = [
       { id: "people.person.create", label: { en: "Add people, attendance and leave" }, scopes: ["branch", "all"], default: "branch", group: "People" },
       { id: "people.person.update", label: { en: "Change people, attendance and leave" }, scopes: ["branch", "all"], default: "branch", group: "People" },
       { id: "people.person.delete", label: { en: "Delete people, attendance and leave" }, scopes: ["branch", "all"], default: "branch", group: "People" },
+      { id: "people.payroll.read", label: { en: "See pay, payroll runs and everyone's payslips" }, scopes: ["all"], default: "all", group: "Payroll" },
+      { id: "people.payroll.manage", label: { en: "Set pay, run payroll, approve and pay it" }, scopes: ["all"], default: "all", group: "Payroll" },
     ],
     dependencies: { requires: [], optional: [] },
     branchOwned: [{ model: "Attendance", label: { en: "attendance record" } }, { model: "LeaveRequest", label: { en: "leave request" } }],
