@@ -4343,3 +4343,7 @@ html:has(.job-apply) .wa-btn { display: none !important; }
 /* filters sheet: the list inside always scrolls with a finger and never drags the page behind it */
 .pa-sheet-body { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: auto; min-height: 0; }
 .pa-sheet-body, .pa-sheet-body * { touch-action: auto; }
+
+/* search tabs (All / Buy / Rent ...): the tab that is on only changes colour, no background */
+.search-tabs-row .hx-tabs a.on, .listing-layout .toolbar .hx-tabs a.on, .hx-tabs a.on, .hx-tabs a[aria-selected="true"] { background: none !important; box-shadow: none !important; border-color: transparent !important; color: var(--c-crimson, var(--accent)) !important; font-weight: 600; }
+.search-tabs-row .hx-tabs, .listing-layout .toolbar .search-tabs-row .hx-tabs { background: none !important; box-shadow: none !important; border: 0 !important; }
