@@ -77,6 +77,10 @@ function RoleGrantsForm({ role, catalog, canManage, members, busy, onSave, onDel
   const [name, setName] = useState(roleName(role, t));
   const [map, setMap] = useState(start);
   const [confirm, setConfirm] = useState(false);
+  // One folding section per app (owner, 2 Dec: the list was far too long): the first is open, the rest open on click.
+  const [openApps, setOpenApps] = useState(() => new Set([apps[0]?.id]));
+  const toggleApp = (id) => setOpenApps((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const allOpen = apps.length > 0 && apps.every((a) => openApps.has(a.id));
   const renamed = name.trim() !== roleName(role, t);
   const changed = !sameMap(map, start);
   const dirty = !locked && (renamed || changed);
@@ -90,14 +94,24 @@ function RoleGrantsForm({ role, catalog, canManage, members, busy, onSave, onDel
         {owner && <div className="pf-note"><Icon name="lock" size={16} />{t("roles.ownerNote")}</div>}
         <div className="pf-rbox-fields">
           <Field label="Role name"><Input value={name} disabled={locked} maxLength={60} onChange={(e) => setName(e.target.value)} /></Field>
+          {apps.length > 1 && <button type="button" className="pf-rbox-expandall" onClick={() => setOpenApps(allOpen ? new Set() : new Set(apps.map((a) => a.id)))}>{allOpen ? "Fold all apps" : "Open all apps"}</button>}
         </div>
         {apps.map((app) => {
           const note = capNote(app);
+          const isOpen = openApps.has(app.id);
+          const total = app.groups.reduce((n, g) => n + g.entries.length, 0);
+          const onCount = app.groups.reduce((n, g) => n + g.entries.filter((e) => map[e.id]).length, 0);
           return (
-            <div key={app.id} className="pf-rbox-app">
-              <h3 className="pf-rbox-apphead">{app.name}</h3>
-              {note && <p className="pf-hint"><Icon name="info" size={13} />{note}</p>}
-              <div className="pf-rbox-groups">
+            <div key={app.id} className={`pf-rbox-app ${isOpen ? "open" : ""}`}>
+              <h3 className="pf-rbox-apphead">
+                <button type="button" aria-expanded={isOpen} onClick={() => toggleApp(app.id)}>
+                  <span className="pf-rbox-appname">{app.name}</span>
+                  <small className="tnum">{onCount} of {total} on</small>
+                  <Icon name={isOpen ? "chevron-up" : "chevron-down"} size={16} />
+                </button>
+              </h3>
+              {isOpen && note && <p className="pf-hint"><Icon name="info" size={13} />{note}</p>}
+              {isOpen && <div className="pf-rbox-groups">
                 {app.groups.map((g) => {
                   const on = g.entries.filter((e) => map[e.id]).length;
                   const full = on === g.entries.length;
@@ -119,7 +133,7 @@ function RoleGrantsForm({ role, catalog, canManage, members, busy, onSave, onDel
                     </section>
                   );
                 })}
-              </div>
+              </div>}
             </div>
           );
         })}

@@ -160,13 +160,17 @@ export function CrudPage({
   const filterBar = ((list.filters || []).length > 0 || list.note || canCreate || list.csv) && (
     <div className="pf-toolbar">
       {list.note && <p className="small muted pf-toolbar-note">{list.note}</p>}
+      <div className="pf-toolbar-filters">
       {(list.filters || []).map((f) => {
         const opts = f.type === "month" ? [{ id: "", label: t("kit.allMonths") }, ...lastMonths(f.months || 12)] : f.type === "select" ? [{ id: "", label: f.allLabel || t("common.all") }, ...(Array.isArray(f.options) ? f.options : optionsOf(f, context))] : f.options || [];
         if (f.type === "chips") return <div className="pf-chip-row" key={f.id}>{opts.map((o) => <button key={o.id} type="button" className={`chip ${filters[f.id] === o.id ? "active" : ""}`} aria-pressed={filters[f.id] === o.id} onClick={() => { setFilters({ ...filters, [f.id]: o.id }); setPg({ ...pg, page: 1 }); }}>{o.label}</button>)}</div>;
         return <Select key={f.id} value={filters[f.id]} aria-label={f.label || f.id} style={{ width: f.width || 180 }} options={opts} onChange={(v) => { setFilters({ ...filters, [f.id]: v }); setPg({ ...pg, page: 1 }); }} />;
       })}
+      </div>
+      <div className="pf-toolbar-actions">
       {list.csv && rows && <Button variant="outline" icon="download" onClick={() => exportCsv(list.csv.name, list.csv.head, rows.map(list.csv.row))}>{t("common.exportCsv")}</Button>}
       {canCreate && <Button icon="plus" onClick={openCreate}>{resource.titles?.create || t("kit.add", { what: resource.label?.one || "" })}</Button>}
+      </div>
     </div>
   );
 

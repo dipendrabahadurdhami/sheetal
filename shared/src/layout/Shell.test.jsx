@@ -61,4 +61,17 @@ describe("panel frame", () => {
     expect(wrap(<Pending home="/business" />)).toContain("Page not found");
     expect(wrap(<Pending home="/business" />)).toContain("btn-outline");
   });
+  it("a page with sub-pages shows them under it when it or one of them is open, and lights only the open one", () => {
+    window.innerWidth = 1440;
+    window.location.hash = "#/business/checkups";
+    const withKids = [{ id: "sales", label: "Sales", icon: "tag", items: [
+      { to: "/business/listings", label: "Listings", icon: "home", children: [{ to: "/business/listings/new", label: "New listing", icon: "plus" }, { to: "/business/checkups", label: "Check-ups", icon: "list-checks" }] },
+      { to: "/business/reviews", label: "Reviews", icon: "star" },
+    ] }];
+    const html = renderToStaticMarkup(<StoreProvider><I18nProvider lang="en"><RouterProvider mode="hash"><Shell sub="t" nav={withKids}><p>page</p></Shell></RouterProvider></I18nProvider></StoreProvider>);
+    expect(html).toContain("sh-sub");
+    expect(html).toContain("New listing");
+    expect(html).toMatch(/<a[^>]*class="on"[^>]*aria-current="page"[^>]*><span>Check-ups<\/span>/);
+    expect(html).not.toMatch(/<a[^>]*class="on"[^>]*><span>New listing/);
+  });
 });

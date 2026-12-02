@@ -137,13 +137,14 @@ export function Shell({ sub, nav, settings, mark, markImg, sideFooter, topExtra,
   });
 
   const under = (to) => path === to || path.startsWith(to + "/");
-  const isOn = (it) => (it.exact ? path === it.to : under(it.to) || (it.match || []).some(under));
+  const isOn = (it) => (it.exact ? path === it.to : under(it.to) || (it.match || []).some(under) || (it.children || []).some(isOn));
   const previewHere = preview.some(under);
   const areas = nav.filter((g) => g.items.length).map((g, i) => ({
     id: g.id || `a${i}`, label: g.label || (g.group ? t(g.group) : t("tab.home")), icon: g.icon || g.items[0].icon, items: g.items,
-    badge: g.items.reduce((s, it) => s + (it.countTone === "action" ? Number(it.count) || 0 : 0), 0),
+    badge: g.items.reduce((s, it) => s + [it, ...(it.children || [])].reduce((t2, x) => t2 + (x.countTone === "action" ? Number(x.count) || 0 : 0), 0), 0),
   }));
-  const setItems = settings ? settings.groups.flatMap((g) => g.items) : [];
+  const flat = (items) => items.flatMap((it) => [it, ...(it.children || [])]);
+  const setItems = settings ? settings.groups.flatMap((g) => flat(g.items)) : [];
   const inSettings = !!settings && (setItems.some(isOn) || (settings.match || []).some(under) || under(settings.to));
   const areaNow = inSettings ? null : areas.find((a) => a.items.some(isOn)) || null;
   const [lastArea, setLastArea] = useState(areaNow?.id);
@@ -152,7 +153,7 @@ export function Shell({ sub, nav, settings, mark, markImg, sideFooter, topExtra,
   const areaId = inSettings ? "settings" : area?.id;
   const areaLabel = inSettings ? t("nav.settings") : area?.label;
   // Phone page tabs: the area's pages, or in Settings every settings section, so each opens as its own page.
-  const phTabs = inSettings ? setItems : area?.items || [];
+  const phTabs = inSettings ? setItems : flat(area?.items || []);
   // + New lists everything this person can create here (the panel already applied role, plan and business type), grouped by
   // area, with the open area's group first.
   const news = quickCreate;
@@ -167,25 +168,40 @@ export function Shell({ sub, nav, settings, mark, markImg, sideFooter, topExtra,
   const curTheme = themes.find((x) => x.id === db.session.theme) || themes[0];
   const nextTheme = themes[(themes.indexOf(curTheme) + 1) % themes.length];
 
-  const hasSub = (it) => dockOn && isOn(it) && dockInfo && dockInfo.tabs.length > 1;
+  // A page can hold sub-pages (`children`, e.g. Listings → New listing, Check-ups) and the open page's own tabs (the dock). Both
+  // show under the open page and fold when its name is clicked again. Text colour only marks the open one.
+  const hasTabs = dockOn && dockInfo && dockInfo.tabs.length > 1;
+  const tabButtons = () => dockInfo.tabs.map((tb) => (
+    <button key={tb.id} type="button" className={tb.id === dockInfo.value ? "on" : undefined} aria-current={tb.id === dockInfo.value ? "true" : undefined} onClick={() => dockSend.current?.(tb.id)}>
+      <span>{tb.label}</span>{tb.count != null && tb.count !== "" ? <small className="tnum">{tb.count}</small> : null}
+    </button>
+  ));
   const pageLink = (it, extra = "") => {
+    const kids = it.children || [];
+    const kidOn = kids.find(isOn);
     const on = isOn(it);
-    const sub = hasSub(it);
+    const tabsHere = on && !kidOn && hasTabs;
+    const expandable = kids.length > 0 || tabsHere;
+    const open = on && expandable && !subClosed;
     return (
       <React.Fragment key={it.to}>
-        <Link to={it.to} className={`sh-pl ${on ? "on" : ""} ${extra}`} aria-current={on ? "page" : undefined} title={side === "mini" ? (it.label || t(it.key)) : undefined} data-c={it.count ? "1" : undefined}
-          onClick={(e) => { if (on && sub) { e.preventDefault(); setSubClosed((c) => !c); } }} aria-expanded={sub ? !subClosed : undefined}>
+        <Link to={it.to} className={`sh-pl ${on ? "on" : ""} ${extra}`} aria-current={on && !kidOn ? "page" : undefined} title={side === "mini" ? (it.label || t(it.key)) : undefined} data-c={it.count ? "1" : undefined}
+          onClick={(e) => { if (on && expandable && !kidOn) { e.preventDefault(); setSubClosed((c) => !c); } }} aria-expanded={expandable ? open : undefined}>
           <Icon name={it.icon} size={17} /><span className="sh-t">{it.label || t(it.key)}</span>
           {it.count ? <span className={`sh-c ${it.countTone || ""}`}>{it.count}</span> : null}
-          {sub && <Icon name={subClosed ? "chevron-right" : "chevron-down"} size={15} className="sh-chev" />}
+          {expandable && <Icon name={open ? "chevron-down" : "chevron-right"} size={15} className="sh-chev" />}
         </Link>
-        {sub && !subClosed && (
+        {open && (
           <div className="sh-sub" role="group" aria-label={it.label || t(it.key)}>
-            {dockInfo.tabs.map((tb) => (
-              <button key={tb.id} type="button" className={tb.id === dockInfo.value ? "on" : undefined} aria-current={tb.id === dockInfo.value ? "true" : undefined} onClick={() => dockSend.current?.(tb.id)}>
-                <span>{tb.label}</span>{tb.count != null && tb.count !== "" ? <small className="tnum">{tb.count}</small> : null}
-              </button>
+            {kids.map((kid) => (
+              <React.Fragment key={kid.to}>
+                <Link to={kid.to} className={isOn(kid) ? "on" : undefined} aria-current={isOn(kid) ? "page" : undefined}>
+                  <span>{kid.label || t(kid.key)}</span>{kid.count ? <small className="tnum">{kid.count}</small> : null}
+                </Link>
+                {kid === kidOn && hasTabs && <div className="sh-sub sh-sub2">{tabButtons()}</div>}
+              </React.Fragment>
             ))}
+            {tabsHere && tabButtons()}
           </div>
         )}
       </React.Fragment>

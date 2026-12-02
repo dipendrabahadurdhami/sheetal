@@ -213,7 +213,7 @@ function Workspace() {
   const stayOnly = types.every((x) => x === "hotel" || x === "host");
   const workLabel = types.length > 1 && !stayOnly ? "Operations" : { hotel: "Front office", host: "Stays", developer: "Projects", agency: "Rentals", sponsor: "Investments" }[T] || "Operations";
   const workIcon = stayOnly ? "bed-double" : { developer: "building-2", agency: "key-round", sponsor: "hand-coins" }[T] || "briefcase";
-  const nav = byApps(onApps, ent, withoutPaid(free, filterNav(fromManifests([
+  const nav = nest(byApps(onApps, ent, withoutPaid(free, filterNav(fromManifests([
     { id: "home", label: "Home", icon: "layout-grid", items: [
       { to: "/business", exact: true, icon: "layout-grid", key: "nav.overview", perm: "workspace.overview.read" },
       { to: "/business/analytics", icon: "chart-column", key: "nav.analytics", label: "Reports", perm: "workspace.overview.read" },
@@ -223,7 +223,8 @@ function Workspace() {
     // Listings first (what every business does), then the people who answer them, then day-to-day operations.
     { id: "sales", label: "Sales", icon: "house", items: [
       { to: "/business/listings", icon: "house", key: "nav.listings", permAny: ["listings.listing.read+listings.listing.create+listings.listing.update+listings.listing.delete+listings.listing.publish", "projects.project.read+projects.project.create+projects.project.update+projects.project.delete", "investments.offering.read+investments.offering.create+investments.offering.update+investments.offering.delete", "hotel.calendar.update", "workspace.overview.read"], count: drafts },
-      { to: "/business/checkups", icon: "list-checks", key: "nav.checkups", permAny: ["listings.listing.read+listings.listing.create+listings.listing.update+listings.listing.delete+listings.listing.publish", "projects.project.read+projects.project.create+projects.project.update+projects.project.delete", "investments.offering.read+investments.offering.create+investments.offering.update+investments.offering.delete", "hotel.calendar.update"], count: toCheck || undefined, countTone: "action" },
+      { to: "/business/listings/new", parent: "/business/listings", icon: "plus", label: t("listings.new"), permAny: ["listings.listing.create", "projects.project.create", "investments.offering.create", "hotel.calendar.update"] },
+      { to: "/business/checkups", parent: "/business/listings", icon: "list-checks", key: "nav.checkups", permAny: ["listings.listing.read+listings.listing.create+listings.listing.update+listings.listing.delete+listings.listing.publish", "projects.project.read+projects.project.create+projects.project.update+projects.project.delete", "investments.offering.read+investments.offering.create+investments.offering.update+investments.offering.delete", "hotel.calendar.update"], count: toCheck || undefined, countTone: "action" },
       { to: "/business/promote", icon: "rocket", key: "nav.promote", permAny: ["listings.listing.read+listings.listing.create+listings.listing.update+listings.listing.delete+listings.listing.publish", "projects.project.read+projects.project.create+projects.project.update+projects.project.delete", "investments.offering.read+investments.offering.create+investments.offering.update+investments.offering.delete", "hotel.calendar.update", "workspace.billing.manage"] },
       manifestNavItem("/business/reviews"),
     ] },
@@ -259,13 +260,14 @@ function Workspace() {
       { to: "/business/people", icon: "calendar-check", key: "nav.attendance", label: "Attendance and leave" },
       { to: "/business/jobs", icon: "briefcase", key: "nav.jobs", perm: "workspace.team.invite" },
     ] },
-  ]), role, types)));
+  ]), role, types))));
   // Settings (things set once): the sections fill the page column. Plans and the app store live here too (one home each).
   const SETTINGS_ALL = "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete";
   const setGroups = settingsSections(role, t).map((g) => ({ group: g.group, fold: g.fold, items: g.items.map((i) => ({ to: i.to, label: i.label, icon: i.icon, match: i.id === "billing" ? ["/business/plans", "/business/billing", "/business/settings/payments"] : i.match })) }));
   if (onApps && can(role, "workspace.billing.manage")) {
-    const money = setGroups.find((g) => g.items.some((i) => i.to === "/business/billing"));
-    if (money) money.items.splice(money.items.findIndex((i) => i.to === "/business/billing") + 1, 0, { to: "/business/marketplace", label: t("nav.marketplace"), icon: "shopping-bag" });
+    // One item for plan and apps (owner, 2 Dec): "Apps and billing" holds the marketplace as its sub-page, not a second item beside it.
+    const money = setGroups.flatMap((g) => g.items).find((i) => i.to === "/business/billing");
+    if (money) { money.label = "Apps and billing"; money.children = [{ to: "/business/marketplace", label: t("nav.marketplace"), icon: "shopping-bag" }]; }
   }
   const settingsArea = setGroups.some((g) => g.items.length)
     ? { to: can(role, SETTINGS_ALL) ? "/business/settings" : "/business/billing", groups: setGroups.filter((g) => g.items.length), match: ["/business/settings", "/business/billing", "/business/plans", "/business/marketplace", "/business/domains", "/business/developers", "/business/data", "/business/branches", "/business/channels", "/business/ai-accounts"] }
@@ -379,7 +381,7 @@ function Workspace() {
         { path: "/business/jobs", render: () => guard(can(role, "workspace.team.invite"), <Jobs key={tenant.id} tenant={tenant} />) },
         { path: "/business/approvals", render: () => <Approvals key={tenant.id} tenant={tenant} live tab="pending" /> },
         { path: "/business/approvals/:tab", render: ({ tab }) => <Approvals key={tenant.id + tab} tenant={tenant} live tab={["decided", "rules"].includes(tab) ? tab : "pending"} /> },
-        { path: "/business/team", render: () => <TeamHub key={tenant.id + "m"} tenant={tenant} role={role} start={can(role, "workspace.team.read") ? "members" : "attendance"} /> },
+        { path: "/business/team", render: () => <TeamHub key={tenant.id + "m"} tenant={tenant} role={role} start="members" /> },
         { path: "/business/roles", render: () => <TeamHub key={tenant.id + "r"} tenant={tenant} role={role} start="roles" /> },
         { path: "/business/listings", render: () => <ListingsPage tenant={tenant} canEdit={any("listings.listing.read+listings.listing.create+listings.listing.update+listings.listing.delete+listings.listing.publish", "projects.project.read+projects.project.create+projects.project.update+projects.project.delete", "investments.offering.read+investments.offering.create+investments.offering.update+investments.offering.delete", "hotel.calendar.update")} /> },
         { path: "/business/listings/new", render: () => (!db.drafts[tenant.id]?.editId && atCapNow(db.listings.filter((l) => l.tenantId === tenant.id && l.status !== "archived" && l.status !== "rejected").length) ? <UpgradeNeeded cap={capNow} /> : guard(any("listings.listing.read+listings.listing.create+listings.listing.update+listings.listing.delete+listings.listing.publish", "projects.project.read+projects.project.create+projects.project.update+projects.project.delete", "investments.offering.read+investments.offering.create+investments.offering.update+investments.offering.delete", "hotel.calendar.update"), <ListingWizard key={tenant.id} tenant={tenant} />)) },
@@ -422,7 +424,7 @@ function Workspace() {
         { path: "/business/branches", render: () => guard(can(role, "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete"), <SettingsShell role={role}>{<LiveBranches tenant={tenant} role={role} />}</SettingsShell>) },
         { path: "/business/calendar", render: () => guard(can(role, "hotel.calendar.read"), (<LiveCalendar key={tenant.id} tenant={tenant} role={role} />)) },
         { path: "/business/analytics", render: () => guard(can(role, "workspace.overview.read"), (<LiveAnalytics key={tenant.id} tenant={tenant} />)) },
-        { path: "/business/people", render: () => <TeamHub key={tenant.id + "a"} tenant={tenant} role={role} start="attendance" /> },
+        { path: "/business/people", render: () => <TeamHub key={tenant.id + "a"} tenant={tenant} role={role} only="attendance" /> },
         { path: "/business/developers", render: () => guard(can(role, "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete"), <SettingsShell role={role}>{<LiveDevelopers key={tenant.id} tenant={tenant} />}</SettingsShell>) },
         { path: "/business/mail", render: () => <Mail key={tenant.id} /> },
         { path: "/business/domains", render: () => guard(can(role, "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete"), <SettingsShell role={role}><Domains key={tenant.id} tenant={tenant} /></SettingsShell>) },
@@ -444,6 +446,20 @@ function Workspace() {
 
 // Starter hides paid groups and items.
 /** Drops the entries no manifest declared (manifestNavItem() answered null), so a missing manifest never breaks the menu. */
+/** Items that name a `parent` (a page's route) fold under that page as its sub-pages, after the role, plan and app filters have
+ *  run, so a sub-page never shows to someone who may not open it. With no parent present the item stays where it is. */
+function nest(nav) {
+  const all = nav.flatMap((g) => g.items);
+  const hasParent = (it) => it.parent && all.some((p) => p.to === it.parent && p !== it);
+  return nav.map((g) => ({
+    ...g,
+    items: g.items.filter((it) => !hasParent(it)).map((it) => {
+      const children = all.filter((c) => hasParent(c) && c.parent === it.to);
+      return children.length ? { ...it, children } : it;
+    }),
+  }));
+}
+
 function fromManifests(nav) {
   return nav.map((g) => ({ ...g, items: g.items.filter(Boolean) }));
 }
