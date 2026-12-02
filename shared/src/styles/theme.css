@@ -4152,3 +4152,13 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   .pa-grid3 .pa-mini-t b { font-size: 11px; }
   .pa-grid3 .pa-mini-t span { font-size: 10px; }
 }
+
+/* Phone: results exactly four across; the pull-down handle is invisible (swipe still works); clear active tab in dark and red */
+@media (max-width: 600px) {
+  .pa-grid3[data-n="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .pa-pulltab { background: transparent; backdrop-filter: none; width: 120px; height: 28px; border-radius: 0; }
+  .pa-pulltab svg, .pa-pull svg, .pa-pull i { display: none; }
+  .pa-pull { filter: none; }
+  [data-theme~="dark"] .pa-results .hx-tabs a.on, [data-theme~="red"] .pa-results .hx-tabs a.on { background: #fff; color: #7a0f1a; font-weight: 600; box-shadow: none; }
+  [data-theme~="dark"] .pa-results .hx-tabs a:not(.on), [data-theme~="red"] .pa-results .hx-tabs a:not(.on) { color: rgba(255,255,255,.85); }
+}
