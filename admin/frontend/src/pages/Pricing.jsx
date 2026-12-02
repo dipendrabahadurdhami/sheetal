@@ -9,7 +9,7 @@
 
 import React, { useEffect, useState } from "react";
 import { fdate } from "@sheetal/shared/core/format";
-import { Badge, Button, Empty, Field, Input, PageHead, Panel, Select, Textarea, Toggle, useToast } from "@sheetal/shared/core/ui";
+import { Badge, Button, Empty, Field, Input, PageHead, Panel, Select, Textarea, ToggleRow, useToast } from "@sheetal/shared/core/ui";
 import { Icon } from "@sheetal/shared/core/icons";
 import { Link } from "@sheetal/shared/core/router";
 import { adminApi } from "../api";
@@ -88,8 +88,8 @@ export function Pricing() {
             <div className="pf-row-actions" style={{ justifyContent: "flex-start", flexWrap: "wrap", gap: 16 }}>
               <Field label="Trial days (empty = no trial)"><Input type="number" min={0} max={90} disabled={!can} value={app.trialDays ?? ""} onChange={(e) => edit((c) => setApp(c, appId, { trialDays: e.target.value }))} /></Field>
               <Field label="Availability"><Select disabled={!can} value={app.availability} onChange={(v) => edit((c) => setApp(c, appId, { availability: v }))} options={[{ id: "live", label: "Live" }, { id: "coming_soon", label: "Coming soon" }]} /></Field>
-              <Toggle checked={app.visible} disabled={!can} onChange={(v) => edit((c) => setApp(c, appId, { visible: v }))} label="Shown in the marketplace" />
-              <Toggle checked={app.freeEditionEnabled} disabled={!can} onChange={(v) => edit((c) => setApp(c, appId, { freeEditionEnabled: v }))} label="Free edition on" />
+              <ToggleRow title="Shown in the marketplace" checked={app.visible} disabled={!can} onChange={(v) => edit((c) => setApp(c, appId, { visible: v }))} />
+              <ToggleRow title="Free edition on" checked={app.freeEditionEnabled} disabled={!can} onChange={(v) => edit((c) => setApp(c, appId, { freeEditionEnabled: v }))} />
             </div>
             <div className="pf-table-wrap"><table className="table pf-table" style={{ minWidth: 200 + editions.length * 220 }}>
               <caption className="small muted" style={{ textAlign: "left" }}>Prices in rupees, VAT included. Counts are businesses using each edition now.</caption>

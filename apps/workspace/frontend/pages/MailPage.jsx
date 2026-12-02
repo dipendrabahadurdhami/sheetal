@@ -94,7 +94,7 @@ export function MailApp({ ov, reload, onRead }) {
       </aside>
 
       <section className="mail-list">
-        <div className="mail-search"><Icon name="search" size={16} /><input className="input" placeholder={`Search ${FOLDERS.find((f) => f[0] === folder)[1].toLowerCase()}`} defaultValue={q}
+        <div className="mail-search"><Icon name="search" size={16} /><input aria-label="Search mail" className="input" placeholder={`Search ${FOLDERS.find((f) => f[0] === folder)[1].toLowerCase()}`} defaultValue={q}
           onKeyDown={(e) => e.key === "Enter" && setQ(e.currentTarget.value.trim())} onBlur={(e) => e.currentTarget.value.trim() !== q && setQ(e.currentTarget.value.trim())} /></div>
         {!list ? <div className="mail-empty muted small">Loading…</div>
           : !list.data.length ? <div className="mail-empty"><Empty icon="inbox" title={q ? "Nothing matches" : `${FOLDERS.find((f) => f[0] === folder)[1]} is empty`} /></div>

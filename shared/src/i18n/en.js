@@ -15,7 +15,7 @@ export default {
   "nav.projects": "Projects", "nav.collections": "Collections", "nav.investors": "Investors", "nav.listings": "Listings", "nav.agreements": "Agreements", "nav.jobs": "Jobs", "nav.plans": "Plans", "nav.accounting": "Accounting", "nav.invoices": "Customer invoices", "nav.payouts": "Payouts",
   "nav.team": "Team", "nav.rentals": "Rentals", "nav.roles": "Roles", "nav.plan": "Sheetal subscription", "nav.data": "Import and export", "nav.domains": "Domain and email", "nav.help": "Help",
   "menu.business": "Business workspace", "menu.home": "Platform home", "menu.admin": "Super admin", "menu.signOut": "Sign out",
-  "preview.signedInAs": "Signed in as", "preview.role": "Role", "preview.roleHint": "Demo: switch role to see what each staff member can open.", "preview.viewAs": "View as", "preview.viewAsHint": "Demo: preview the workspace as any role.",
+  "preview.signedInAs": "Signed in as", "preview.role": "Role", "preview.roleHint": "Demo: switch role to see what each staff member can open.", "preview.viewAs": "View as", "preview.viewAsHint": "See the panel the way this role sees it. Pages it cannot use are hidden.",
   "ws.switch": "Switch business", "ws.impersonating": "Sheetal staff view of {name}. Changes are logged.", "ws.backToAdmin": "Back to admin",
   "pending.title": "Coming in the next part", "pending.text": "This screen is planned for part {part} of the build.",
   "noaccess.title": "You don't have access", "noaccess.text": "Ask an owner or manager to change your role.",

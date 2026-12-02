@@ -90,7 +90,7 @@ export function BusinessData({ tenant }) {
             {step === 1 && <>
               <div className="pf-note"><Icon name="file-spreadsheet" size={16} />{t("data.mapping", { file: file || "file.csv", n: 248 })}</div>
               <div className="pf-map-cols">
-                {cols.map((c, i) => <div key={c}><span className="tnum">{c}</span><Icon name="arrow-right" size={14} /><select className="select" defaultValue={fields[i]}>{fields.map((f) => <option key={f} value={f}>{t(`data.f_${f}`)}</option>)}</select></div>)}
+                {cols.map((c, i) => <div key={c}><span className="tnum">{c}</span><Icon name="arrow-right" size={14} /><select aria-label={`Column ${c}`} className="select" defaultValue={fields[i]}>{fields.map((f) => <option key={f} value={f}>{t(`data.f_${f}`)}</option>)}</select></div>)}
               </div>
               <div className="pf-note"><Icon name="circle-alert" size={16} />{t("data.issues", { n: 3 })}</div>
               <div className="pf-row-actions"><Button variant="outline" onClick={() => setStep(0)}>{t("common.back")}</Button><Button onClick={() => { setStep(0); setFile(null); toast(t("data.toastImported", { n: 245 })); }}>{t("data.importN", { n: 245 })}</Button></div>

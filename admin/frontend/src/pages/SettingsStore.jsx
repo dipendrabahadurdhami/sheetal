@@ -9,7 +9,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { fdatetime } from "@sheetal/shared/core/format";
 import { Link } from "@sheetal/shared/core/router";
-import { Badge, Button, Empty, Field, Input, PageHead, Panel, Select, Tabs, Textarea, Toggle, useToast, Loading } from "@sheetal/shared/core/ui";
+import { Badge, Button, Empty, Field, Input, PageHead, Panel, Select, Tabs, Textarea, ToggleRow, useToast, Loading } from "@sheetal/shared/core/ui";
 import { Icon } from "@sheetal/shared/core/icons";
 import { adminApi, seenAdmin, adminDownload } from "../api";
 import { FIELD_TYPES, FILLED_BY, changeWords, isHex, moveField, newField, patchField, previewVars, rupees, setArchived } from "./settingsWords";
@@ -85,8 +85,8 @@ export function FieldBuilderPage({ api = adminApi }) {
                     <Field label="Name (English)"><Input value={f.label.en} maxLength={120} onChange={(e) => edit(patchField(fields, f.key, { label: { ...f.label, en: e.target.value } }))} /></Field>
                     <Field label="Name (Nepali)" optional><Input value={f.label.ne || ""} maxLength={120} onChange={(e) => edit(patchField(fields, f.key, { label: { en: f.label.en, ...(e.target.value ? { ne: e.target.value } : {}) } }))} /></Field>
                     <Field label="Who fills it"><Select value={f.filledBy} onChange={(v) => edit(patchField(fields, f.key, { filledBy: v }))} options={FILLED_BY} /></Field>
-                    <Toggle checked={f.required} disabled={!!f.locked} label="Required" onChange={(v) => edit(patchField(fields, f.key, { required: v }))} />
-                    <Toggle checked={f.visibility === "public"} label="Public (may show on the business's website and receipts)" onChange={(v) => edit(patchField(fields, f.key, { visibility: v ? "public" : "private" }))} />
+                    <ToggleRow title="Required" checked={f.required} disabled={!!f.locked} onChange={(v) => edit(patchField(fields, f.key, { required: v }))} />
+                    <ToggleRow title="Public (may show on the business's website and receipts)" checked={f.visibility === "public"} onChange={(v) => edit(patchField(fields, f.key, { visibility: v ? "public" : "private" }))} />
                     {f.file && <Field label="Largest file (MB)"><Input type="number" min="0.5" max="25" step="0.5" value={f.file.maxMB} onChange={(e) => edit(patchField(fields, f.key, { file: { ...f.file, maxMB: Number(e.target.value) || 5 } }))} /></Field>}
                   </div>
                 )}
@@ -198,7 +198,7 @@ export function RevenuePage({ api = adminApi }) {
         <Panel title="Revenue share" sub="Applies to payments from the start date on. Earlier days are never rewritten." pad>
           <div className="pf-form-stack">
             <Field label="Sheetal's commission on online payments (%)"><Input type="number" min="0" max="100" step="0.25" disabled={!share.data.canChange} value={s.commissionPct} onChange={(e) => setDraft({ ...s, commissionPct: num(e.target.value) })} /></Field>
-            <Toggle checked={s.technologyPartner.enabled} disabled={!share.data.canChange} label="Pay a part of the commission to a technology partner" onChange={(v) => setDraft({ ...s, technologyPartner: { ...s.technologyPartner, enabled: v } })} />
+            <ToggleRow title="Pay a part of the commission to a technology partner" checked={s.technologyPartner.enabled} disabled={!share.data.canChange} onChange={(v) => setDraft({ ...s, technologyPartner: { ...s.technologyPartner, enabled: v } })} />
             {s.technologyPartner.enabled && <>
               <Field label="Partner name"><Input value={s.technologyPartner.name} maxLength={120} disabled={!share.data.canChange} onChange={(e) => setDraft({ ...s, technologyPartner: { ...s.technologyPartner, name: e.target.value } })} /></Field>
               <Field label="Partner's part of the commission (%)" hint="A part of Sheetal's commission, not of the payment."><Input type="number" min="0" max="100" step="0.25" disabled={!share.data.canChange} value={s.technologyPartner.sharePct} onChange={(e) => setDraft({ ...s, technologyPartner: { ...s.technologyPartner, sharePct: num(e.target.value) } })} /></Field>

@@ -162,11 +162,11 @@ function EmailSetup() {
       <Panel title="5. Platform addresses" sub={`Addresses on ${x.domain} and who receives them. Mail lands in that person's dashboard inbox.`}>
         <Table rows={x.addresses} minWidth={680} columns={[
           { key: "a", label: "Address", render: (a) => <span className="pf-two"><b>{a.local}@{x.domain}</b><small>{a.note}</small></span> },
-          { key: "d", label: "Delivered to", render: (a) => <Select value={a.deliver} onChange={(v) => set((e) => { e.addresses.find((y) => y.id === a.id).deliver = v; })} options={deliverOptions} /> },
+          { key: "d", label: "Delivered to", render: (a) => <Select aria-label="Delivered to" value={a.deliver} onChange={(v) => set((e) => { e.addresses.find((y) => y.id === a.id).deliver = v; })} options={deliverOptions} /> },
           { key: "x", label: "", align: "right", render: (a) => !a.system && <button type="button" className="btn btn-ghost btn-icon" aria-label="Remove" onClick={() => set((e) => { e.addresses = e.addresses.filter((y) => y.id !== a.id); })}><Icon name="trash-2" size={15} /></button> },
         ]} />
         <div className="pf-panel-foot">
-          <div className="pf-unit" style={{ flex: 1 }}><input className="input" value={newLocal} placeholder="e.g. sales" onChange={(e) => setNewLocal(e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g, ""))} /><span>@{x.domain}</span></div>
+          <div className="pf-unit" style={{ flex: 1 }}><input aria-label="New address name" className="input" value={newLocal} placeholder="e.g. sales" onChange={(e) => setNewLocal(e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g, ""))} /><span>@{x.domain}</span></div>
           <Button icon="plus" disabled={!newLocal || x.addresses.some((a) => a.local === newLocal)} onClick={() => { set((e) => { e.addresses.push({ id: `a${Date.now()}`, local: newLocal, deliver: "inbox:support", note: "" }); }); setNewLocal(""); }}>Add address</Button>
         </div>
       </Panel>

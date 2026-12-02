@@ -10,7 +10,7 @@
 import React, { useEffect, useState } from "react";
 import { fdate } from "@sheetal/shared/core/format";
 import { useRouter } from "@sheetal/shared/core/router";
-import { Badge, Button, Empty, Field, Input, PageHead, Panel, Seg, Stat, Toggle, useToast, Loading } from "@sheetal/shared/core/ui";
+import { Badge, Button, Empty, Field, Input, PageHead, Panel, Seg, Stat, ToggleRow, useToast, Loading } from "@sheetal/shared/core/ui";
 import { Icon } from "@sheetal/shared/core/icons";
 import { bizApi } from "../api";
 import { useCart } from "./Cart";
@@ -70,10 +70,7 @@ export function AiPlan({ tenant }) {
                 {OWN_AI.filter((p) => p.kind === "text").map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
             </Field>
-            <div className="pf-row-actions" style={{ justifyContent: "space-between" }}>
-              <span className="small">If my own key fails, use Sheetal AI credits</span>
-              <Toggle checked={settings.fallbackToSheetal} disabled={busy} label="If my own key fails, use Sheetal AI credits" onChange={(v) => run("PUT", "/ai/settings", settingsBody(settings.preferred, v))} />
-            </div>
+            <ToggleRow title="If my own key fails, use Sheetal AI credits" checked={settings.fallbackToSheetal} disabled={busy} onChange={(v) => run("PUT", "/ai/settings", settingsBody(settings.preferred, v))} />
             {!liveText.length && <p className="small muted" style={{ margin: 0 }}>No own account is on yet: Sheetal AI (or the preview) is used.</p>}
           </div>
         </Panel>

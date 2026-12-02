@@ -73,7 +73,7 @@ function TicketDrawer({ id, team, me, onClose, onChange }) {
           </div>
         ))}
         <Seg value={mode} onChange={setMode} options={[{ id: "reply", label: "Reply" }, { id: "note", label: "Note (staff only)" }]} />
-        <Textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder={mode === "reply" ? "They get a bell and an email." : "Only Sheetal staff see this."} />
+        <Textarea aria-label={mode === "reply" ? "Reply" : "Staff note"} rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder={mode === "reply" ? "They get a bell and an email." : "Only Sheetal staff see this."} />
         <div><Button icon={mode === "reply" ? "send" : "check"} disabled={!text.trim() || busy} onClick={send}>{mode === "reply" ? "Send reply" : "Save note"}</Button></div>
       </div>}
     </Drawer>

@@ -176,7 +176,7 @@ function MovesTab({ tenant }) {
   return (
     <section className="card pf-panel">
       <div className="pf-toolbar">
-        <Select value={kind} onChange={(v) => { setKind(v); setLimit(100); }} options={[{ id: "", label: "All changes" }, ...Object.entries(KIND).map(([id, label]) => ({ id, label }))]} />
+        <Select aria-label="Show changes" value={kind} onChange={(v) => { setKind(v); setLimit(100); }} options={[{ id: "", label: "All changes" }, ...Object.entries(KIND).map(([id, label]) => ({ id, label }))]} />
         <Field label="From" optional><Input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setLimit(100); }} /></Field>
         <Field label="To" optional><Input type="date" value={to} onChange={(e) => { setTo(e.target.value); setLimit(100); }} /></Field>
       </div>

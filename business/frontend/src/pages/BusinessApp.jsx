@@ -259,7 +259,7 @@ function Workspace() {
   ]), role, types)));
   // Settings (things set once): the sections fill the page column. Plans and the app store live here too (one home each).
   const SETTINGS_ALL = "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete";
-  const setGroups = settingsSections(role, t).map((g) => ({ group: g.group, items: g.items.map((i) => ({ to: i.to, label: i.label, icon: i.icon, match: i.id === "billing" ? ["/business/plans", "/business/billing"] : undefined })) }));
+  const setGroups = settingsSections(role, t).map((g) => ({ group: g.group, items: g.items.map((i) => ({ to: i.to, label: i.label, icon: i.icon, match: i.id === "billing" ? ["/business/plans", "/business/billing", "/business/settings/payments"] : i.match })) }));
   if (onApps && can(role, "workspace.billing.manage")) {
     const money = setGroups.find((g) => g.items.some((i) => i.to === "/business/billing"));
     if (money) money.items.splice(1, 0, { to: "/business/marketplace", label: t("nav.marketplace"), icon: "shopping-bag" });
@@ -351,11 +351,11 @@ function Workspace() {
       topExtra={<BranchPicker branch={branch} allowed={allowed} canAll={canAll} allLabel={t("br.all")} label={t("br.filter")}
         footer={can(role, "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete") ? <MenuLink to="/business/branches" icon={openBranches.length > 1 ? "settings" : "plus"}>{openBranches.length > 1 ? "Manage branches" : "Add a branch"}</MenuLink> : null}
         onPick={(v) => update((d) => { d.session.branchOf = { ...(d.session.branchOf || {}), [tenant.id]: v }; })} />}
-      sideFooter={<>{canPreview && <div className="pf-side-foot"><span className="small muted">{t("preview.viewAs")}</span>
-        <Select value={role.id} onChange={(v) => update((d) => { d.session.previewRoleId = v; })} options={roles.map((r) => ({ id: r.id, label: roleName(r, t) }))} aria-label={t("preview.role")} />
-        <span className="tiny muted">{t("preview.viewAsHint")}</span></div>}</>}
       userMenu={<>
         <MenuLink to="/business/me" icon="user">My profile</MenuLink>
+        {canPreview && <div className="pf-menu-viewas"><span className="small muted">{t("preview.viewAs")}</span>
+          <Select value={role.id} onChange={(v) => update((d) => { d.session.previewRoleId = v; })} options={roles.map((r) => ({ id: r.id, label: roleName(r, t) }))} aria-label={t("preview.role")} />
+          <span className="tiny muted">{t("preview.viewAsHint")}</span></div>}
         <MenuLink to="/business/notifications" icon="bell">Notifications{notifs.unread ? ` (${notifs.unread})` : ""}</MenuLink>
         <MenuSep />
         <MenuLink to={`/site/${tenant.id}`} icon="globe">{t("menu.mySite")}</MenuLink>
@@ -389,7 +389,7 @@ function Workspace() {
         { path: "/business/settings/roles", render: () => guard(can(role, "workspace.role.read+workspace.role.create+workspace.role.update+workspace.role.delete"), <SettingsShell role={role}><BusinessRoles key={tenant.id} tenant={tenant} role={role} /></SettingsShell>) },
         { path: "/business/settings/:tab", render: ({ tab }) => guard(can(role, "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete"), <SettingsShell role={role}><BusinessSettings key={tenant.id} tenant={tenant} tab={tab} /></SettingsShell>) },
         { path: "/business/billing/return/:provider/:id", render: ({ provider, id }) => <BillingReturn provider={provider} id={id} /> },
-        { path: "/business/billing", render: () => guard(can(role, "workspace.billing.manage"), <SettingsShell role={role}><Subscriptions key={tenant.id} tenant={tenant} /></SettingsShell>) },
+        { path: "/business/billing", render: () => guard(can(role, "workspace.billing.manage"), <SettingsShell role={role}><Subscriptions key={tenant.id} tenant={tenant} />{can(role, SETTINGS_ALL) && <BusinessSettings key={tenant.id + "pay"} tenant={tenant} tab="payments" bare />}</SettingsShell>) },
         { path: "/business/marketplace", render: () => guard(can(role, "workspace.billing.manage"), <Marketplace key={tenant.id} tenant={tenant} openApp={new URLSearchParams(window.location.search).get("app")} />) },
         { path: "/business/marketplace/cart", render: () => guard(can(role, "workspace.billing.manage"), <CartPage key={tenant.id} tenant={tenant} />) },
         { path: "/business/data", render: () => guard(can(role, "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete"), <SettingsShell role={role}><BusinessData tenant={tenant} /></SettingsShell>) },
@@ -423,7 +423,7 @@ function Workspace() {
         { path: "/business/developers", render: () => guard(can(role, "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete"), <SettingsShell role={role}>{<LiveDevelopers key={tenant.id} tenant={tenant} />}</SettingsShell>) },
         { path: "/business/mail", render: () => <Mail key={tenant.id} /> },
         { path: "/business/domains", render: () => guard(can(role, "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete"), <SettingsShell role={role}><Domains key={tenant.id} tenant={tenant} /></SettingsShell>) },
-        { path: "/business/channels", render: () => guard(can(role, "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete"), <SettingsShell role={role}>{<LiveChannels key={tenant.id} tenant={tenant} />}</SettingsShell>) },
+        { path: "/business/channels", render: () => guard(can(role, "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete"), <SettingsShell role={role}>{<LiveChannels key={tenant.id} tenant={tenant} />}<BusinessSettings key={tenant.id + "alerts"} tenant={tenant} tab="notifications" bare /></SettingsShell>) },
         { path: "/business/ai-accounts", render: () => guard(can(role, "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete"), <SettingsShell role={role}>{onApps ? <AiPlan key={tenant.id} tenant={tenant} /> : <LiveAiAccounts key={tenant.id} tenant={tenant} />}</SettingsShell>) },
         { path: "/business/voice", render: () => paid(any("crm.message.reply", "crm.lead.read", "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete"), <VoiceAssistant key={tenant.id} tenant={tenant} />) },
         { path: "/business/checkups", render: () => guard(any("listings.listing.read+listings.listing.create+listings.listing.update+listings.listing.delete+listings.listing.publish", "projects.project.read+projects.project.create+projects.project.update+projects.project.delete", "investments.offering.read+investments.offering.create+investments.offering.update+investments.offering.delete", "hotel.calendar.update"), <ListingCheckups key={tenant.id} tenant={tenant} role={role} />) },

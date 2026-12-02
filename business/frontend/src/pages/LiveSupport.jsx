@@ -62,7 +62,7 @@ function Thread({ id, onClose, onChange }) {
           <div key={m.id} className="pf-note"><Icon name={m.from === "staff" ? "life-buoy" : "user-round"} size={16} />
             <span className="pf-two" style={{ flex: 1 }}><span style={{ whiteSpace: "pre-wrap" }}>{m.body}</span><small>{m.by || (m.from === "staff" ? "Sheetal" : "You")} · {fdatetime(m.at)}</small></span></div>
         ))}
-        <Textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder={t.status === "closed" ? "Writing again opens it." : "Your answer"} />
+        <Textarea aria-label="Your answer" rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder={t.status === "closed" ? "Writing again opens it." : "Your answer"} />
         <div><Button icon="send" disabled={!text.trim() || busy} onClick={() => act(bizApi("POST", `/support/${id}/reply`, { body: text })).then(() => setText(""))}>Send</Button></div>
       </div>}
     </Drawer>
