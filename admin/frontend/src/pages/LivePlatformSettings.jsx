@@ -65,7 +65,7 @@ export function LivePlatformSettings() {
         </Panel>
 
         <Panel title="Domains" sub="Write them without https://. Changing these does not move any server; it only changes what the platform says." pad>
-          <div className="pf-grid-2 tight">
+          <div className="pf-grid-3">
             <Field label="Website"><Input value={s.domains.site} onChange={(e) => setIn("domains", "site", e.target.value)} /></Field>
             <Field label="Business panel"><Input value={s.domains.business} onChange={(e) => setIn("domains", "business", e.target.value)} /></Field>
             <Field label="Admin panel"><Input value={s.domains.admin} onChange={(e) => setIn("domains", "admin", e.target.value)} /></Field>
