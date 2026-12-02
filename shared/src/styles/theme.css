@@ -4085,3 +4085,26 @@ html:has(.job-apply) .wa-btn { display: none !important; }
 
 /* Phone menu logo turns one plain colour (white) in the dark and red looks, like the other logos */
 [data-theme~="dark"] .pa-menu .pa-mtop-mark img, [data-theme~="red"] .pa-menu .pa-mtop-mark img { filter: brightness(0) invert(1); }
+
+/* Phone results: five small cards across */
+@media (max-width: 600px) {
+  .pa-grid3 { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px 5px; }
+  .pa-grid3 .pa-mini-img { border-radius: 8px; }
+  .pa-grid3 .pa-mini-t { margin-top: 4px; }
+  .pa-grid3 .pa-mini-t b { font-size: 10.5px; }
+  .pa-grid3 .pa-mini-t b small, .pa-grid3 .pa-mini-t em { display: none; }
+  .pa-grid3 .pa-mini-t span { font-size: 9.5px; line-height: 1.25; }
+  .pa-grid3 .pa-mini-sold { font-size: 8px; padding: 0 4px; left: 3px; bottom: 3px; }
+  .pa-listing-layout, .listing-layout.pa-results { padding-left: 10px; padding-right: 10px; }
+}
+
+/* Phone search page: even and balanced, the tabs share the full width and the three buttons are equal */
+@media (max-width: 600px) {
+  .pa-results .search-tabs-row { margin: 0 0 8px; padding: 0; overflow: visible; }
+  .pa-results .hx-tabs { display: flex; width: 100%; gap: 4px; }
+  .pa-results .hx-tabs a { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 0 2px; text-align: center; font-size: 13px; }
+  .pa-results .pa-acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 8px; overflow: visible; }
+  .pa-results .pa-acts .pa-chip { width: 100%; justify-content: center; }
+  .pa-results .pa-list-search { margin-bottom: 8px; }
+  .pa-results .pa-count { margin: 4px 2px 6px; }
+}

@@ -39,7 +39,7 @@ export default function Listings({ purpose }) {
   const page = Number(params.get("page") || 1);
   const q = Object.fromEntries(params);
   const hasFilters = FILTER_KEYS.some((k) => q[k]) || purpose === "search";
-  const per = phone ? 18 : PER;
+  const per = phone ? 20 : PER;
   const key = params.toString() + purpose + per;
 
   // business listings published from Sheetal workspaces go first on page 1
