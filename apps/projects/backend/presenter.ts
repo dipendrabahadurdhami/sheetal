@@ -26,6 +26,6 @@ export function reservationJson(r: ReservationFull) {
   return {
     id: r.id, code: reservationNo(r.seq), status: r.status, buyer: r.buyerName, phone: r.phone, email: r.email, price: n(r.price), paid, due: Number(r.price) - paid,
     unit: unitJson(r.unit), plan: planSteps(r.plan, paid), collections: r.collections.map((c) => ({ id: c.id, amount: n(c.amount), method: c.method, ref: c.ref, note: c.note, at: c.createdAt })),
-    createdAt: r.createdAt, version: r.version,
+    online: !!r.paymentProof, createdAt: r.createdAt, version: r.version,
   };
 }

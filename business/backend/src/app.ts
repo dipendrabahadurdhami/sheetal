@@ -22,8 +22,8 @@ import { rentalRoutes } from "@sheetal/app-rentals/backend";
 import { peopleRoutes } from "@sheetal/app-people/backend";
 import { fileRoutes } from "@sheetal/app-files/backend";
 import { agreementRoutes } from "@sheetal/app-agreements/backend";
-import { projectRoutes } from "@sheetal/app-projects/backend";
-import { investmentRoutes } from "@sheetal/app-investments/backend";
+import { projectRoutes, publicProjectRoutes } from "@sheetal/app-projects/backend";
+import { investmentRoutes, publicInvestRoutes } from "@sheetal/app-investments/backend";
 import { invoicingRoutes } from "@sheetal/app-invoicing/backend";
 import { posRoutes } from "@sheetal/app-pos/backend";
 import { hotelRoutes, publicStayRoutes } from "@sheetal/app-hotel/backend";
@@ -107,6 +107,10 @@ export async function buildApp(config: Config, deps: AppDeps & { resolver?: Reso
   await app.register(posRoutes, { prefix: "/v1", contextOf: businessContextOf });   // point of sale and stock
   await app.register(projectRoutes, { prefix: "/v1", contextOf: businessContextOf });
   await app.register(investmentRoutes, { prefix: "/v1", contextOf: businessContextOf });
+  await app.register(publicProjectRoutes, { prefix: "/v1", contextOf: businessContextOf,   // reserving a project unit on the website (public), and the buyer's payment screenshot for staff
+    systemContextOf: (tenantId, requestId) => buildSystemContext({ db: app.db as never, log: app.log, tenantId, handlerId: "projects.website_reserve", requestId }, { effectiveLimits: (db, t, plan) => effectiveLimits(db, t, plan) }) as never });
+  await app.register(publicInvestRoutes, { prefix: "/v1", contextOf: businessContextOf,   // investing in an offering on the website (public), and the investor's payment screenshot for staff
+    systemContextOf: (tenantId, requestId) => buildSystemContext({ db: app.db as never, log: app.log, tenantId, handlerId: "investments.website_invest", requestId }, { effectiveLimits: (db, t, plan) => effectiveLimits(db, t, plan) }) as never });
   await app.register(supportRoutes, { prefix: "/v1" });
   // Background jobs of this process (recurring expenses, rent bills, low-stock alerts, listing check-ups, the event dispatcher) are
   // started by one registry (src/jobs.ts). JOBS=off turns them all off. The event bus is where apps will subscribe their handlers.

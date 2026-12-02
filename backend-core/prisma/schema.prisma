@@ -1889,11 +1889,14 @@ model Reservation {
   phone       String?
   email       String?
   price       BigInt
-  /// reserved, sold, cancelled
+  /// requested (from the website, payment to check), reserved, sold, cancelled
   status      String       @default("reserved")
   /// [{ label, due (YYYY-MM-DD), amount }]
   plan        Json         @default("[]")
   notes       String?
+  /// A buyer who reserved on the website pays the token to the business's Fonepay QR: the private screenshot file and the transaction id they typed.
+  paymentProof String?     @map("payment_proof")
+  paymentRef   String?     @map("payment_ref")
   createdBy   String?      @map("created_by")
   createdAt   DateTime     @default(now()) @map("created_at")
   /// Kernel columns (P2-W3): who changed it last, the version for 409 conflicts, and the soft-delete marks.
@@ -1946,10 +1949,13 @@ model Commitment {
   email     String?
   phone     String?
   amount    BigInt
-  /// pledged, paid, refunded
+  /// pledged, requested (from the website, payment to check), paid, rejected, refunded
   status    String    @default("pledged")
   paidAt    DateTime? @map("paid_at")
   ref       String?
+  /// An investor who invested on the website paid the business's Fonepay QR: the private screenshot file and the transaction id they typed.
+  paymentProof String? @map("payment_proof")
+  paymentRef   String? @map("payment_ref")
   createdAt DateTime  @default(now()) @map("created_at")
   /// Kernel columns (P2-W3): who changed it last, the version for 409 conflicts, and the soft-delete marks.
   createdBy   String?   @map("created_by")

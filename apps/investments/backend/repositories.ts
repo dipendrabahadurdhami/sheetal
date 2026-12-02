@@ -25,6 +25,10 @@ export async function investmentListings(ctx: BusinessContext, scope: DataScope)
   const ids = await inView(ctx, scope);
   return (await t(ctx).listing.findMany({ where: { tenantId: ctx.business.id, kind: "invest", status: { not: "removed" }, ...(ids ? { id: { in: ids } } : {}) }, select: { id: true, code: true, title: true, status: true, price: true } })) as { id: number; code: string; title: string; status: string; price: bigint | null }[];
 }
+/** A published investment listing of a business, for the public invest page (null when it is not one). */
+export async function publishedInvestment(ctx: BusinessContext, id: number): Promise<{ id: number; title: string; code: string; branchId: string | null; price: bigint | null } | null> {
+  return (await t(ctx).listing.findFirst({ where: { id, tenantId: ctx.business.id, kind: "invest", status: "published" }, select: { id: true, title: true, code: true, branchId: true, price: true } })) as { id: number; title: string; code: string; branchId: string | null; price: bigint | null } | null;
+}
 export async function investmentListing(ctx: BusinessContext, scope: DataScope, id: number): Promise<{ id: number; code: string; title: string }> {
   const ids = ctx.branches.idsFor(scope);
   const l = await t(ctx).listing.findFirst({ where: { id, tenantId: ctx.business.id, kind: "invest", status: { not: "removed" }, ...(ids ? { branchId: { in: [...ids] } } : {}) } });
@@ -42,9 +46,18 @@ export class CommitmentRepository extends BaseRepository<CommitmentRow, never, P
     const me = actorIdOf(ctx);
     return (await t(ctx).commitment.create({ data: { ...d, tenantId: ctx.business.id, createdBy: me, updatedBy: me } })) as CommitmentRow;
   }
+  /** An investor's online request (status "requested") with their payment screenshot and transaction id. */
+  async addOnline(ctx: BusinessContext, d: { listingId: number; name: string; email: string | null; phone?: string; amount: bigint; paymentProof: string | null; paymentRef: string | null }): Promise<CommitmentRow> {
+    const me = actorIdOf(ctx);
+    return (await t(ctx).commitment.create({ data: { ...d, status: "requested", tenantId: ctx.business.id, createdBy: me, updatedBy: me } })) as CommitmentRow;
+  }
+  /** The private screenshot file and transaction id of one commitment of the business. */
+  async proofOf(ctx: BusinessContext, scope: DataScope, id: string): Promise<{ paymentProof: string | null; paymentRef: string | null } | null> {
+    return (await t(ctx).commitment.findFirst({ where: { AND: [await this.scopeWhere(ctx, scope), { id }] }, select: { paymentProof: true, paymentRef: true } })) as { paymentProof: string | null; paymentRef: string | null } | null;
+  }
   /** The emails of everyone who pledged to this listing and was not refunded (lower case, once each). */
   async emailsOf(ctx: BusinessContext, listingId: number): Promise<string[]> {
-    const rows = (await t(ctx).commitment.findMany({ where: { listingId, tenantId: ctx.business.id, deletedAt: null, status: { not: "refunded" }, email: { not: null } }, select: { email: true } })) as { email: string }[];
+    const rows = (await t(ctx).commitment.findMany({ where: { listingId, tenantId: ctx.business.id, deletedAt: null, status: { notIn: ["refunded", "rejected", "requested"] }, email: { not: null } }, select: { email: true } })) as { email: string }[];
     return [...new Set(rows.map((c) => c.email.toLowerCase()))];
   }
 }

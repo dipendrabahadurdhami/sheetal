@@ -11,6 +11,6 @@ export interface CollectionRow extends BusinessEntity {
   reservationId: string; amount: bigint; method: string; ref: string | null; note: string | null; byUserId: string | null;
 }
 export interface ReservationRow extends BusinessEntity {
-  seq: number; unitId: string; buyerName: string; phone: string | null; email: string | null; price: bigint; plan: unknown; notes: string | null; status: string;
+  seq: number; unitId: string; buyerName: string; phone: string | null; email: string | null; price: bigint; plan: unknown; notes: string | null; status: string; paymentProof?: string | null; paymentRef?: string | null;
 }
 export type ReservationFull = ReservationRow & { unit: UnitRow; collections: CollectionRow[] };
