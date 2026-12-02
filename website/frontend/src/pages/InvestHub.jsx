@@ -352,7 +352,6 @@ export function Gallery() {
               <input aria-label="Search gallery" value={draft} placeholder="City, locality or code" enterKeyHint="search" onChange={(e) => { setDraft(e.target.value); if (!e.target.value) setKw(""); }} />
             </form>
             <div className="pg-chips" role="group" aria-label="Filter photos (pick as many as you like)">
-              <button type="button" aria-pressed={!sel.length} className={!sel.length ? "on" : ""} onClick={() => { setMore(1); setSel([]); }}>All</button>
               {PHONE_CHIPS.map(([k, l]) => <button key={k} type="button" aria-pressed={sel.includes(k)} className={sel.includes(k) ? "on" : ""} onClick={() => toggle(k)}>{l}</button>)}
             </div>
           </div>
