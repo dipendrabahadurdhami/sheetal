@@ -1,19 +1,23 @@
 // Files for the Business app: /business/files. Docs: apps/files/app.manifest.ts; the server is apps/files/backend.
 // Where it fits: BusinessApp.jsx shows it to every member of a business that has the Files app (free: 100 MB; more with a pack or extra storage).
-// How it works: a list page (List template): a storage bar, a path of folders you can click back along, "New folder" and "Upload" (or drop files on the list), then
-// folders and files. A folder opens; a file opens in a side panel with a preview (PDF and photos), Download, Rename, Move to, Share and Delete. Share asks "everyone in the
-// business" or chosen people. People who may only look see the same list without the change buttons. Files are private, so they are fetched with the sign-in and opened from memory.
+// How it works: a list page. A storage card ("312 MB of 2 GB used" with a bar), then one panel: the path of folders (click back along it), a name filter and the folder tools,
+// folder tiles, then file rows. A file opens in a side panel with a preview (PDF and photos), Download, Rename, Move to, Share and Delete. Upload and New folder are in the page
+// head; files can also be dropped on the panel. People who may only look see the same page without the change buttons. Files are private, so they are fetched with the
+// sign-in and opened from memory. On a phone rows keep their text on top and the badge under it.
 // Rules: the server decides who sees and changes what (and refuses uploads past the storage limit); this page only shows what it is given.
 
 import React, { useEffect, useRef, useState } from "react";
-import { Badge, Button, Confirm, Drawer, Empty, Field, Input, Loading, Meter, PageHead, Select, Table, ToggleRow, useToast } from "@sheetal/ui/primitives";
+import { Badge, Button, Confirm, Drawer, Empty, Field, Input, Loading, PageHead, SearchInput, Select, ToggleRow, useToast } from "@sheetal/ui/primitives";
+import { FxLabel, FxList, FxMeter, FxRow, FxTile } from "@sheetal/ui/fx";
 import { bizApi } from "@sheetal/sdk/client";
 import { Icon } from "@sheetal/shared/core/icons";
 
 const MB = 1048576;
 const MAX_MB = 20;
 const size = (b) => (b >= MB ? `${(b / MB).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
-const ICON = { pdf: "file-text", jpg: "image", jpeg: "image", png: "image", webp: "image", gif: "image" };
+const mbText = (mb) => (mb >= 1024 ? `${(mb / 1024).toLocaleString("en-IN", { maximumFractionDigits: 1 })} GB` : `${Math.round(mb).toLocaleString("en-IN")} MB`);
+const ICON = { pdf: "file-text", jpg: "image", jpeg: "image", png: "image", webp: "image", gif: "image", xlsx: "chart-column", xls: "chart-column", csv: "chart-column", docx: "file-pen-line", doc: "file-pen-line" };
+const day = (iso) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "");
 const toBase64 = (file) => new Promise((resolve, reject) => {
   const r = new FileReader();
   r.onload = () => resolve(String(r.result).split(",")[1] || "");
@@ -47,8 +51,10 @@ export function FilesPage({ tenant }) {
   const [folderDel, setFolderDel] = useState(false);
   const [busy, setBusy] = useState("");
   const [over, setOver] = useState(false);
+  const [q, setQ] = useState("");
   const pick = useRef(null);
   const refresh = () => { reload(); reloadUsage(); };
+  useEffect(() => setQ(""), [folderId]);
 
   const upload = async (list) => {
     const files = [...list];
@@ -63,8 +69,11 @@ export function FilesPage({ tenant }) {
     refresh();
   };
 
-  const rows = page ? [...page.folders.map((f) => ({ ...f, kind: "folder" })), ...page.files.map((f) => ({ ...f, kind: "file" }))] : [];
-  const into = (id) => setFolderId(id);
+  const match = (name) => !q.trim() || name.toLowerCase().includes(q.trim().toLowerCase());
+  const folders = (page?.folders || []).filter((f) => match(f.name));
+  const files = (page?.files || []).filter((f) => match(f.name));
+  const nothing = page && !page.folders.length && !page.files.length;
+  const usedMb = usage ? usage.usedBytes / MB : 0;
 
   return (
     <>
@@ -72,39 +81,59 @@ export function FilesPage({ tenant }) {
         actions={page?.canUpload && <>
           <Button variant="outline" icon="folder-plus" onClick={() => setNewFolder({ name: "" })}>New folder</Button>
           <Button icon="upload" disabled={!!busy} onClick={() => pick.current?.click()}>{busy || "Upload"}</Button>
-          <input ref={pick} type="file" multiple hidden accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.md" onChange={(e) => { upload(e.target.files); e.target.value = ""; }} />
+          <input ref={pick} type="file" multiple hidden aria-label="Choose files to upload" accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.md" onChange={(e) => { upload(e.target.files); e.target.value = ""; }} />
         </>} />
+
       {usage && (
-        <section className="card pf-panel pf-pad">
-          <Meter label={`Storage${usage.pack ? ` · ${usage.pack} pack` : ""}`} used={Math.round(usage.usedBytes / MB)} limit={usage.quotaMb} />
-          <p className="small muted" style={{ margin: "6px 0 0" }}>{usage.files} file{usage.files === 1 ? "" : "s"}. MB used / MB you can keep.{usage.percent >= 90 ? " Almost full: delete files, choose a bigger pack or add storage in Apps and billing." : ""}</p>
-        </section>
+        <FxMeter icon="archive" label={`Storage${usage.pack ? ` · ${usage.pack} pack` : ""}`} big={mbText(usedMb)} of={`of ${mbText(usage.quotaMb)} used`} pct={usage.percent}
+          right={<Badge tone="neutral">{usage.files} file{usage.files === 1 ? "" : "s"}</Badge>}
+          note={usage.percent >= 90 ? "Almost full. Delete files you don't need, choose a bigger pack or add storage in Apps and billing." : `${mbText(Math.max(0, usage.quotaMb - usedMb))} free. Each file can be up to ${MAX_MB} MB.`} />
       )}
+
       <section className={`card pf-panel${over ? " is-over" : ""}`}
         onDragOver={(e) => { if (page?.canUpload) { e.preventDefault(); setOver(true); } }} onDragLeave={() => setOver(false)}
         onDrop={(e) => { e.preventDefault(); setOver(false); if (page?.canUpload && e.dataTransfer.files.length) upload(e.dataTransfer.files); }}>
-        <nav className="pf-toolbar pf-pad-x" aria-label="Folders" style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", paddingBlock: 12 }}>
-          <Button size="sm" variant={folderId ? "ghost" : "outline"} icon="archive" onClick={() => into(null)}>All files</Button>
-          {(page?.path || []).map((p, i) => (
-            <React.Fragment key={p.id}><Icon name="chevron-right" size={14} /><Button size="sm" variant={i === page.path.length - 1 ? "outline" : "ghost"} onClick={() => into(p.id)}>{p.name}</Button></React.Fragment>
-          ))}
-          {page?.here?.canChange && <span style={{ marginLeft: "auto", display: "inline-flex", gap: 6, flexWrap: "wrap" }}>
-            <Button size="sm" variant="outline" icon="share-2" onClick={() => bizApi("GET", `/files/share?targetType=folder&targetId=${page.here.id}`).then((r) => bizApi("GET", "/files/people").then((p) => setFolderShare({ ...r.data, people: p.data }))).catch((e) => toast(e.message))}>Share folder</Button>
-            <Button size="sm" variant="ghost" icon="pencil" onClick={() => setFolderEdit({ name: page.here.name })}>Rename</Button>
-            <Button size="sm" variant="ghost" icon="trash-2" onClick={() => setFolderDel(true)}>Delete folder</Button>
-          </span>}
-        </nav>
-        {err ? <Empty icon="circle-alert" title="Files couldn't open" sub={err} action={<Button variant="outline" onClick={reload}>Try again</Button>} />
-          : !page ? <Loading rows={5} />
-          : <Table rows={rows} rowKey="id" minWidth={560} onRowClick={(r) => (r.kind === "folder" ? into(r.id) : setOpen(r.id))}
-              empty={<Empty icon="folder" title={folderId ? "This folder is empty" : "No files yet"} sub={page.canUpload ? "Upload files or drop them here." : "Files shared with you appear here."}
-                action={page.canUpload ? <Button icon="upload" onClick={() => pick.current?.click()}>Upload</Button> : undefined} />}
-              columns={[
-                { key: "n", label: "Name", render: (r) => <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}><Icon name={r.kind === "folder" ? "folder" : ICON[r.ext] || "file-text"} size={18} /><span className="pf-two"><b>{r.name}</b><small>{r.kind === "folder" ? `${r.items} item${r.items === 1 ? "" : "s"}` : `${r.ext.toUpperCase()} · ${size(r.sizeBytes)}`}</small></span></span> },
-                { key: "s", label: "Shared", render: (r) => (r.shared ? <Badge tone="done">Shared</Badge> : !r.mine ? <Badge tone="neutral">{r.by || "Team"}</Badge> : <span className="muted">Private</span>) },
-                { key: "d", label: "Added", num: true, render: (r) => (r.createdAt ? new Date(r.createdAt).toLocaleDateString("en-CA") : "") },
-              ]} />}
+        <div className="fx-bar-tools">
+          <nav className="fx-path" aria-label="Folders">
+            <Button size="sm" variant={folderId ? "ghost" : "outline"} icon="archive" onClick={() => setFolderId(null)}>All files</Button>
+            {(page?.path || []).map((p, i) => (
+              <React.Fragment key={p.id}><Icon name="chevron-right" size={14} /><Button size="sm" variant={i === page.path.length - 1 ? "outline" : "ghost"} onClick={() => setFolderId(p.id)}>{p.name}</Button></React.Fragment>
+            ))}
+          </nav>
+          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+            {page && !nothing && <div style={{ flex: "1 1 180px", maxWidth: 260 }}><SearchInput value={q} onChange={setQ} placeholder="Find a file or folder" /></div>}
+            {page?.here?.canChange && <>
+              <Button size="sm" variant="outline" icon="share-2" onClick={() => bizApi("GET", `/files/share?targetType=folder&targetId=${page.here.id}`).then((r) => bizApi("GET", "/files/people").then((p) => setFolderShare({ ...r.data, people: p.data }))).catch((e) => toast(e.message))}>Share folder</Button>
+              <Button size="sm" variant="ghost" icon="pencil" onClick={() => setFolderEdit({ name: page.here.name })}>Rename</Button>
+              <Button size="sm" variant="ghost" icon="trash-2" onClick={() => setFolderDel(true)}>Delete</Button>
+            </>}
+          </div>
+        </div>
+        <div className="pf-pad" style={{ display: "grid", gap: 4 }}>
+          {err ? <Empty icon="circle-alert" title="Files couldn't open" sub={err} action={<Button variant="outline" onClick={reload}>Try again</Button>} />
+            : !page ? <Loading rows={5} />
+            : nothing ? <Empty icon="folder" title={folderId ? "This folder is empty" : "No files yet"} sub={page.canUpload ? "Upload files or drop them here. PDF, photos, Word, Excel and more." : "Files shared with you appear here."}
+                action={page.canUpload ? <Button icon="upload" onClick={() => pick.current?.click()}>Upload files</Button> : undefined} />
+            : !folders.length && !files.length ? <Empty icon="search" title="Nothing matches" sub={`No file or folder is called "${q}".`} action={<Button variant="outline" onClick={() => setQ("")}>Clear</Button>} />
+            : <>
+                {folders.length > 0 && <>
+                  <FxLabel right={`${folders.length}`}>Folders</FxLabel>
+                  <div className="fx-tiles">{folders.map((f) => (
+                    <FxTile key={f.id} icon="folder" title={f.name} sub={`${f.items} item${f.items === 1 ? "" : "s"}${f.mine ? "" : ` · ${f.by || "Team"}`}`} onClick={() => setFolderId(f.id)} aside={f.shared ? <Badge tone="done">Shared</Badge> : null} />
+                  ))}</div>
+                </>}
+                {files.length > 0 && <>
+                  <FxLabel right={`${files.length}`}>Files</FxLabel>
+                  <FxList>{files.map((f) => (
+                    <FxRow key={f.id} icon={ICON[f.ext] || "file-text"} plain title={f.name} onClick={() => setOpen(f.id)}
+                      sub={`${f.ext.toUpperCase()} · ${size(f.sizeBytes)} · ${f.mine ? "You" : f.by || "Team"} · ${day(f.createdAt)}`}
+                      aside={f.shared ? <Badge tone="done">Shared</Badge> : f.mine ? <span className="fx-sub">Private</span> : null} />
+                  ))}</FxList>
+                </>}
+              </>}
+        </div>
       </section>
+
       <Drawer open={!!newFolder} onClose={() => setNewFolder(null)} title="New folder" sub={page?.path?.length ? `Inside ${page.path[page.path.length - 1].name}` : "At the top"}
         footer={newFolder && <><Button variant="ghost" onClick={() => setNewFolder(null)}>Cancel</Button><Button disabled={!newFolder.name.trim()} onClick={() => bizApi("POST", "/files/folders", { name: newFolder.name, parentId: folderId }).then((r) => { toast(r.message); setNewFolder(null); refresh(); }).catch((e) => toast(e.message))}>Make folder</Button></>}>
         {newFolder && <Field label="Folder name"><Input autoFocus value={newFolder.name} placeholder="Contracts" onChange={(e) => setNewFolder({ name: e.target.value })} /></Field>}
@@ -154,7 +183,7 @@ function ItemDrawer({ id, page, onClose, onChange }) {
           <Button icon="download" onClick={download}>Download</Button>
         </>}>
         {file && <div className="pf-stack">
-          {file.previewable ? (!url ? <Loading rows={4} /> : file.ext === "pdf" ? <iframe title={file.name} src={url} style={{ width: "100%", height: 460, border: "1px solid var(--line)", borderRadius: 8 }} /> : <img src={url} alt={file.name} style={{ maxWidth: "100%", borderRadius: 8 }} />)
+          {file.previewable ? (!url ? <Loading rows={4} /> : file.ext === "pdf" ? <iframe title={file.name} src={url} style={{ width: "100%", height: 460, border: "1px solid var(--line)", borderRadius: 12 }} /> : <img src={url} alt={file.name} style={{ maxWidth: "100%", borderRadius: 12, border: "1px solid var(--line)" }} />)
             : <Empty icon="file-text" title="No preview for this kind of file" sub="Download it to open it." />}
           {file.canChange && <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <Button size="sm" variant="outline" icon="pencil" onClick={() => setForm({ mode: "rename", name: file.name.replace(/\.[^.]+$/, "") })}>Rename</Button>
@@ -189,7 +218,7 @@ function SharePeople({ value, onChange }) {
       {!value.everyone && (
         <div className="pf-stack" style={{ gap: 4 }}>
           <b>Or choose people</b>
-          {value.people.length === 0 && <p className="small muted" style={{ margin: 0 }}>You are the only person here. Invite your team first (People → Team).</p>}
+          {value.people.length === 0 && <p className="fx-fine">You are the only person here. Invite your team first (People → Team).</p>}
           {value.people.map((p) => (
             <label key={p.userId} className="check pf-check"><input type="checkbox" checked={value.userIds.includes(p.userId)} onChange={() => toggle(p.userId)} /><span>{p.name}</span></label>
           ))}
