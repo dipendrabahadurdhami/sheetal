@@ -123,17 +123,16 @@ export default function PropertyDetail() {
             {imgs.length > 1 && <span className="pd-count">{slide + 1} / {Math.min(imgs.length, 12)}</span>}
           </div>
           <div className="pd-info">
-            <div className="pd-price tnum">{price ? fmtPrice(price) : "Price on request"}{price && isStay ? <small> / night</small> : price && isRent ? <small> / month</small> : null}</div>
-            <h1 className="pd-title">{titleOf(p)}</h1>
-            <div className="pd-loc"><MapPin size={14} />{p.property_location}{p.district && !String(p.property_location).includes(p.district) ? `, ${p.district}` : ""}</div>
+            <div className="pd-top">
+              <div className="pd-price tnum">{price ? fmtPrice(price) : "Price on request"}{price && isStay ? <small> / night</small> : price && isRent ? <small> / month</small> : null}</div>
             <div className="pd-chips">
               <span className="tag tag-red">{isStay ? "Stay" : p.kind === "invest" ? "Invest" : p.kind === "project" ? "Project" : `For ${purpose}`}</span>
               {p.property_type && <span className="tag tag-line">{p.property_type}</span>}
               {isSold(p) && <span className="tag tag-line">{isRent ? "Rented out" : "Sold"}</span>}
-              {s.beds > 0 && <span className="pd-spec"><BedDouble size={14} />{s.beds}</span>}
-              {s.baths > 0 && <span className="pd-spec"><Bath size={14} />{s.baths}</span>}
-              {s.area && <span className="pd-spec"><Ruler size={14} />{s.area}</span>}
             </div>
+            </div>
+            <h1 className="pd-title">{titleOf(p)}</h1>
+            <div className="pd-loc"><MapPin size={14} />{p.property_location}{p.district && !String(p.property_location).includes(p.district) ? `, ${p.district}` : ""}</div>
           </div>
         </>
       ) : (
@@ -178,12 +177,13 @@ export default function PropertyDetail() {
       <div className="container detail-layout" style={{ marginTop: 0 }}>
         <div>
           <section id="overview" className="detail-section" style={{ paddingTop: 32 }}>
-            <div className="row-wrap" style={{ gap: 28, marginBottom: 24 }}>
+            {phone && p.created_at && <div className="muted small" style={{ marginBottom: 10 }}>Listed {fmtDate(p.created_at)}</div>}
+            {!phone && <div className="row-wrap" style={{ gap: 28, marginBottom: 24 }}>
               {s.beds > 0 && <span className="row"><BedDouble size={20} strokeWidth={1.4} />{s.beds} bedrooms</span>}
               {s.baths > 0 && <span className="row"><Bath size={20} strokeWidth={1.4} />{s.baths} bathrooms</span>}
               {s.area && <span className="row"><Ruler size={20} strokeWidth={1.4} />{s.area}</span>}
               {p.created_at && <span className="row muted small">Listed {fmtDate(p.created_at)}</span>}
-            </div>
+            </div>}
             {p.property_highlights && <div className="card card-pad prose" style={{ background: "var(--surface)", borderColor: "transparent", marginBottom: 24 }} dangerouslySetInnerHTML={{ __html: clean(p.property_highlights) }} />}
             {p.property_description && <Clamp on={phone && String(p.property_description).replace(/<[^>]*>/g, "").length > 380}><div className="prose" dangerouslySetInnerHTML={{ __html: clean(p.property_description) }} /></Clamp>}
             {p.other_description && <div className="prose" dangerouslySetInnerHTML={{ __html: clean(p.other_description) }} />}
