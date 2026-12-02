@@ -4275,3 +4275,9 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   .ds-trust { justify-content: center; text-align: center; font-size: 11px; }
 }
 @media (max-width: 600px) { .container.detail-layout { gap: 0 !important; row-gap: 0 !important; } .detail-aside { margin-top: 0; padding: 0; } }
+@media (max-width: 600px) {
+  .detail-layout .amenities.amen-tiles { gap: 6px 5px; }
+  .detail-layout .amenities.amen-tiles div { padding: 8px 2px 7px; gap: 4px; font-size: 10px; border-radius: 9px; min-width: 0; }
+  .detail-layout .amenities.amen-tiles svg { width: 20px; height: 20px; }
+  .detail-layout .amenities.amen-tiles span { max-width: 100%; overflow-wrap: anywhere; }
+}

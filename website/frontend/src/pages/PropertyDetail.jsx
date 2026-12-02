@@ -35,6 +35,9 @@ import { fmtPrice, images, isSold, purposeOf, specs, titleOf, fmtDate } from "..
 const AMENITY = { parking: "Parking", water_supply: "Water supply", security: "Security guard", cctv: "CCTV", power_backup: "Power backup", garden: "Garden", balcony: "Balcony", lift: "Lift", wifi: "WiFi", gym: "Gym", swimming_pool: "Swimming pool", intercom: "Intercom", air_conditioning: "Air conditioning", laundry: "Laundry", gas: "Gas line" };
 // One small picture per facility (phones show these as tiles); anything unknown gets a tick.
 const AMEN_ICONS = [[/park|garage/i, Car], [/electric|power|generator|inverter/i, Zap], [/water|tank|borewell/i, Droplets], [/waste|garbage|trash|drain|sewage/i, Trash2], [/road|street/i, Route], [/security|guard|gate/i, ShieldCheck], [/cctv|camera/i, Cctv], [/garden|lawn|park view|tree/i, Trees], [/wi-?fi|internet/i, Wifi], [/air cond|ac|cooling/i, Wind], [/heat|geyser|hot water|fireplace/i, Flame], [/lift|elevator/i, ArrowUpDown], [/pool|swim/i, Waves], [/gym|fitness/i, Dumbbell], [/tv|television/i, Tv], [/terrace|roof|balcony|sun/i, Sun], [/fence|boundary|wall/i, Fence], [/alarm|bell|fire/i, Bell], [/concierge|room service|reception/i, ConciergeBell], [/laundry/i, Shirt], [/lock|safe/i, Lock], [/kitchen|restaurant|dining|cafe|bar/i, Utensils], [/furnish|sofa/i, Sofa], [/spa|sauna|jacuzzi/i, Thermometer]];
+// Tiles are small, so each facility gets one short word (the full name stays as the tooltip).
+const AMEN_SHORT = { "Water supply": "Water", "Waste management": "Waste", "Road access": "Road", "Power backup": "Backup", "Security guard": "Security" };
+const amenShort = (a) => AMEN_SHORT[a] || String(a).split(/s+/).slice(0, 2).join(" ");
 const amenIcon = (name) => (AMEN_ICONS.find(([re]) => re.test(String(name))) || [])[1] || Check;
 const ESSENTIALS = ["Parking", "Electricity", "Water supply", "Waste management", "Road access"];
 const ytId = (u = "") => (u.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/) || [])[1];
@@ -197,7 +200,7 @@ export default function PropertyDetail() {
           {amen.length > 0 && (
             <section id="amenities" className="detail-section">
               <h3>What this place offers</h3>
-              <div className={`amenities${phone ? " amen-tiles" : ""}`} {...(phone ? { style: { "--n": Math.min(amen.length, 5) } } : {})}>{amen.map((a) => { const AI = phone ? amenIcon(a) : Check; return <div key={a}><AI size={phone ? 22 : 18} strokeWidth={1.6} /><span>{a}</span></div>; })}</div>
+              <div className={`amenities${phone ? " amen-tiles" : ""}`} {...(phone ? { style: { "--n": Math.min(amen.length, 5) } } : {})}>{amen.map((a) => { const AI = phone ? amenIcon(a) : Check; return <div key={a} title={a}><AI size={phone ? 20 : 18} strokeWidth={1.6} /><span>{phone ? amenShort(a) : a}</span></div>; })}</div>
             </section>
           )}
 
