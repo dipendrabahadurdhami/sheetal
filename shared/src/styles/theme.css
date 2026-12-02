@@ -3827,3 +3827,11 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   .pa-home > .pa-slides { min-height: calc(200px + env(safe-area-inset-top)); }
   .pa-pill-under { margin-top: 10px; }
 }
+
+/* Phone home: smaller, shop-style property cards (about 2 and a half on screen) */
+@media (max-width: 600px) {
+  .scroller { grid-auto-columns: 142px !important; gap: 10px !important; }
+  .scroller .pcard-media { aspect-ratio: 1 / 1; border-radius: var(--r); }
+  .scroller .pcard-title { font-size: 12.5px; }
+  .scroller .pcard-price { font-size: 14px; }
+}
