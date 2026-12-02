@@ -2278,6 +2278,18 @@ model Payout {
 
 // ───────────── The books (Accounting): chart of accounts and the journal (docs/architecture/ACCOUNTING.md) ─────────────
 
+/// How a business's books post by themselves (Accounting → Posting rules): on or off per source, the start date and which accounts each
+/// source uses. One row per business; no row = the defaults (everything on, from the day the row is first read).
+/// @app invoicing
+model LedgerPostingRules {
+  tenantId  String   @id @map("tenant_id")
+  rules     Json
+  updatedBy String?  @map("updated_by")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("ledger_posting_rules")
+}
+
 /// One account in a business's chart (cash, bank, sales, VAT…). `systemKey` marks the ready accounts the automatic entries use
 /// (they can be renamed, never deleted). `type` decides the side it grows on and where it shows: asset, liability, equity, income, expense.
 /// @app invoicing

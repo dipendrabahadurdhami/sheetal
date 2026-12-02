@@ -19,6 +19,7 @@ import { expenseJob } from "@sheetal/app-expenses/backend";
 import { rentJob } from "./modules/rentals/routes.js";
 import { checkupJob } from "@sheetal/app-listings/backend";
 import { stockJob } from "@sheetal/app-pos/backend";
+import { LEDGER_CONSUMERS } from "@sheetal/app-invoicing/backend";
 import { approvalExpiryJob } from "@sheetal/platform/approvals/jobs";
 import { demoCleanupJob } from "./modules/demo/routes.js";
 import type { ApprovalService } from "@sheetal/platform/approvals/service";
@@ -38,7 +39,7 @@ export function eventsOf(app: FastifyInstance) {
 }
 
 /** The code of every event handler of the apps in this API, by handler id (empty until an app consumes an event, P1-BE-5 onwards). */
-export const CONSUMERS: ConsumerImpls = {};
+export const CONSUMERS: ConsumerImpls = { ...LEDGER_CONSUMERS };
 
 declare module "fastify" {
   interface FastifyInstance { events?: ReturnType<typeof eventsOf>; approvals?: ApprovalService }
