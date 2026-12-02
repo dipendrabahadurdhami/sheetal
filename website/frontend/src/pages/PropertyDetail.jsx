@@ -6,7 +6,7 @@ import { onlineBar, useOnlineInfo } from "../components/OnlinePay";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, MapPin, Heart, Share2, BedDouble, Bath, Ruler, Compass, Car, Calendar, Layers, Phone, MessageCircle, Mail, Check, Eye, Hash, Route as RoadIcon, Sofa,
-  Wallet, Navigation, Home as HomeIcon, Waves, Globe, Star, HandCoins, ShieldCheck, UtensilsCrossed, Sparkles, LayoutGrid, Info, Users, Images,  Clock, Mountain, Wifi } from "lucide-react";
+  Wallet, Navigation, Home as HomeIcon, Waves, Globe, Star, HandCoins, ShieldCheck, UtensilsCrossed, Sparkles, LayoutGrid, Info, Users, Images,  Clock, Mountain, Wifi, Zap, Droplets, Trash2, Route, Cctv, Trees, Wind, Flame, ArrowUpDown, Dumbbell, Tv, Sun, Fence, Bell, ConciergeBell, Shirt, Lock, Thermometer, Utensils } from "lucide-react";
 
 // An icon for any detail row by its words, so details added by hand in the business panel get one too.
 const ICON_RULES = [
@@ -33,6 +33,9 @@ import { PropertyCard } from "../components/PropertyCard";
 import { fmtPrice, images, isSold, purposeOf, specs, titleOf, fmtDate } from "../utils/format";
 
 const AMENITY = { parking: "Parking", water_supply: "Water supply", security: "Security guard", cctv: "CCTV", power_backup: "Power backup", garden: "Garden", balcony: "Balcony", lift: "Lift", wifi: "WiFi", gym: "Gym", swimming_pool: "Swimming pool", intercom: "Intercom", air_conditioning: "Air conditioning", laundry: "Laundry", gas: "Gas line" };
+// One small picture per facility (phones show these as tiles); anything unknown gets a tick.
+const AMEN_ICONS = [[/park|garage/i, Car], [/electric|power|generator|inverter/i, Zap], [/water|tank|borewell/i, Droplets], [/waste|garbage|trash|drain|sewage/i, Trash2], [/road|street/i, Route], [/security|guard|gate/i, ShieldCheck], [/cctv|camera/i, Cctv], [/garden|lawn|park view|tree/i, Trees], [/wi-?fi|internet/i, Wifi], [/air cond|ac|cooling/i, Wind], [/heat|geyser|hot water|fireplace/i, Flame], [/lift|elevator/i, ArrowUpDown], [/pool|swim/i, Waves], [/gym|fitness/i, Dumbbell], [/tv|television/i, Tv], [/terrace|roof|balcony|sun/i, Sun], [/fence|boundary|wall/i, Fence], [/alarm|bell|fire/i, Bell], [/concierge|room service|reception/i, ConciergeBell], [/laundry/i, Shirt], [/lock|safe/i, Lock], [/kitchen|restaurant|dining|cafe|bar/i, Utensils], [/furnish|sofa/i, Sofa], [/spa|sauna|jacuzzi/i, Thermometer]];
+const amenIcon = (name) => (AMEN_ICONS.find(([re]) => re.test(String(name))) || [])[1] || Check;
 const ESSENTIALS = ["Parking", "Electricity", "Water supply", "Waste management", "Road access"];
 const ytId = (u = "") => (u.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/) || [])[1];
 
@@ -194,7 +197,7 @@ export default function PropertyDetail() {
           {amen.length > 0 && (
             <section id="amenities" className="detail-section">
               <h3>What this place offers</h3>
-              <div className="amenities">{amen.map((a) => <div key={a}><Check size={18} />{a}</div>)}</div>
+              <div className={`amenities${phone ? " amen-tiles" : ""}`}>{amen.map((a) => { const AI = phone ? amenIcon(a) : Check; return <div key={a}><AI size={phone ? 22 : 18} strokeWidth={1.6} /><span>{a}</span></div>; })}</div>
             </section>
           )}
 
@@ -239,12 +242,12 @@ export default function PropertyDetail() {
         </section>
       )}
 
-      <div className="pa-listbar" role="group" aria-label="Contact">
+      {!phone && <div className="pa-listbar" role="group" aria-label="Contact">
         <a className="pa-sq" href={`tel:${agent?.phone || "+9779801136817"}`} aria-label="Call"><Phone size={20} /></a>
         <a className="pa-sq" href={`https://wa.me/${String(agent?.whatsapp || "9779801136817").replace(/\D/g, "")}?text=${encodeURIComponent(`Hello, I am asking about ${titleOf(p)} (#${p.property_code || p.id})`)}`} target="_blank" rel="noreferrer" aria-label="WhatsApp"><MessageCircle size={20} /></a>
         <button type="button" className="btn btn-primary" onClick={() => setOpen(isSold(p) ? "message" : onlineBar(kindOf(p), onl)?.[0] || { stay: "book", invest: p.raise_funds ? "invest" : "message", project: "visit" }[kindOf(p)] || "visit")}>
           {isSold(p) ? "Ask about similar" : onlineBar(kindOf(p), onl)?.[1] || { stay: "Book or ask", invest: p.raise_funds ? "Invest now" : "Ask about investing", project: "Book a site visit" }[kindOf(p)] || "Book a site visit"}</button>
-      </div>
+      </div>}
 
       {box !== null && <Lightbox images={imgs} index={box} onClose={() => setBox(null)} />}
       {ai && <AskAi open={ai} onClose={() => setAi(false)} start={p} />}
