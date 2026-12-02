@@ -4571,3 +4571,22 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   html body .ab3 .ab3-stats b { font-size: 22px; }
   html body .ab3 .ab3-stats span { font-size: 12px; text-align: left; }
 }
+
+/* Calculators on a phone: app screens. Pill tabs, inputs on one soft card, the answer on a tinted card with a big number. */
+@media (max-width: 600px) {
+  html body .tools-hero .page-head p { display: none !important; }
+  html body .tools-hero + .container { padding-top: 4px; }
+  html body .tools-hero + .container .tabs { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; scrollbar-width: none; border: 0 !important; margin: 0 -16px 14px; padding: 2px 16px; }
+  html body .tools-hero + .container .tabs::-webkit-scrollbar { display: none; }
+  html body .tools-hero + .container .tabs a { flex: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px; border: 0 !important; border-radius: 999px; background: var(--surface); color: var(--text); font-size: 13.5px; }
+  html body .tools-hero + .container .tabs a::after { display: none !important; }
+  html body .tools-hero + .container .tabs a.on { background: var(--c-crimson, var(--accent)); color: #fff; }
+  html body .tools-hero + .container > .card { border: 0 !important; background: none !important; box-shadow: none !important; padding: 0 !important; }
+  html body .tools-hero + .container .card .grid-2 { grid-template-columns: minmax(0, 1fr); gap: 14px !important; }
+  html body .tools-hero + .container .card .grid-2 > .stack:first-child, html body .tools-hero + .container .card > .stack { background: var(--surface); padding: 16px; border-radius: 18px; gap: 18px !important; }
+  html body .tools-hero + .container .card .field label { font-size: 13px; color: var(--muted); }
+  html body .tools-hero + .container .card .input, html body .tools-hero + .container .card .select { height: 48px; font-size: 16px; border-radius: 12px; background: var(--bg); }
+  html body .tools-hero + .container .card .seg { flex-wrap: wrap; }
+  html body .tools-hero + .container .result-box { background: color-mix(in srgb, var(--c-crimson, var(--accent)) 8%, var(--bg)); border-radius: 18px; padding: 18px; }
+  html body .tools-hero + .container .result-box > div:first-child b { font-size: 30px; }
+}
