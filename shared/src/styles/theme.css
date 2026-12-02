@@ -4436,3 +4436,11 @@ html:has(.job-apply) .wa-btn { display: none !important; }
 @media (max-width: 600px) {
   .pa-results .pa-list-search { width: calc(100% + 32px) !important; max-width: none !important; margin: 0 -16px 10px !important; border-radius: 0 !important; padding-left: 16px !important; padding-right: 16px !important; box-shadow: none !important; }
 }
+
+/* phone results: three full-width bands, each a slightly different shade, so search / tabs / buttons read as separate */
+@media (max-width: 600px) {
+  .pa-results .pa-list-search { background: color-mix(in srgb, var(--surface), var(--text-strong) 6%) !important; margin-bottom: 0 !important; }
+  .pa-results .search-tabs-row { margin: 0 -16px !important; padding: 0 20px !important; background: var(--bg); height: 46px; display: flex; align-items: center; }
+  .pa-results .search-tabs-row .hx-tabs { padding: 0 !important; }
+  .pa-results .pa-acts { margin: 0 -16px 10px !important; padding: 0 20px !important; background: var(--surface); height: 46px; }
+}
