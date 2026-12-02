@@ -4293,3 +4293,11 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   .detail-layout #overview .prose ul { padding-left: 1.1em; margin: 0 0 8px; }
   .detail-layout #overview .muted.small { margin-bottom: 8px !important; }
 }
+
+/* phone detail header: everything on one left edge */
+@media (max-width: 600px) {
+  .pd-top { display: block; }
+  .pd-top .pd-chips { justify-content: flex-start; margin: 8px 0 0; gap: 6px; }
+  .pd-top .pd-chips .tag { white-space: nowrap; }
+  .pd-info .pd-title { margin-top: 12px; }
+}
