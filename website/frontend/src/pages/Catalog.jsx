@@ -1,6 +1,7 @@
 // List pages for stays, projects and investments, with the same layout as Buy and Rent.
 
 import { useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { useSEO } from "../utils/seo";
 import { FilterRail, PRICE_RANGES } from "../components/SearchFilters";
 import { SearchTabs } from "../components/SearchTabs";
@@ -150,11 +151,11 @@ function Inner({ kind }) {
       <div className={`container listing-layout${phone ? " pa-results" : ""}`}>
         {wide && filters}
         {!wide && showFilters && (
-          <div className="pa-sheet" role="dialog" aria-label="All filters">
+          createPortal(<div className="pa-sheet" role="dialog" aria-label="All filters">
             <div className="pa-sheet-top"><button type="button" className="pa-ib" aria-label="Close filters" onClick={() => setShowFilters(false)}><X size={22} /></button><b>All filters</b><span style={{ width: 44 }} /></div>
             <div className="pa-sheet-body">{filters}</div>
             <div className="pa-sheet-bar"><button type="button" className="pa-clear" onClick={() => setParams({})}>Clear all</button><button type="button" className="btn btn-primary pa-show" onClick={() => setShowFilters(false)}>{`Show ${list.length} results`}</button></div>
-          </div>
+          </div>, document.body)
         )}
         <section>
           {phone && <ResultsSearch kind={kind} value={q.keyword} onSearch={(v) => set("keyword", v)} />}
