@@ -55,7 +55,6 @@ export function Header() {
     // Home on a phone is app-like: no logo bar, the banner starts at the top and the menu button floats over it.
     return (
       <>
-        <button type="button" className="pa-hbtn pa-float-menu" aria-label="Open menu" onClick={() => setDrawer(true)}><Menu size={22} /></button>
         {drawer && <PhoneMenu onClose={() => setDrawer(false)} />}
       </>
     );
