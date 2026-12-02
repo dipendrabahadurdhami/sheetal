@@ -1,3 +1,4 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Sheetal Feature Status</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -56,7 +57,7 @@ button:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
 <div class="wrap">
   <header>
     <h1>Sheetal: what works, what's missing, what's next</h1>
-    <p class="lead">Every feature in one place, checked against the code and the live server on 30 Nov 2026. Tap a number to see only those features.</p>
+    <p class="lead">Every feature in one place, checked against the code and the live server on 30 Nov 2026, plan updated 2 Dec. Tap a number to see only those features.</p>
   </header>
 
   <section aria-label="Totals" class="counts" id="counts"></section>
@@ -64,16 +65,16 @@ button:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   <section class="plan" aria-labelledby="plan-h">
     <h2 id="plan-h">The way to finish, in order</h2>
     <div class="step"><div class="n">1</div><div><h3>Stop adding, start checking (done 30 Nov: all 56 checked; 53 work, 3 are the online booking gap below)</h3><p>No new features. You use each "Works" feature on the live site with a short checklist; I fix anything that fails. The two sample-only screens get a "Coming soon" label so nothing pretends to work.</p></div></div>
-    <div class="step now"><div class="n">2</div><div><h3>Fill the gaps your four businesses need</h3><p>Online booking for your hotel and stays (done 1 Dec; switch it on after adding your real rooms), then Accounting (ledger, VAT 13 %, profit and loss, balance sheet, Nepali fiscal year), then HRM payroll and payslips, then the guided setup after sign-in.</p></div></div>
-    <div class="step"><div class="n">3</div><div><h3>The new look and speed</h3><p>Home screen, apps in windows on computers and full screen on phones, one app at a time, fast loading with cache, as in the design preview.</p></div></div>
+    <div class="step now"><div class="n">2</div><div><h3>Fill the gaps your four businesses need (half done)</h3><p>Done: online booking for your hotel and stays (1 Dec; switch it on after adding your real rooms), Accounting books (chart of accounts, journal, ledger, trial balance, profit and loss, balance sheet, VAT 13 %, Nepali fiscal year), listing editing that keeps everything, and the new listing page side box with booking by QR. Live 2 Dec, being checked by you: Accounting posts by itself, payroll and payslips, staff documents, and the Files app. Also live 2 Dec: the guided setup after sign-in, the leads pipeline board, the housekeeping board, and reserving a project unit and investing online with the Fonepay QR. What is left in this step: Sheetal SMS (waiting on you) and the phone and computer apps.</p></div></div>
+    <div class="step now"><div class="n">3</div><div><h3>The new look and speed (live; finishing by owner feedback)</h3><p>Look B "Areas" (chosen 30 Nov): an ERP of our own, not an OS copy. Live: the new frame in all three panels (strip with your round logo, side column that shrinks or hides, business switcher that opens upward, top bar with search, phone tabs and + New), one look for every page, Home dashboard, details beside lists, Ctrl K search that finds real records, pages that show at once from memory, grey loading rows, offline line, fuller Settings pages (17 entries became 13), + New that lists everything your role and business type can create, each business sees only its own type's pages, listing form with progress bar and auto-save, every box and switch named. Checked by reading the code across all three panels (layout, boxes, buttons). Still to do: a look by eye while signed in, and your notes on any page that still looks old: send a screenshot and I fix that page.</p></div></div>
     <div class="step"><div class="n">4</div><div><h3>Sheetal SMS</h3><p>After you decide the provider and we check the licence rules.</p></div></div>
     <div class="step"><div class="n">5</div><div><h3>Phone and computer apps</h3><p>Rebuilt on the new look, with push notifications.</p></div></div>
     <div class="step"><div class="n">6</div><div><h3>Strength behind the scenes</h3><p>Apps in separate server parts so one problem never stops the rest; a status page.</p></div></div>
   </section>
 
   <section class="rule">
-    <h3>Small fixes found while testing (do with step 3, the new look)</h3>
-    <p>Cards beside the map and the staff payment table squeeze at medium window width · some buttons and form fields have no name for screen readers (business type choice, webmail folders and Cc/Bcc/Subject) · webmail's mailbox picker lists one mailbox twice · after confirming a new account's email the person lands on the home page instead of going back to their invite · role descriptions say "1 permissions".</p>
+    <h3>Small fixes found while testing (all fixed and live 1–2 Dec)</h3>
+    <p>Cards beside the map keep room for their text · labels are tied to their boxes and every box and switch has a name · webmail lists each mailbox once · after confirming a new account's email the person goes back to their invite · roles say "1 permission". Still to check by eye: the staff payment table at medium width.</p>
   </section>
 
   <section class="rule">
@@ -92,8 +93,8 @@ const AREAS = [
   { name: "Public website", where: "sheetalproperty.com", items: [
     ["Home, search, map, listing pages", "ok", "Small fix for later: cards beside the map squeeze their text at medium window width."],
     ["Stays: browse and enquire", "ok"], ["Stays: book and pay online", "ok", "Live 1 Dec: guests pick dates and a room, pay your Fonepay QR, send the screenshot; front desk confirms in Bookings. Off until you add your real rooms and switch it on in Bookings."],
-    ["Projects: view and enquire", "ok"], ["Projects: reserve and pay online", "part", "Same as stays: not connected for real listings yet."],
-    ["Investments: view and enquire", "ok"], ["Investments: invest and pay online", "part", "Same as stays: not connected for real listings yet."],
+    ["Projects: view and enquire", "ok"], ["Projects: reserve and pay online", "ok", "LIVE 2 Dec: a buyer picks a free unit, pays the booking amount you set to your Fonepay QR and sends the screenshot; the unit is kept for them and you confirm or reject in Projects (the buyer is emailed both ways). The price and the amount always come from the server. Off until you set the amount and switch it on in Projects."],
+    ["Investments: view and enquire", "ok"], ["Investments: invest and pay online", "ok", "LIVE 2 Dec: a visitor enters an amount, pays your Fonepay QR and sends the screenshot; you see it in Investors and confirm (marked paid) or reject; the investor is emailed both ways. Amount checked against your smallest amount and the target. Off until you switch it on in Investors."],
     ["Requirement form", "ok", "The fee is switched off on live, so it is free."], ["Pay rent online (Fonepay QR + screenshot)", "ok"], ["Business mini-sites and partners", "ok"], ["Post a listing (free)", "ok"],
     ["Technology page and blog", "ok"], ["Sign in with Google", "wait", "Paste the Google Client ID and secret in Setup center → Google, then Test and switch on."],
     ["Ask AI on listings", "wait", "Needs an AI account connected in Admin → Setup. The site answered 'not available' twice this week."],
@@ -101,12 +102,12 @@ const AREAS = [
   ]},
   { name: "Selling and customers", where: "CRM, Listings, Reviews, Growth", items: [
     ["Leads inbox and replies", "ok"], ["Website and online forms send leads", "ok"], ["AI lead finder", "wait", "Needs the AI account."],
-    ["Facebook, WhatsApp, Instagram leads", "wait", "Connect Meta in Channels; the code is ready."], ["Pipeline board (drag leads between stages)", "part", "Stages exist; the board view is not built."],
+    ["Facebook, WhatsApp, Instagram leads", "wait", "Connect Meta in Channels; the code is ready."], ["Pipeline board (drag leads between stages)", "ok", "LIVE 2 Dec: Inbox → Pipeline. Drag a lead card to another stage; it moves at once and goes back with a clear message if it can't. On a phone or with the keyboard use the 'Move to' box on each card. Columns show counts, deal value and overdue follow-ups."],
     ["Listings: add, edit, wizard, check-ups", "ok", "Edit keeps everything; Description box with bold and points (no code tags); imported listings open filled in."], ["Reviews and replies", "ok"], ["Boosts and home banners", "ok"],
     ["Social sharing", "sample", "Shows how it will look; posts nothing yet."],
   ]},
   { name: "Hotel and stays", where: "Hotel, POS", items: [
-    ["Bookings and front desk", "ok"], ["Room calendar", "ok"], ["POS sales and stock", "ok"], ["Housekeeping board", "part", "Room states exist; no separate housekeeping screen."],
+    ["Bookings and front desk", "ok"], ["Room calendar", "ok"], ["POS sales and stock", "ok"], ["Housekeeping board", "ok", "LIVE 2 Dec: /business/housekeeping. Lanes: Dirty, In progress, Clean, Out of order (a reason is needed); rooms with a guest show apart. Drag a room or use 'Move to'. Managers give a room to a cleaner; every change is logged (who, what, why). Check-out makes the room dirty by itself; a room that isn't clean can't be checked into."],
   ]},
   { name: "Property, rent and projects", where: "Property, Rentals, Agreements, Projects, Investments, Collections", items: [
     ["Rentals: leases, bills, payments, late list", "ok"], ["Agreements", "ok"], ["Projects and units", "ok"], ["Collections (payments due and received)", "ok"], ["Investments and investors", "ok"],
@@ -115,27 +116,31 @@ const AREAS = [
     ["Invoices with VAT 13 %", "ok"], ["Payouts", "ok"], ["Expenses and simple profit", "ok"],
     ["Fonepay QR with screenshot, staff approve", "ok", "The only way to pay for now (30 Nov)."], ["eSewa, Khalti, connectIPS", "wait", "Off on purpose. Needs their merchant accounts."],
     ["Chart of accounts and journal", "ok", "Live 1 Dec in /business → Accounting (comes with Invoicing)."], ["Bank and cash book (account ledgers)", "ok"], ["VAT summary (13%)", "ok"], ["Profit and loss, balance sheet, trial balance", "ok"], ["Nepali fiscal year reports", "ok"],
-    ["Invoices, expenses, POS, hotel and rent post to the books by themselves", "no", "Next: today entries are typed in Journal."],
+    ["Invoices, expenses, POS, hotel and rent post to the books by themselves", "ok", "LIVE 2 Dec (you are checking it): sent invoices, payments, credit notes, expenses, till sales, hotel stays, rent and payroll write balanced entries with VAT 13 %; a cancel or void posts a reversal; nothing posts twice. Only records dated from the start day in Accounting → Posting rules post by themselves; press 'Post records from…' there to add earlier ones."],
   ]},
   { name: "People", where: "HRM", items: [
     ["Staff list, team and roles", "ok"], ["Attendance", "ok"], ["Leave requests and approval", "ok"], ["Shifts", "ok"],
-    ["Payroll and payslips", "no"], ["Staff documents", "no"], ["Staff self-service on phone", "part", "Works in the browser on a phone; no own phone app screen yet."],
+    ["Payroll and payslips", "ok", "LIVE 2 Dec (you are checking it): pay set-up per person, SSF and TDS rules you can edit, a monthly run from attendance and leave, payslip PDF and email, staff see their own, approve and payout post to Accounting."],
+    ["Staff documents", "ok", "LIVE 2 Dec (you are checking it): contracts, IDs and certificates per person as private files, reminders 30 and 7 days before they expire, staff see only their own, access follows roles."],
+    ["Staff self-service on phone", "part", "Works in the browser on a phone; no own phone app screen yet."],
   ]},
   { name: "Mail, SMS and files", where: "Mail, SMS, Files", items: [
     ["Business email and webmail at /mail", "ok"], ["Domains and DNS through Cloudflare", "ok"], ["Card asking owners to set webmail passwords", "ok"],
-    ["Sheetal SMS (credits, sending, reselling)", "no", "You choose the provider; licence rules checked first."], ["Sign-in code by SMS", "no"], ["Files app", "no"],
+    ["Sheetal SMS (credits, sending, reselling)", "no", "You choose the provider; licence rules checked first."], ["Sign-in code by SMS", "no"],
+    ["Files app", "ok", "LIVE 2 Dec (you are checking it): folders, upload, preview, sharing with staff, and a storage limit that follows your apps and packs (100 MB free, 2 GB Starter, 10 GB Business, 50 GB Pro, plus extra storage you buy)."],
   ]},
   { name: "Running the business", where: "Overview, Analytics, Settings", items: [
     ["Overview home", "ok"], ["Analytics", "ok"], ["Branches and approvals", "ok"], ["Settings, branding, verification", "ok"], ["Apps, packs and billing", "ok"],
     ["Developer API keys", "ok"], ["Own AI accounts", "ok"], ["AI voice assistant", "sample", "Shows how it will look; does nothing yet."],
-    ["Guided setup after sign-in", "part", "A 'Getting started' list exists; the step-by-step setup is not built."],
+    ["Guided setup after sign-in", "ok", "LIVE 2 Dec: a new owner is taken to Getting started once after first sign-in. Steps: details, logo, first listing or rooms, payment QR, branches, team, email, verification, apps. Each ticks itself off from real data, with a progress card and a clear next step."],
   ]},
   { name: "Sheetal staff", where: "/web/admin and /business/admin", items: [
     ["Website admin panel", "ok"], ["Business admin panel (businesses, packs, billing, staff)", "ok"], ["Payments to check (screenshots)", "ok"], ["System status for staff", "ok"],
     ["Sheetal Real Estate payout bank account", "wait", "Saved number looks like sample data (NIC Asia 0012345678901). Correct or remove it."],
   ]},
   { name: "Look, apps and speed", where: "everything", items: [
-    ["New home screen, app icons, windows", "part", "Design preview made; not built into /business yet."], ["Each app loads on its own, fast with cache", "no"],
+    ["New look for /business, /business/admin, /web/admin", "part", "LIVE in all three panels (2 Dec): the new frame with your round logo, side column and business switcher, + New with everything your role can create, menus in areas, fuller Settings pages, and one shared look that every page uses. Pages with their own new layout: Home, listings and the listing form, front desk, till, side panels beside lists, Import and export, Check-ups. Each business sees only its own type's pages. Left: your notes on any page that still looks old (send a screenshot), and a look by eye while signed in."],
+    ["Advanced search (Ctrl K) for pages, records and settings", "ok", "Live 1 Dec: filter chips, highlighted matches, recent searches, status: filter, and the business's real listings, bookings, customers and team (only what the role may see)."], ["Pages open instantly from memory (cache)", "ok", "Live 1 Dec: a page opened before shows at once and refreshes quietly."],
     ["Android app", "part", "Older app files exist; to be rebuilt on the new look."], ["Windows app", "part", "Older version exists; to be rebuilt."], ["Push notifications", "no"],
     ["Apps in separate server parts", "no"], ["Server size decision", "wait", "Fine for now; decide only if memory gets tight."],
   ]},
@@ -166,3 +171,5 @@ function render() {
 }
 render();
 </script>
+
+</body></html>

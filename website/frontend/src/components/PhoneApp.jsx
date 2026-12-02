@@ -14,7 +14,7 @@ import { THEMES } from "@sheetal/shared/core/theme";
 
 /** A sideways strip that goes round like a circle: the cards are repeated three times and the scroll is moved back
  *  by one copy whenever you reach either end, so you never hit a wall. With fewer than three cards it is a plain strip. */
-export function LoopStrip({ className, children }) {
+export function LoopStrip({ className, children, ...rest }) {
   const ref = useRef(null);
   const kids = Children.toArray(children);
   const n = kids.length;
@@ -55,7 +55,7 @@ export function LoopStrip({ className, children }) {
     else if (el.scrollLeft >= base3 - 1) el.scrollLeft -= g.w;
   };
   return (
-    <div ref={ref} className={`${className}${loop ? " pa-loop" : ""}`} onScroll={onScroll}
+    <div ref={ref} {...rest} className={`${className}${loop ? " pa-loop" : ""}`} onScroll={onScroll}
       onTouchStart={() => { touching.current = true; clearTimeout(timer.current); }}
       onTouchEnd={() => { touching.current = false; later(260); }}
       onTouchCancel={() => { touching.current = false; later(260); }}>{items}</div>
