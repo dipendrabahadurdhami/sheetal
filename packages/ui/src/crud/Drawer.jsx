@@ -8,7 +8,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "@sheetal/shared/core/i18n";
-import { Confirm, IconButton } from "../primitives.jsx";
+import { Confirm, IconButton, NoDockCtx } from "../primitives.jsx";
 
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
@@ -60,7 +60,7 @@ export function Drawer({ open, onClose, title, sub, children, footer, size = "md
           <div><h3>{title}</h3>{sub && <span className="small muted">{sub}</span>}</div>
           <IconButton icon="x" label={t("common.close")} onClick={requestClose} disabled={busy} />
         </div>
-        <div className="pf-drawer-body">{children}</div>
+        <div className="pf-drawer-body"><NoDockCtx.Provider value={true}>{children}</NoDockCtx.Provider></div>
         {footer && <div className="pf-drawer-foot">{footer}</div>}
       </aside>
       <Confirm open={ask} onClose={() => setAsk(false)} onConfirm={onClose} danger title={t("kit.discardTitle")} confirmLabel={t("kit.discard")}>

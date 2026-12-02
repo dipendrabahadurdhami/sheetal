@@ -229,9 +229,12 @@ function Workspace() {
     ] },
     { id: "cust", label: stayOnly ? "Guests" : "Customers", icon: "messages-square", items: [
       { to: "/business/inbox", icon: "messages-square", key: "nav.inbox", permAny: ["crm.message.reply", "crm.lead.read"], count: newLeads || undefined, countTone: "action" },
-      { to: "/business/mail", icon: "mail", key: "nav.mail", count: newMail || undefined, countTone: "action" },
       { to: "/business/forms", icon: "file-text", key: "nav.forms", permAny: ["crm.message.reply", "crm.lead.read", "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete"] },
       { to: "/business/agreements", paid: true, icon: "file-pen-line", key: "nav.agreements", permAny: ["agreements.agreement.read+agreements.agreement.create+agreements.agreement.update+agreements.agreement.delete"], count: undefined, countTone: "action" },
+    ] },
+    // Sheetal Mail has its own place in the strip (owner, 2 Dec); Sheetal SMS joins it here when it is built.
+    { id: "mail", label: "Mail", icon: "mail", items: [
+      { to: "/business/mail", icon: "mail", key: "nav.mail", count: newMail || undefined, countTone: "action" },
     ] },
     // Starter (free) gets its type's core tools within its limits; point of sale and stock are paid.
     { id: "work", label: workLabel, icon: workIcon, items: [
