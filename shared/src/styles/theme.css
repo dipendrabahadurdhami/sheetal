@@ -4282,3 +4282,14 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   .detail-layout .amenities.amen-tiles span { max-width: 100%; overflow-wrap: anywhere; }
 }
 @media (max-width: 600px) { .detail-layout #reviews { padding: 12px 14px !important; } .detail-layout #reviews h3 { margin-bottom: 8px; } }
+
+/* Phone overview card: the short summary and the description line up on the same left edge with even spacing */
+@media (max-width: 600px) {
+  .detail-layout #overview .card, .detail-layout #overview .card-pad { padding: 0 !important; margin: 0 0 10px !important; background: none !important; border: 0 !important; box-shadow: none !important; }
+  .detail-layout #overview .prose, .detail-layout #overview .prose > * { margin-left: 0; padding-left: 0; text-indent: 0; }
+  .detail-layout #overview .prose p { margin: 0 0 8px; }
+  .detail-layout #overview .prose p:empty, .detail-layout #overview .prose br + br { display: none; }
+  .detail-layout #overview .prose > :last-child { margin-bottom: 0; }
+  .detail-layout #overview .prose ul { padding-left: 1.1em; margin: 0 0 8px; }
+  .detail-layout #overview .muted.small { margin-bottom: 8px !important; }
+}
