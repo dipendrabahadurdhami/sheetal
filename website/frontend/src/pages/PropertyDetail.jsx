@@ -33,6 +33,7 @@ import { PropertyCard } from "../components/PropertyCard";
 import { fmtPrice, images, isSold, purposeOf, specs, titleOf, fmtDate } from "../utils/format";
 
 const AMENITY = { parking: "Parking", water_supply: "Water supply", security: "Security guard", cctv: "CCTV", power_backup: "Power backup", garden: "Garden", balcony: "Balcony", lift: "Lift", wifi: "WiFi", gym: "Gym", swimming_pool: "Swimming pool", intercom: "Intercom", air_conditioning: "Air conditioning", laundry: "Laundry", gas: "Gas line" };
+const ESSENTIALS = ["Parking", "Electricity", "Water supply", "Waste management", "Road access"];
 const ytId = (u = "") => (u.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/) || [])[1];
 
 // Google listing card. Area only: the exact location stays private for sale and rent.
@@ -84,6 +85,12 @@ export default function PropertyDetail() {
   const agent = p.agent;
   const amen = [...Object.keys(AMENITY).filter((k) => p[k] && p[k] !== "0" && p[k] !== "no" && typeof p[k] !== "object"), ...(Array.isArray(p.amenities) ? p.amenities : [])]
     .map((a) => (typeof a === "object" ? a.name : AMENITY[a] || a)).filter((v, i, arr) => v && arr.indexOf(v) === i);
+  // Every house, flat, apartment, office and shop for sale or rent has the basic services; land, stays and investments do not list them.
+  const isLand = /land|plot|field|farm/i.test(`${p.category || ""} ${p.property_type || ""}`);
+  if (!isStay && !isLand && p.kind !== "invest") {
+    const have = amen.map((a) => String(a).toLowerCase());
+    [...ESSENTIALS].reverse().forEach((e) => { if (!have.some((h) => h === e.toLowerCase() || (e === "Electricity" && /electric|power/.test(h)) || (e === "Water supply" && /water/.test(h)))) amen.unshift(e); });
+  }
   const facts = [
     [BedDouble, "Bedrooms", s.beds || null], [Bath, "Bathrooms", s.baths || null], [Ruler, "Land area", s.area],
     [Layers, "Floors", p.floors || null], [Ruler, "Built-up", p.built_up_area], [RoadIcon, "Road access", p.road_access || p.main_road_width],
