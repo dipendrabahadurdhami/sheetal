@@ -6,7 +6,7 @@
 
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronDown, Search, SlidersHorizontal } from "lucide-react";
+import { Search, SlidersHorizontal } from "lucide-react";
 import { api } from "../api/endpoints";
 import { toList } from "../api/client";
 import { useMedia } from "../hooks/useAsync";
@@ -84,19 +84,17 @@ const PULL = "pa.pull";
 function pullState() { try { return JSON.parse(localStorage.getItem(PULL)) || { n: 0, used: false }; } catch { return { n: 0, used: false }; } }
 function savePull(s) { try { localStorage.setItem(PULL, JSON.stringify(s)); } catch { /* ignore */ } }
 
-/** The small bar at the top centre: swipe it down (or tap it) to open the menu. Its arrows move until the person has used it once. */
+/** Swipe down from the very top edge to open the menu. A pure gesture: nothing is drawn. */
 function PullHandle() {
-  const [hint] = useState(() => { const s = pullState(); savePull({ ...s, n: s.n + 1 }); return !s.used && s.n < 8; });
-  const y0 = useRef(null);
-  const open = () => { savePull({ ...pullState(), used: true }); window.dispatchEvent(new Event("pa-open-menu")); };
-  return (
-    <button type="button" className={`pa-pull ${hint ? "hint" : ""}`} aria-label="Open menu"
-      onClick={open}
-      onTouchStart={(e) => { y0.current = e.touches[0].clientY; }}
-      onTouchMove={(e) => { if (y0.current != null && e.touches[0].clientY - y0.current > 22) { y0.current = null; open(); } }}>
-      <i /><ChevronDown size={18} strokeWidth={2.4} />
-    </button>
-  );
+  useEffect(() => {
+    let y0 = null;
+    const st = (e) => { y0 = e.touches[0].clientY <= 56 ? e.touches[0].clientY : null; };
+    const mv = (e) => { if (y0 != null && e.touches[0].clientY - y0 > 40) { y0 = null; savePull({ ...pullState(), used: true }); window.dispatchEvent(new Event("pa-open-menu")); } };
+    document.addEventListener("touchstart", st, { passive: true });
+    document.addEventListener("touchmove", mv, { passive: true });
+    return () => { document.removeEventListener("touchstart", st); document.removeEventListener("touchmove", mv); };
+  }, []);
+  return null;
 }
 
 function TopBanner() {

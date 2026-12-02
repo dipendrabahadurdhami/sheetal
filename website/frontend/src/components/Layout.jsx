@@ -25,15 +25,19 @@ const MORE = [
 const MORE_RE = /^\/(investment|property-demand|offers|services\/|requirement|blog|rates-and-trends|tools|gallery|about|careers|contact|plans)/;
 
 /** The small pill at the top centre of a phone page: swipe it down or tap it to open the menu. */
+// A pure gesture: swipe down from the very top edge of the screen to open the menu. Nothing is drawn, so it takes no space.
 function PullTab({ onOpen }) {
-  const y0 = useRef(null);
-  return (
-    <button type="button" className="pa-pulltab" aria-label="Open menu" onClick={onOpen}
-      onTouchStart={(e) => { y0.current = e.touches[0].clientY; }}
-      onTouchMove={(e) => { if (y0.current != null && e.touches[0].clientY - y0.current > 18) { y0.current = null; onOpen(); } }}>
-      <ChevronDown size={16} strokeWidth={2.6} />
-    </button>
-  );
+  useEffect(() => {
+    let y0 = null;
+    const st = (e) => { y0 = e.touches[0].clientY <= 56 ? e.touches[0].clientY : null; };
+    const mv = (e) => { if (y0 != null && e.touches[0].clientY - y0 > 40) { y0 = null; onOpen(); } };
+    const en = () => { y0 = null; };
+    document.addEventListener("touchstart", st, { passive: true });
+    document.addEventListener("touchmove", mv, { passive: true });
+    document.addEventListener("touchend", en, { passive: true });
+    return () => { document.removeEventListener("touchstart", st); document.removeEventListener("touchmove", mv); document.removeEventListener("touchend", en); };
+  }, [onOpen]);
+  return null;
 }
 
 export function Header() {
