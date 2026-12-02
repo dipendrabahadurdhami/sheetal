@@ -1,12 +1,14 @@
 // Payroll and payslips for the Business app: /business/payroll (managers and accountants) and /business/my-payslips (every staff member, own payslips only).
 // Where it fits: BusinessApp.jsx shows Payroll to people with people.payroll.read; the server is apps/people/backend/payroll.*.
-// How it works: Payroll has three tabs. Payroll runs (a list; a run opens in a side panel with its payslips and the next step: check, approve, mark paid, email,
-// reopen); Staff pay (each person's basic pay, allowances, SSF and tax status); Rules (SSF percentages and the TDS slabs, kept editable because Nepal's rates change).
-// Amounts come from the server in paisa and are shown in rupees. A payslip opens as a clean sheet with Download PDF (the server's PDF) and Print.
-// Rules: the server checks everything (roles, one business, a locked run); this page never works out pay, SSF or tax itself.
+// How it works: Payroll has three page tabs (they sit in the side column under the open page): Payroll runs (summary tiles of the latest month and a list; a run opens in a side
+// panel with its payslips and the next step: check, approve, mark paid, email, reopen); Staff pay (each person's basic pay, allowances, SSF and tax status); Rules (SSF percentages
+// and the TDS slabs, kept editable because Nepal's rates change). A payslip opens as a clean sheet with the net pay on top, Download PDF and Print. Rows keep their text on top and
+// their figure under it on a phone, so nothing scrolls sideways.
+// Amounts come from the server in paisa and are shown in rupees. Rules: the server checks everything (roles, one business, a locked run); this page never works out pay, SSF or tax.
 
 import React, { useEffect, useState } from "react";
-import { Badge, Button, Drawer, Empty, Field, Input, Loading, PageHead, Panel, SaveBar, Select, Stat, Table, Tabs, ToggleRow, useToast } from "@sheetal/ui/primitives";
+import { Badge, Button, Drawer, Empty, Field, Input, Loading, PageHead, SaveBar, Select, Stat, Tabs, ToggleRow, useToast } from "@sheetal/ui/primitives";
+import { FxLabel, FxLine, FxList, FxRow } from "@sheetal/ui/fx";
 import { bizApi } from "@sheetal/sdk/client";
 import { can } from "@sheetal/shared/core/rbac";
 
@@ -39,24 +41,27 @@ async function openPdf(id, toast) {
   } catch (e) { toast(e.message || "The PDF couldn't open."); }
 }
 
-/** One payslip as a sheet: earnings, deductions, net pay. */
+/** One payslip as a sheet: the net pay first, then earnings and deductions. */
 function PayslipSheet({ s }) {
-  const rows = (list) => list.filter((r) => r.amount);
-  const earn = rows([{ label: "Basic pay", amount: s.basic }, ...s.allowances.map((a) => ({ label: a.name, amount: a.amount })), { label: s.extraNote || "Extra pay", amount: s.extra }]);
-  const ded = rows([{ label: `Unpaid days (${s.unpaidDays})`, amount: s.absenceDeduction }, { label: "SSF (employee share)", amount: s.ssfEmployee }, { label: "Income tax (TDS)", amount: s.tds }, { label: s.otherNote || "Other deduction", amount: s.otherDeduction }]);
-  const list = (title, items) => (
-    <div className="pf-stack" style={{ gap: 4 }}>
-      <b>{title}</b>
-      {items.length ? items.map((r, i) => <p key={i} style={{ margin: 0, display: "flex", justifyContent: "space-between", gap: 12 }}><span>{r.label}</span><span className="tnum">{rs(r.amount)}</span></p>) : <p className="small muted" style={{ margin: 0 }}>None</p>}
-    </div>
-  );
+  const keep = (list) => list.filter((r) => r.amount);
+  const earn = keep([{ label: "Basic pay", amount: s.basic }, ...s.allowances.map((a) => ({ label: a.name, amount: a.amount })), { label: s.extraNote || "Extra pay", amount: s.extra }]);
+  const ded = keep([{ label: `Unpaid days (${s.unpaidDays})`, amount: s.absenceDeduction }, { label: "SSF (employee share)", amount: s.ssfEmployee }, { label: "Income tax (TDS)", amount: s.tds }, { label: s.otherNote || "Other deduction", amount: s.otherDeduction }]);
   return (
-    <div className="pf-stack">
-      <p className="small muted" style={{ margin: 0 }}>{s.business ? `${s.business} · ` : ""}{s.label} · {s.workingDays} working days, {s.paidDays} paid{s.unpaidDays ? `, ${s.unpaidDays} unpaid` : ""}{s.presentDays != null ? ` · ${s.presentDays} days checked in` : ""}</p>
-      {list("Earnings", earn)}
-      {list("Deductions", ded)}
-      <p style={{ margin: 0, display: "flex", justifyContent: "space-between", fontSize: 18 }}><b>Net pay</b><b className="tnum">{rs(s.net)}</b></p>
-      {s.ssfEmployer > 0 && <p className="small muted" style={{ margin: 0 }}>The business also pays {rs(s.ssfEmployer)} into SSF for you (employer share).</p>}
+    <div className="fx-sheet">
+      <div className="fx-sheet-head">
+        <span className="fx-sub">{s.business ? `${s.business} · ` : ""}{s.label}</span>
+        <span className="fx-meter-big">{rs(s.net)} <small>net pay</small></span>
+        <span className="fx-sub">{s.workingDays} working days · {s.paidDays} paid{s.unpaidDays ? ` · ${s.unpaidDays} unpaid` : ""}{s.presentDays != null ? ` · ${s.presentDays} days checked in` : ""}</span>
+      </div>
+      <div className="fx-sheet-lines">
+        <h4>Earnings</h4>
+        {earn.map((r, i) => <FxLine key={i} label={r.label} value={rs(r.amount)} />)}
+        <FxLine label="Pay before deductions" value={rs(s.gross)} total />
+        <h4>Deductions</h4>
+        {ded.length ? ded.map((r, i) => <FxLine key={i} label={r.label} value={`− ${rs(r.amount)}`} />) : <FxLine label="None" value={rs(0)} />}
+        <FxLine label="Net pay" value={rs(s.net)} total />
+      </div>
+      {s.ssfEmployer > 0 && <p className="fx-fine">The business also pays {rs(s.ssfEmployer)} into SSF for you (employer share). It is not taken from your pay.</p>}
     </div>
   );
 }
@@ -76,16 +81,24 @@ function SlipDrawer({ id, onClose }) {
 export function MyPayslipsPage({ tenant }) {
   const [rows, , err] = useGet("/payroll/my", [tenant?.id]);
   const [open, setOpen] = useState(null);
+  const latest = rows?.[0];
   return (
     <>
       <PageHead title="My payslips" sub="Your payslips from this business, once each month's payroll is approved." />
-      {err ? <Empty icon="circle-alert" title="Your payslips couldn't open">{err}</Empty>
+      {err ? <Empty icon="circle-alert" title="Your payslips couldn't open" sub={err} />
         : !rows ? <Loading rows={5} />
-        : <section className="card pf-panel"><Table rows={rows} onRowClick={(r) => setOpen(r.id)} minWidth={420} empty={<Empty icon="receipt" title="No payslips yet" sub="They appear here when your employer approves the month's payroll." />} columns={[
-          { key: "m", label: "Month", render: (r) => <b>{r.label}</b> },
-          { key: "n", label: "Net pay", num: true, align: "right", render: (r) => rs(r.net) },
-          { key: "s", label: "", render: (r) => (r.status === "paid" ? <Badge tone="done">Paid {r.paidOn}</Badge> : <Badge tone="action">Approved</Badge>) },
-        ]} /></section>}
+        : !rows.length ? <section className="card pf-panel"><Empty icon="receipt" title="No payslips yet" sub="They appear here when your employer approves the month's payroll." /></section>
+        : <>
+            <div className="pf-stats">
+              <Stat label={`Latest · ${latest.label}`} value={rs(latest.net)} note={latest.status === "paid" ? `Paid ${latest.paidOn}` : "Approved, payment on its way"} noteIcon={latest.status === "paid" ? "circle-check" : "clock"} />
+              <Stat label="Payslips kept" value={rows.length} note="Open one to print it or save it as a PDF" />
+            </div>
+            <FxLabel>All payslips</FxLabel>
+            <FxList>{rows.map((r) => (
+              <FxRow key={r.id} icon="receipt" title={r.label} onClick={() => setOpen(r.id)} sub={`${r.paidDays} of ${r.workingDays} days · Pay before deductions ${rs(r.gross)}`}
+                aside={<><span className="fx-amount">{rs(r.net)}</span>{r.status === "paid" ? <Badge tone="done">Paid</Badge> : <Badge tone="action">Approved</Badge>}</>} />
+            ))}</FxList>
+          </>}
       <SlipDrawer id={open} onClose={() => setOpen(null)} />
     </>
   );
@@ -97,7 +110,7 @@ export function PayrollPage({ tenant, role }) {
   return (
     <>
       <PageHead title="Payroll" sub="Pay set-up, monthly runs and payslips. Approved runs post to Accounting by themselves." />
-      <section className="card pf-panel"><div className="pf-pad-x"><Tabs value={tab} onChange={setTab} tabs={[{ id: "runs", label: "Payroll runs" }, { id: "staff", label: "Staff pay" }, { id: "rules", label: "Rules" }]} /></div></section>
+      <Tabs value={tab} onChange={setTab} tabs={[{ id: "runs", label: "Payroll runs" }, { id: "staff", label: "Staff pay" }, { id: "rules", label: "Rules" }]} />
       {tab === "runs" ? <Runs canManage={canManage} tenant={tenant} /> : tab === "staff" ? <StaffPay canManage={canManage} tenant={tenant} /> : <Rules canManage={canManage} tenant={tenant} />}
     </>
   );
@@ -108,17 +121,27 @@ function Runs({ canManage, tenant }) {
   const [rows, reload, err] = useGet("/payroll/runs", [tenant?.id]);
   const [open, setOpen] = useState(null);
   const [form, setForm] = useState(null);
-  if (err) return <Empty icon="circle-alert" title="Payroll couldn't open">{err}</Empty>;
+  if (err) return <Empty icon="circle-alert" title="Payroll couldn't open" sub={err} />;
+  const latest = rows?.[0];
   return (
     <>
-      {canManage && <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 12 }}><Button icon="plus" onClick={() => setForm({ month: lastMonth() })}>New payroll run</Button></div>}
-      {!rows ? <Loading rows={5} /> : <section className="card pf-panel"><Table rows={rows} onRowClick={(r) => setOpen(r.id)} minWidth={560} empty={<Empty icon="wallet" title="No payroll runs yet" sub={canManage ? "Set each person's pay in Staff pay, then start a run for the month." : undefined} />} columns={[
-        { key: "m", label: "Month", render: (r) => <b>{r.label}</b> },
-        { key: "p", label: "People", num: true, render: (r) => r.people },
-        { key: "g", label: "Pay before deductions", num: true, align: "right", render: (r) => rs(r.gross) },
-        { key: "n", label: "Net pay", num: true, align: "right", render: (r) => rs(r.net) },
-        { key: "s", label: "", render: (r) => <Badge tone={STATUS[r.status][0]}>{STATUS[r.status][1]}</Badge> },
-      ]} /></section>}
+      {canManage && <div style={{ display: "flex", justifyContent: "flex-end" }}><Button icon="plus" onClick={() => setForm({ month: lastMonth() })}>New payroll run</Button></div>}
+      {!rows ? <Loading rows={5} />
+        : !rows.length ? <section className="card pf-panel"><Empty icon="wallet" title="No payroll runs yet" sub={canManage ? "Set each person's pay in Staff pay, then start a run for the month." : "Runs appear here once your employer starts one."}
+            action={canManage ? <Button icon="plus" onClick={() => setForm({ month: lastMonth() })}>New payroll run</Button> : undefined} /></section>
+        : <>
+            <div className="pf-stats">
+              <Stat label={`Net pay · ${latest.label}`} value={rs(latest.net)} note={STATUS[latest.status][1]} noteIcon={latest.status === "paid" ? "circle-check" : "clock"} />
+              <Stat label="People paid" value={latest.people} note="On the latest run" />
+              <Stat label="Income tax (TDS)" value={rs(latest.tds)} note="Owed to the tax office" />
+              <Stat label="SSF (both shares)" value={rs(latest.ssf)} note="Owed to the Social Security Fund" />
+            </div>
+            <FxLabel right={`${rows.length} run${rows.length === 1 ? "" : "s"}`}>Runs</FxLabel>
+            <FxList>{rows.map((r) => (
+              <FxRow key={r.id} icon="calendar-days" title={r.label} onClick={() => setOpen(r.id)} sub={`${r.people} people · Pay before deductions ${rs(r.gross)}`}
+                aside={<><span className="fx-amount">{rs(r.net)}</span><Badge tone={STATUS[r.status][0]}>{STATUS[r.status][1]}</Badge></>} />
+            ))}</FxList>
+          </>}
       <Drawer open={!!form} onClose={() => setForm(null)} title="New payroll run" sub="Works out every payslip from pay set-up, attendance and leave. You check it before it is approved."
         footer={form && <><Button variant="ghost" onClick={() => setForm(null)}>Cancel</Button><Button onClick={() => run(toast, bizApi("POST", "/payroll/runs", { month: form.month }), (r) => { setForm(null); reload(); setOpen(r.data.id); }).catch(() => {})}>Start run</Button></>}>
         {form && <Field label="Month" hint="Pick the month the salaries are for."><Input type="month" value={form.month} onChange={(e) => setForm({ month: e.target.value })} /></Field>}
@@ -146,27 +169,26 @@ function RunDrawer({ id, canManage, onClose, onChange }) {
             : <Button variant="outline" onClick={() => act("/email")}>Email payslips</Button>)}>
         {!r ? <Loading rows={6} /> : (
           <div className="pf-stack">
-            <div className="pf-stats">
+            <div className="pf-stats" style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
               <Stat label="Pay before deductions" value={rs(r.gross)} />
               <Stat label="Net pay to staff" value={rs(r.net)} />
               <Stat label="Income tax (TDS)" value={rs(r.tds)} />
               <Stat label="SSF (both shares)" value={rs(r.ssf)} />
             </div>
-            {draft && <p className="small muted" style={{ margin: 0 }}>This is a draft. Open a payslip to add extra pay or a deduction. Nothing is posted to Accounting until you approve.</p>}
-            {r.status === "paid" && <p className="small" style={{ margin: 0 }}>Paid on {r.paidOn} by {r.paidMethod}.</p>}
-            <Table rows={r.slips} onRowClick={(s) => (draft && canManage ? setEdit({ ...s, extra: String(s.extra / 100 || ""), otherDeduction: String(s.otherDeduction / 100 || "") }) : setSlip(s.id))} minWidth={520} columns={[
-              { key: "n", label: "Name", render: (s) => <span className="pf-two"><b>{s.name}</b><small>{s.paidDays} of {s.workingDays} days{s.emailedAt ? " · emailed" : ""}</small></span> },
-              { key: "g", label: "Pay", num: true, align: "right", render: (s) => rs(s.gross) },
-              { key: "d", label: "Deductions", num: true, align: "right", render: (s) => rs(s.ssfEmployee + s.tds + s.otherDeduction) },
-              { key: "t", label: "Net", num: true, align: "right", render: (s) => <b>{rs(s.net)}</b> },
-            ]} />
+            {draft && <p className="fx-fine">This is a draft. Open a payslip to add extra pay or a deduction. Nothing is posted to Accounting until you approve.</p>}
+            {r.status === "paid" && <p className="fx-fine">Paid on {r.paidOn} by {r.paidMethod}.</p>}
+            <FxList>{r.slips.map((s) => (
+              <FxRow key={s.id} name={s.name} title={s.name} onClick={() => (draft && canManage ? setEdit({ ...s, extra: String(s.extra / 100 || ""), otherDeduction: String(s.otherDeduction / 100 || "") }) : setSlip(s.id))}
+                sub={`${s.paidDays} of ${s.workingDays} days · Pay ${rs(s.gross)}${s.emailedAt ? " · emailed" : ""}`}
+                aside={<span className="fx-amount">{rs(s.net)}</span>} />
+            ))}</FxList>
           </div>
         )}
       </Drawer>
       <Drawer open={!!edit} onClose={() => setEdit(null)} title={edit ? `Payslip · ${edit.name}` : ""} sub="Extra pay and deductions for this month only."
         footer={edit && <><Button variant="ghost" onClick={() => { setSlip(edit.id); setEdit(null); }}>View payslip</Button><Button onClick={() => run(toast, bizApi("PATCH", `/payroll/slips/${edit.id}`, { extra: Number(edit.extra) || 0, extraNote: edit.extraNote || null, otherDeduction: Number(edit.otherDeduction) || 0, otherNote: edit.otherNote || null }), () => { setEdit(null); reload(); onChange?.(); }).catch(() => {})}>Save</Button></>}>
         {edit && <div className="pf-stack">
-          <p className="small muted" style={{ margin: 0 }}>Pay {rs(edit.gross)} · SSF {rs(edit.ssfEmployee)} · TDS {rs(edit.tds)} · Net {rs(edit.net)}. Saving works them out again.</p>
+          <p className="fx-fine">Pay {rs(edit.gross)} · SSF {rs(edit.ssfEmployee)} · TDS {rs(edit.tds)} · Net {rs(edit.net)}. Saving works them out again.</p>
           <div className="pf-grid-2 tight">
             <Field label="Extra pay (Rs.)" hint="A bonus or overtime."><Input className="input tnum" inputMode="decimal" value={edit.extra} onChange={(e) => setEdit({ ...edit, extra: e.target.value.replace(/[^\d.]/g, "") })} /></Field>
             <Field label="What for"><Input value={edit.extraNote || ""} placeholder="Dashain bonus" onChange={(e) => setEdit({ ...edit, extraNote: e.target.value })} /></Field>
@@ -193,15 +215,20 @@ function StaffPay({ canManage, tenant }) {
   const [form, setForm] = useState(null);
   const open = (p) => setForm({ userId: p.userId, name: p.name, basic: String((p.pay?.basic || 0) / 100 || ""), allowances: (p.pay?.allowances || []).map((a) => ({ name: a.name, amount: String(a.amount / 100) })), ssf: p.pay?.ssf ?? true, married: p.pay?.married ?? false, byAttendance: p.pay?.byAttendance ?? false, panNo: p.pay?.panNo || "", ssfNo: p.pay?.ssfNo || "", active: p.pay?.active ?? true });
   const save = () => run(toast, bizApi("PUT", `/payroll/staff/${form.userId}`, { basic: Number(form.basic) || 0, allowances: form.allowances.filter((a) => a.name.trim() && Number(a.amount)).map((a) => ({ name: a.name, amount: Number(a.amount) })), ssf: form.ssf, married: form.married, byAttendance: form.byAttendance, panNo: form.panNo || null, ssfNo: form.ssfNo || null, active: form.active }), () => { setForm(null); reload(); }).catch(() => {});
-  if (err) return <Empty icon="circle-alert" title="Staff pay couldn't open">{err}</Empty>;
+  if (err) return <Empty icon="circle-alert" title="Staff pay couldn't open" sub={err} />;
+  const set = rows ? rows.filter((p) => p.pay).length : 0;
   return (
     <>
-      {!rows ? <Loading rows={5} /> : <section className="card pf-panel"><Table rows={rows} onRowClick={canManage ? open : undefined} rowKey="userId" minWidth={560} empty={<Empty icon="users" title="No staff yet" />} columns={[
-        { key: "n", label: "Name", render: (p) => <span className="pf-two"><b>{p.name}</b><small>{p.role}</small></span> },
-        { key: "b", label: "Basic pay a month", num: true, align: "right", render: (p) => (p.pay ? rs(p.pay.basic) : <span className="muted">Not set</span>) },
-        { key: "a", label: "Allowances", num: true, align: "right", render: (p) => (p.pay ? rs(p.pay.allowances.reduce((s, a) => s + a.amount, 0)) : "") },
-        { key: "s", label: "", render: (p) => (p.pay ? <>{p.pay.ssf && <Badge tone="neutral">SSF</Badge>} {!p.pay.active && <Badge tone="neutral">Off</Badge>}</> : canManage ? <Button size="sm" variant="outline">Set pay</Button> : null) },
-      ]} /></section>}
+      {!rows ? <Loading rows={5} />
+        : !rows.length ? <section className="card pf-panel"><Empty icon="users" title="No staff yet" sub="Invite your team in People → Team, then set their pay here." /></section>
+        : <>
+            <FxLabel right={`${set} of ${rows.length} have pay set`}>Staff</FxLabel>
+            <FxList>{rows.map((p) => (
+              <FxRow key={p.userId} name={p.name} title={p.name} onClick={canManage ? () => open(p) : undefined} sub={p.role}
+                aside={p.pay ? <><span className="fx-amount">{rs(p.pay.basic)}</span><span className="fx-sub">a month</span>{p.pay.ssf && <Badge tone="neutral">SSF</Badge>}{!p.pay.active && <Badge tone="neutral">Off</Badge>}</>
+                  : <Badge tone="action">Pay not set</Badge>} />
+            ))}</FxList>
+          </>}
       <Drawer open={!!form} onClose={() => setForm(null)} title={form ? `Pay · ${form.name}` : ""} sub="Used for every payroll run from now on."
         footer={form && <><Button variant="ghost" onClick={() => setForm(null)}>Cancel</Button><Button disabled={!(Number(form.basic) > 0)} onClick={save}>Save pay</Button></>}>
         {form && <div className="pf-stack">
@@ -232,38 +259,49 @@ function Rules({ canManage, tenant }) {
   const [page, reload, err] = useGet("/payroll/rules", [tenant?.id]);
   const [form, setForm] = useState(null);
   useEffect(() => { if (page) setForm(page.rules); }, [page]);
-  if (err) return <Empty icon="circle-alert" title="The rules couldn't open">{err}</Empty>;
+  if (err) return <Empty icon="circle-alert" title="The rules couldn't open" sub={err} />;
   if (!page || !form) return <Loading rows={6} />;
   const dirty = JSON.stringify(form) !== JSON.stringify(page.rules);
   const num = (v) => Number(String(v).replace(/[^\d.]/g, "")) || 0;
-  const slabs = (key, title) => (
-    <Panel title={title} sub="Yearly income up to each limit is taxed at that rate. The last row has no limit." pad>
+  const slabs = (key, title, sub) => (
+    <section className="card pf-panel pf-pad">
       <div className="pf-stack">
+        <div><b>{title}</b><p className="fx-fine" style={{ marginTop: 2 }}>{sub}</p></div>
         {form[key].map((s, i) => (
-          <div key={i} className="pf-grid-2 tight">
-            <Field label={s.upTo === null ? "Above the last limit" : "Income up to (Rs. a year)"}>{s.upTo === null ? <Input value="No limit" disabled /> : <Input className="input tnum" inputMode="numeric" disabled={!canManage} value={s.upTo} onChange={(e) => setForm({ ...form, [key]: form[key].map((x, j) => (j === i ? { ...x, upTo: num(e.target.value) } : x)) })} />}</Field>
-            <Field label="Tax rate (%)"><Input className="input tnum" inputMode="decimal" disabled={!canManage} value={s.pct} onChange={(e) => setForm({ ...form, [key]: form[key].map((x, j) => (j === i ? { ...x, pct: num(e.target.value) } : x)) })} /></Field>
+          <div key={i} className="fx-slab">
+            <Field label={s.upTo === null ? "Above the last limit" : "Yearly income up to (Rs.)"}>{s.upTo === null ? <Input value="No limit" disabled aria-label="No limit" /> : <Input className="input tnum" inputMode="numeric" disabled={!canManage} value={s.upTo} onChange={(e) => setForm({ ...form, [key]: form[key].map((x, j) => (j === i ? { ...x, upTo: num(e.target.value) } : x)) })} />}</Field>
+            <Field label="Tax (%)"><Input className="input tnum" inputMode="decimal" disabled={!canManage} value={s.pct} onChange={(e) => setForm({ ...form, [key]: form[key].map((x, j) => (j === i ? { ...x, pct: num(e.target.value) } : x)) })} /></Field>
           </div>
         ))}
       </div>
-    </Panel>
+    </section>
   );
   return (
     <div className="pf-stack">
-      <Panel title="Social Security Fund (SSF)" sub="Percent of the basic pay earned." pad>
-        <div className="pf-grid-2 tight">
-          <Field label="Employee share (%)"><Input className="input tnum" inputMode="decimal" disabled={!canManage} value={form.ssfEmployeePct} onChange={(e) => setForm({ ...form, ssfEmployeePct: num(e.target.value) })} /></Field>
-          <Field label="Employer share (%)"><Input className="input tnum" inputMode="decimal" disabled={!canManage} value={form.ssfEmployerPct} onChange={(e) => setForm({ ...form, ssfEmployerPct: num(e.target.value) })} /></Field>
-        </div>
-      </Panel>
-      <Panel title="Income tax at source (TDS)" pad>
-        <ToggleRow title="Take TDS off salaries" sub="Worked out each month from the yearly slabs below." checked={form.tdsOn} disabled={!canManage} onChange={(v) => setForm({ ...form, tdsOn: v })} />
-        <ToggleRow title="No 1% social security tax for people in SSF" sub="The first slab is not charged to people in the Social Security Fund." checked={form.firstSlabWaivedForSsf} disabled={!canManage} onChange={(v) => setForm({ ...form, firstSlabWaivedForSsf: v })} />
-      </Panel>
-      {slabs("single", "Tax slabs: single")}
-      {slabs("married", "Tax slabs: married")}
-      <p className="small muted">These are Nepal's usual rates, set by the government each year. Check them with your accountant. A change applies to payslips worked out from now on.</p>
-      {canManage && <Button variant="ghost" onClick={() => setForm(page.defaults)}>Put back Nepal's usual rates</Button>}
+      <div className="fx-cols">
+        <section className="card pf-panel pf-pad">
+          <div className="pf-stack">
+            <div><b>Social Security Fund (SSF)</b><p className="fx-fine" style={{ marginTop: 2 }}>A percent of the basic pay earned.</p></div>
+            <div className="pf-grid-2 tight">
+              <Field label="Employee share (%)"><Input className="input tnum" inputMode="decimal" disabled={!canManage} value={form.ssfEmployeePct} onChange={(e) => setForm({ ...form, ssfEmployeePct: num(e.target.value) })} /></Field>
+              <Field label="Employer share (%)"><Input className="input tnum" inputMode="decimal" disabled={!canManage} value={form.ssfEmployerPct} onChange={(e) => setForm({ ...form, ssfEmployerPct: num(e.target.value) })} /></Field>
+            </div>
+          </div>
+        </section>
+        <section className="card pf-panel pf-pad">
+          <div className="pf-stack">
+            <div><b>Income tax at source (TDS)</b><p className="fx-fine" style={{ marginTop: 2 }}>Worked out each month from the yearly slabs below.</p></div>
+            <ToggleRow title="Take TDS off salaries" checked={form.tdsOn} disabled={!canManage} onChange={(v) => setForm({ ...form, tdsOn: v })} />
+            <ToggleRow title="No 1% social security tax in SSF" sub="The first slab is not charged to people in the Social Security Fund." checked={form.firstSlabWaivedForSsf} disabled={!canManage} onChange={(v) => setForm({ ...form, firstSlabWaivedForSsf: v })} />
+          </div>
+        </section>
+      </div>
+      <div className="fx-cols">
+        {slabs("single", "Tax slabs: single", "Yearly income up to each limit is taxed at that rate.")}
+        {slabs("married", "Tax slabs: married", "Married people have a higher first limit.")}
+      </div>
+      <p className="fx-fine">These are Nepal's usual rates, set by the government each year. Check them with your accountant. A change applies to payslips worked out from now on.</p>
+      {canManage && <div><Button variant="ghost" onClick={() => setForm(page.defaults)}>Put back Nepal's usual rates</Button></div>}
       <SaveBar dirty={canManage && dirty} onSave={() => run(toast, bizApi("PUT", "/payroll/rules", form), () => reload()).catch(() => {})} onDiscard={() => setForm(page.rules)} />
     </div>
   );

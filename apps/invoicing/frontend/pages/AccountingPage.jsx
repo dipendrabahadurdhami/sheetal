@@ -9,7 +9,8 @@
 // except the running difference in the new-entry form, to help the person balance it.
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Badge, Button, Drawer, Empty, Field, Input, PageHead, Panel, SaveBar, Select, Stat, Table, Tabs, ToggleRow, useToast, Loading } from "@sheetal/ui/primitives";
+import { Badge, Button, Drawer, Empty, Field, Input, PageHead, Panel, SaveBar, Select, Stat, Table, Tabs, Toggle, useToast, Loading } from "@sheetal/ui/primitives";
+import { FxLabel, FxList, FxRow } from "@sheetal/ui/fx";
 import { bizApi } from "@sheetal/sdk/client";
 import { can } from "@sheetal/shared/core/rbac";
 
@@ -241,16 +242,16 @@ function Reports({ fy }) {
 }
 
 const SOURCES = [
-  { id: "invoices", title: "Invoices and their payments", sub: "A sent invoice: customer owes, sales and VAT 13%. A payment, a credit note or a cancel follows it.", income: true },
-  { id: "expenses", title: "Expenses", sub: "Each confirmed expense goes to its category's account. A change or delete is reversed." },
-  { id: "pos", title: "POS sales", sub: "Paid bills with service charge and VAT 13%. A void is reversed. Bills put on a room go with the stay.", income: true },
-  { id: "hotel", title: "Hotel stays", sub: "Guest payments when taken; the stay's sales and VAT at check-out (or by its invoice, if you send one).", income: true },
-  { id: "payroll", title: "Payroll", sub: "An approved payroll run posts salaries to pay (salary cost, SSF, tax); marking it paid posts the payout. Reopening reverses it." },
-  { id: "rent", title: "Rent", sub: "Rent when it is paid (online payments once you confirm them). A removed payment is reversed.", income: true },
+  { id: "invoices", icon: "receipt", title: "Invoices and their payments", sub: "A sent invoice: customer owes, sales and VAT 13%. A payment, a credit note or a cancel follows it.", income: true },
+  { id: "expenses", icon: "wallet", title: "Expenses", sub: "Each confirmed expense goes to its category's account. A change or delete is reversed." },
+  { id: "pos", icon: "store", title: "POS sales", sub: "Paid bills with service charge and VAT 13%. A void is reversed. Bills put on a room go with the stay.", income: true },
+  { id: "hotel", icon: "bed-double", title: "Hotel stays", sub: "Guest payments when taken; the stay's sales and VAT at check-out (or by its invoice, if you send one).", income: true },
+  { id: "payroll", icon: "users", title: "Payroll", sub: "An approved payroll run posts salaries to pay (salary cost, SSF, tax); marking it paid posts the payout. Reopening reverses it." },
+  { id: "rent", icon: "key-round", title: "Rent", sub: "Rent when it is paid (online payments once you confirm them). A removed payment is reversed.", income: true },
 ];
 const METHOD_WORD = { cash: "Cash", bank: "Bank transfer", card: "Card", cheque: "Cheque", fonepay: "Fonepay", esewa: "eSewa", khalti: "Khalti", other: "Other", sheetal: "Collected by Sheetal" };
 
-/** Accounting → Posting rules: one form (Form template) with a save bar; owners and accountants change it, others read it. Account values are
+/** Accounting → Posting rules: one balanced page with a save bar; owners and accountants change it, others read it. Account values are
  *  "key:<ready key>" or an account id, the same as the server keeps them. */
 function PostingRules({ onChange }) {
   const toast = useToast();
@@ -271,42 +272,51 @@ function PostingRules({ onChange }) {
   const posted = Object.entries(page.posted || {}).filter(([k]) => k !== "reversal").reduce((s, [, n]) => s + n, 0);
   return (
     <div className="pf-stack">
-      <Panel title="Posting by itself" sub={posted ? `${posted} entries posted by themselves so far.` : "Nothing posted by itself yet."} pad>
-        <ToggleRow title="Post to the books by themselves" sub="When off, nothing new goes into the books by itself. Entries already posted stay." checked={form.on} disabled={ro} onChange={(v) => set({ on: v })} />
-        <div className="pf-grid-2 tight" style={{ marginTop: 12 }}>
-          <Field label="Start from" hint="Records dated before this day are left alone (type them in Journal if you need them).">
-            <Input type="date" value={form.from} disabled={ro} onChange={(e) => set({ from: e.target.value })} />
-          </Field>
-        </div>
-      </Panel>
-      <Panel title="What posts" pad>
-        {SOURCES.map((x) => (
-          <div key={x.id} className="pf-stack" style={{ gap: 6, paddingBlock: 8, borderTop: "1px solid var(--line)" }}>
-            <ToggleRow title={x.title} sub={x.sub} checked={form.on && form.sources[x.id]} disabled={ro || !form.on} onChange={(v) => set({ sources: { ...form.sources, [x.id]: v } })} />
-            {x.income && form.on && form.sources[x.id] && <Field label="Sales go to"><Select value={form.income[x.id]} disabled={ro} onChange={(v) => set({ income: { ...form.income, [x.id]: v } })} options={pick(["income", "liability"])} /></Field>}
+      <FxList>
+        <FxRow icon="refresh-cw" title="Post to the books by themselves" sub={`${posted ? `${posted} entries posted so far. ` : ""}When off, nothing new goes into the books by itself. Entries already posted stay.`} aside={<Toggle checked={form.on} disabled={ro} label="Post to the books by themselves" onChange={(v) => set({ on: v })} />} />
+        <FxRow icon="calendar-days" plain title="Start from" sub="Records dated before this day are left alone (type them in Journal if you need them)." aside={<Input type="date" aria-label="Start from" style={{ width: 170 }} value={form.from} disabled={ro} onChange={(e) => set({ from: e.target.value })} />} />
+      </FxList>
+
+      <div>
+        <FxLabel>What posts</FxLabel>
+        <FxList>{SOURCES.map((x) => (
+          <FxRow key={x.id} icon={x.icon} plain title={x.title} sub={x.sub} aside={<Toggle checked={form.on && form.sources[x.id]} disabled={ro || !form.on} label={x.title} onChange={(v) => set({ sources: { ...form.sources, [x.id]: v } })} />}>
+            {x.income && form.on && form.sources[x.id] && <span className="fx-extra"><span className="fx-sub">Sales go to</span><Select value={form.income[x.id]} disabled={ro} aria-label={`${x.title}: sales go to`} onChange={(v) => set({ income: { ...form.income, [x.id]: v } })} options={pick(["income", "liability"])} /></span>}
+          </FxRow>
+        ))}</FxList>
+      </div>
+
+      <div className="fx-cols">
+        <section className="card pf-panel pf-pad">
+          <div className="pf-stack">
+            <div><b>Where money comes in</b><p className="fx-fine" style={{ marginTop: 2 }}>The account each way of paying goes into.</p></div>
+            {Object.keys(METHOD_WORD).map((m) => (
+              <Field key={m} label={METHOD_WORD[m]}><Select value={form.money[m] || "key:cash"} disabled={ro} onChange={(v) => set({ money: { ...form.money, [m]: v } })} options={pick(["asset"])} /></Field>
+            ))}
           </div>
-        ))}
-      </Panel>
-      <Panel title="Where money comes in" sub="The account each way of paying goes into." pad>
-        <div className="pf-grid-2 tight">
-          {Object.keys(METHOD_WORD).map((m) => (
-            <Field key={m} label={METHOD_WORD[m]}><Select value={form.money[m] || "key:cash"} disabled={ro} onChange={(v) => set({ money: { ...form.money, [m]: v } })} options={pick(["asset"])} /></Field>
-          ))}
+        </section>
+        <div className="pf-stack">
+          {form.sources.expenses && <section className="card pf-panel pf-pad">
+            <div className="pf-stack">
+              <div><b>Expense categories</b><p className="fx-fine" style={{ marginTop: 2 }}>The expense account each category posts to.</p></div>
+              {page.categories.map((c) => (
+                <Field key={c.id} label={c.name}><Select value={form.expense[c.id] || "key:exp_other"} disabled={ro} onChange={(v) => set({ expense: { ...form.expense, [c.id]: v } })} options={pick(["expense", "asset"])} /></Field>
+              ))}
+            </div>
+          </section>}
+          <section className="card pf-panel pf-pad">
+            <div className="pf-stack">
+              <div><b>VAT</b><p className="fx-fine" style={{ marginTop: 2 }}>Sales post VAT at 13% to <b>VAT collected on sales</b>, as shown on the invoice or bill. Nepal's VAT rate is fixed, so there is nothing to choose here.</p></div>
+            </div>
+          </section>
         </div>
-      </Panel>
-      {form.sources.expenses && <Panel title="Expense categories" sub="The expense account each category posts to." pad>
-        <div className="pf-grid-2 tight">
-          {page.categories.map((c) => (
-            <Field key={c.id} label={c.name}><Select value={form.expense[c.id] || "key:exp_other"} disabled={ro} onChange={(v) => set({ expense: { ...form.expense, [c.id]: v } })} options={pick(["expense", "asset"])} /></Field>
-          ))}
-        </div>
-      </Panel>}
-      <Panel title="VAT" pad><p className="small" style={{ margin: 0 }}>Sales post VAT at 13% to <b>VAT collected on sales</b>, as shown on the invoice or bill. Nepal's VAT rate is fixed, so there is nothing to choose here.</p></Panel>
-      {!ro && <Panel title="Post earlier records" sub={`Posts every record of the switched-on kinds dated from ${form.from}. Records already in the books are not posted again.`} pad>
-        <Button variant="outline" icon="refresh-cw" disabled={busy || dirty || !form.on} onClick={catchUp}>Post records from {form.from}</Button>
-        {dirty && <p className="small muted" style={{ margin: "8px 0 0" }}>Save your changes first.</p>}
-      </Panel>}
-      {ro && <p className="small muted">Only owners and accountants change these rules.</p>}
+      </div>
+
+      {!ro && <FxList>
+        <FxRow icon="history" plain title="Post earlier records" sub={`Posts every record of the switched-on kinds dated from ${form.from}. Records already in the books are not posted again.${dirty ? " Save your changes first." : ""}`}
+          aside={<Button variant="outline" icon="refresh-cw" disabled={busy || dirty || !form.on} onClick={catchUp}>Post records</Button>} />
+      </FxList>}
+      {ro && <p className="fx-fine">Only owners and accountants change these rules.</p>}
       <SaveBar dirty={!ro && dirty} disabled={busy} onSave={save} onDiscard={() => setForm(page.rules)} />
     </div>
   );

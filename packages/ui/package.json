@@ -11,6 +11,7 @@
   "exports": {
     ".": "./src/index.js",
     "./primitives": "./src/primitives.jsx",
+    "./fx": "./src/fx.jsx",
     "./crud": "./src/crud/index.js",
     "./theme": "./src/theme/index.js",
     "./theme/mode": "./src/theme/mode.js",
