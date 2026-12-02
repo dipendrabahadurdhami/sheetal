@@ -170,7 +170,6 @@ function Inner({ kind }) {
               <button type="button" className="pa-chip pa-vflip" onClick={flipView} aria-label={pview === "list" ? "Show as grid" : "Show as list"}>{pview === "list" ? <LayoutGrid size={15} /> : <List size={15} />}</button>
             </div>
           )}
-          {phone && list.length > 0 && <div className="pa-count"><b>{list.length}</b> {kind === "stay" ? "places to stay" : kind === "project" ? "projects" : "investments"}</div>}
           {!phone && <div className="toolbar">
             <SearchTabs />
             <div className="row" style={{ gap: 8 }}>

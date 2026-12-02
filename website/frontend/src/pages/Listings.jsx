@@ -116,7 +116,6 @@ export default function Listings({ purpose }) {
               </div>
             </div>
           </div>}
-          {phone && !loading && data?.total > 0 && <div className="pa-count"><b>{data.total.toLocaleString("en-IN")}</b> places {purpose === "rent" ? "for rent" : purpose === "sale" ? "for sale" : "found"}</div>}
           {active.length > 0 && (
             <div className="row-wrap" style={{ gap: 8, marginBottom: 20 }}>
               {active.map((k) => <button key={k} className="chip active" style={{ height: 32 }} onClick={() => set(k, "")}>{q[k]}<X size={13} /></button>)}
