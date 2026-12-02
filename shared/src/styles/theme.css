@@ -4162,3 +4162,9 @@ html:has(.job-apply) .wa-btn { display: none !important; }
   [data-theme~="dark"] .pa-results .hx-tabs a.on, [data-theme~="red"] .pa-results .hx-tabs a.on { background: #fff; color: #7a0f1a; font-weight: 600; box-shadow: none; }
   [data-theme~="dark"] .pa-results .hx-tabs a:not(.on), [data-theme~="red"] .pa-results .hx-tabs a:not(.on) { color: rgba(255,255,255,.85); }
 }
+
+/* Phone results: the search bar sticks to the top while scrolling */
+@media (max-width: 600px) {
+  .pa-results .pa-list-search { position: sticky; top: env(safe-area-inset-top); z-index: 30; background: linear-gradient(var(--surface), var(--surface)), var(--bg); box-shadow: 0 0 0 6px var(--bg); margin-top: 0; }
+  .listing-layout.pa-results { padding-top: calc(env(safe-area-inset-top) + 6px); }
+}
