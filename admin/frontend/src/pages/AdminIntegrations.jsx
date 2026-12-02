@@ -149,7 +149,7 @@ function EmailSetup() {
       <Panel title="4. Sending replies" sub="How mail written in the dashboard goes out. Signed with DKIM on your own domain." pad actions={<Ok on={x.outbound.tested} yes="Tested" />}>
         <div className="pf-stack">
           <Field label="Send with"><Seg value={x.outbound.method} onChange={(v) => set((e) => { e.outbound.method = v; e.outbound.tested = false; })} options={[{ id: "cloudflare", label: "Cloudflare Email Service" }, { id: "smtp", label: "Our own mail server (VPS)" }]} /></Field>
-          {x.outbound.method === "smtp" && <div className="pf-grid-2 tight">
+          {x.outbound.method === "smtp" && <div className="pf-grid-3">
             <Text label="Server host" value={x.outbound.smtpHost} onChange={(v) => set((e) => { e.outbound.smtpHost = v; })} placeholder="mail.sheetalproperty.com" />
             <Text label="Port" value={String(x.outbound.smtpPort)} onChange={(v) => set((e) => { e.outbound.smtpPort = Number(v.replace(/\D/g, "")) || 587; })} />
             <Text label="Username" value={x.outbound.smtpUser} onChange={(v) => set((e) => { e.outbound.smtpUser = v; })} />

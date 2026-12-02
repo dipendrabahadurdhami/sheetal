@@ -99,15 +99,19 @@ function ItemsTab({ tenant, head, onChanged }) {
       </div>
       <section className="card pf-panel">
         <div className="pf-toolbar">
+          <div className="pf-toolbar-filters">
           <div className="pf-chips">
             <button type="button" className={`chip ${place === "" ? "active" : ""}`} onClick={() => setPlace("")}>All places</button>
             {PLACES.map((p) => <button key={p} type="button" className={`chip ${place === p ? "active" : ""}`} onClick={() => setPlace(p)}>{cap(p)}</button>)}
             <button type="button" className={`chip ${onlyLow ? "active" : ""}`} onClick={() => setOnlyLow(!onlyLow)}>Low only</button>
             <button type="button" className={`chip ${archived ? "active" : ""}`} onClick={() => setArchived(!archived)}>Archived{sum?.archived ? ` (${sum.archived})` : ""}</button>
           </div>
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search items" aria-label="Search items" />
-          <DataActions kind="stock" rows={exportRows} onImport={canManage ? importRows : undefined} onlyExport={!canManage} />
-          {canManage && <Button icon="plus" onClick={() => setEd(blank())}>Add item</Button>}
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search items" aria-label="Search items" style={{ width: 240 }} />
+          </div>
+          <div className="pf-toolbar-actions">
+            <DataActions kind="stock" rows={exportRows} onImport={canManage ? importRows : undefined} onlyExport={!canManage} />
+            {canManage && <Button icon="plus" onClick={() => setEd(blank())}>Add item</Button>}
+          </div>
         </div>
         {data === null ? <Loading /> : <Table rows={items} minWidth={860} onRowClick={canManage ? (x) => setEd({ ...x, qty: "", cur: x.qty, min: String(x.min), cost: String(x.cost) }) : undefined}
           empty={<Empty icon="package" title={archived ? "No archived items" : onlyLow ? "Nothing is running low" : "No stock items yet"} action={canManage && !archived && !onlyLow ? <Button icon="plus" onClick={() => setEd(blank())}>Add item</Button> : undefined}>{archived || onlyLow ? "Try another filter." : "Add what you keep in the kitchen, bar and store, or import a list."}</Empty>}
@@ -175,11 +179,11 @@ function MovesTab({ tenant }) {
   const many = new Set(rows.map((r) => r.branch)).size > 1;
   return (
     <section className="card pf-panel">
-      <div className="pf-toolbar">
+      <div className="pf-toolbar"><div className="pf-toolbar-filters">
         <Select aria-label="Show changes" value={kind} onChange={(v) => { setKind(v); setLimit(100); }} options={[{ id: "", label: "All changes" }, ...Object.entries(KIND).map(([id, label]) => ({ id, label }))]} />
         <Field label="From" optional><Input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setLimit(100); }} /></Field>
         <Field label="To" optional><Input type="date" value={to} onChange={(e) => { setTo(e.target.value); setLimit(100); }} /></Field>
-      </div>
+      </div></div>
       {data === null ? <Loading /> : <Table rows={rows} minWidth={820} empty={<Empty icon="history" title="No moves yet">Stock in, out, waste, counts and sales show here.</Empty>} columns={[
         { key: "t", label: "When", render: (m) => new Date(m.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) },
         { key: "i", label: "Item", render: (m) => <span className="pf-two"><b>{m.item}</b><small>{cap(m.place)}{many ? ` · ${m.branch}` : ""}</small></span> },

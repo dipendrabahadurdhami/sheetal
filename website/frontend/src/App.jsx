@@ -15,6 +15,7 @@ import { AuthModal } from "./components/AuthModal";
 import { Onboarding } from "./components/Onboarding";
 import { SiteGate } from "./components/SiteGate";
 import Home from "./pages/Home";
+import { HomeEntry } from "./pages/PhoneHome";
 import Listings from "./pages/Listings";
 import PropertyDetail from "./pages/PropertyDetail";
 import ListingDetail from "./pages/ListingDetail";
@@ -108,7 +109,7 @@ export default function App() {
       <Header />
       <main>
         <Routes>
-          <Route path="/" element={<Home />} />
+          <Route path="/" element={<HomeEntry Desktop={Home} />} />
           <Route path="/sale" element={<Listings purpose="sale" />} />
           <Route path="/rent" element={<Listings purpose="rent" />} />
           <Route path="/investment" element={<Catalog kind="invest" />} />

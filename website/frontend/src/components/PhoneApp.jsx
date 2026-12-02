@@ -197,14 +197,23 @@ function Banner() {
   );
 }
 
+/** The 8 quick tiles (Buy, Rent, Stays ... More). */
+export function HomeTiles() {
+  return (
+    <div className="pa-quick">{QUICK.map(([I, l, to, hot]) => (hot
+      ? <button key={l} type="button" className="pa-q" onClick={() => window.dispatchEvent(new Event("pa-open-menu"))}><span><I size={26} strokeWidth={1.75} /></span>{l}</button>
+      : <Link key={l} to={to} className="pa-q"><span><I size={26} strokeWidth={1.75} /></span>{l}</Link>))}</div>
+  );
+}
+
 /** The first screen of Home on a phone: about 150 px of search, then the banner and 8 quick tiles. */
 export function PhoneHomeTop() {
   const [open, setOpen] = useState(false);
   return (
     <section className="pa-home">
-      <button className="pa-pill" onClick={() => setOpen(true)}><Search size={20} /><span>Search homes, stays, land, projects</span><SlidersHorizontal size={18} /></button>
-      <div className="pa-types">{TYPES.map(([l, to], k) => <Link key={l} to={to} className={`pa-chip ${k === 0 ? "on" : ""}`}>{l}</Link>)}</div>
       <Banner />
+      <button className="pa-pill pa-pill-under" onClick={() => setOpen(true)}><Search size={20} /><span>Search homes, stays, land, projects</span><SlidersHorizontal size={18} /></button>
+      <div className="pa-types">{TYPES.map(([l, to], k) => <Link key={l} to={to} className={`pa-chip ${k === 0 ? "on" : ""}`}>{l}</Link>)}</div>
       <div className="pa-quick">{QUICK.map(([I, l, to, hot]) => (hot
         ? <button key={l} type="button" className="pa-q" onClick={() => window.dispatchEvent(new Event("pa-open-menu"))}><span><I size={26} strokeWidth={1.75} /></span>{l}</button>
         : <Link key={l} to={to} className="pa-q"><span><I size={26} strokeWidth={1.75} /></span>{l}</Link>))}</div>
@@ -241,11 +250,14 @@ export function SortSheet({ value, onChange, onClose }) {
 export function PhoneMenu({ onClose }) {
   const { user, setAuth, theme, setTheme } = useApp();
   const [open, setOpen] = useState("Explore");
+  const swipe = useRef(null);
   useLock();
   const name = user ? (user.name || [user.first_name, user.last_name].filter(Boolean).join(" ") || user.email) : null;
   return (
     <div className="pa-menu-wrap" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <nav className="pa-menu" aria-label="Menu">
+      <nav className="pa-menu" aria-label="Menu"
+        onTouchStart={(e) => { swipe.current = e.touches[0].clientY; }}
+        onTouchEnd={(e) => { if (swipe.current != null && swipe.current - e.changedTouches[0].clientY > 70 && e.target.closest(".pa-foot, .pa-mtop")) onClose(); swipe.current = null; }}>
         <div className="pa-mtop"><PhoneLogo /><button type="button" className="pa-hbtn" aria-label="Close menu" onClick={onClose}><X size={22} /></button></div>
         <div className="pa-groups">
           {GROUPS.map(([g, GI, rows, grid]) => (
