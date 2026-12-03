@@ -5,6 +5,7 @@ import React, { useEffect, useState } from "react";
 import { fdatetime } from "@sheetal/shared/core/format";
 import { Badge, Button, Empty, Field, Input, PageHead, Panel, Select, Stat, Table, Textarea, useToast, Loading } from "@sheetal/shared/core/ui";
 import { bizApi } from "../api";
+import { AutoReplyPanel } from "./AutoReplyPanel";
 
 function useApi(path, deps = []) {
   const [data, setData] = useState(null);
@@ -81,6 +82,7 @@ export function LiveChannels({ tenant }) {
           <Button disabled={!c.externalId || !c.name || c.accessToken.length < 20} onClick={() => act(bizApi("POST", "/channels", c), () => { setC({ kind: "whatsapp", externalId: "", name: "", accessToken: "" }); reload(); })}>Connect</Button>
         </div>
       </Panel>
+      <AutoReplyPanel tenant={tenant} />
       <Panel title="Calendar sync with other sites" sub="Stays booked on other sites block your rooms here (checked every 2 hours), and your bookings close the dates there.">
         {!feeds ? <Loading /> : <>
           {!feeds.exports.length ? <p className="muted pf-pad">Add rooms first; then each room type gets a calendar link.</p> : <div className="pf-pad pf-stack">

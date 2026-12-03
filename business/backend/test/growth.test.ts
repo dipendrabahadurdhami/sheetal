@@ -110,4 +110,22 @@ describe("WhatsApp", () => {
     // The token is stored encrypted and never listed.
     expect(JSON.stringify((await call("owner", "GET", "/channels")).json())).not.toContain("EAAG");
   });
+
+  it("answers by itself once the business switches it on: welcome, keyword, never the same answer twice", async () => {
+    const put = await call("owner", "PUT", "/auto-reply", { enabled: true, welcome: "Namaste!", rules: [{ words: "price, rate", reply: "Rs. 6000 a night." }] });
+    expect(put.statusCode).toBe(200);
+    const say = async (id: string, text: string) => {
+      const body = JSON.stringify({ object: "whatsapp_business_account", entry: [{ changes: [{ value: { metadata: { phone_number_id: "1100223344" }, messages: [{ from: "9779822222222", id, timestamp: String(Math.floor(Date.now() / 1000)), type: "text", text: { body: text } }] } }] }] });
+      const sig = `sha256=${createHmac("sha256", "meta-app-secret-123").update(body).digest("hex")}`;
+      expect((await app.inject({ method: "POST", url: "/v1/webhooks/meta", payload: body, headers: { "content-type": "application/json", "x-hub-signature-256": sig } })).statusCode).toBe(200);
+    };
+    const before = sent.length;
+    await say("a1", "Hello");
+    await say("a2", "What is the PRICE?");
+    await say("a3", "price please");
+    await say("a4", "ok");
+    expect(sent.slice(before).map((x) => (x.body as { text: { body: string } }).text.body)).toEqual(["Namaste!", "Rs. 6000 a night."]);
+    const lead = await app.db!.lead.findFirstOrThrow({ where: { contactKey: "whatsapp:9779822222222" }, include: { messages: true } });
+    expect(lead.messages.filter((m) => m.direction === "out")).toHaveLength(2);
+  });
 });

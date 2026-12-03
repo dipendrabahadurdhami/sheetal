@@ -18,13 +18,15 @@ import type { Vault } from "@sheetal/platform/auth/vault";
 import { leadPeople, notify } from "@sheetal/platform/notify/index";
 import { aiFor, extractLeads, type AiClient } from "@sheetal/backend-core/lib/ai";
 import { requireAiFeature } from "@sheetal/backend-core/domain/ai-features";
-import { readMetaWebhook } from "@sheetal/backend-core/lib/meta";
+import { readMetaWebhook, sendMetaText } from "@sheetal/backend-core/lib/meta";
+import { autoReplyIn, pickReply } from "@sheetal/backend-core/domain/autoReply";
+import type { Fetch } from "@sheetal/backend-core/lib/payments";
 import { headOffice } from "@sheetal/backend-core/domain/branches";
 import { FinderRepository } from "./finder.repository.js";
 
 type Tx = Prisma.TransactionClient;
 export type Ai = { client: AiClient; model: string; credits: Record<string, number>; own?: boolean; cap?: number };
-export interface FinderDeps { bus: EventBus; db: unknown; vault: Vault; ai?: Ai; log?: FastifyBaseLogger }
+export interface FinderDeps { bus: EventBus; db: unknown; vault: Vault; ai?: Ai; log?: FastifyBaseLogger; fetch?: Fetch }
 const dbOf = (ctx: BusinessContext): Tx => (ctx.tx ?? ctx.db) as unknown as Tx;
 
 export class FinderService {
@@ -82,15 +84,31 @@ export class FinderService {
             await this.repo.addMessage(tx, lead.id, msg.text, msg.at);
             await this.x.bus.publish(ctxFor(tx), "crm.lead.received", { id: lead.id, channel: msg.channel }, 1, { branchId: lead.branchId });
           });
+          await this.answer(acct, lead.id, msg, false, info.log);
         }
       } else {
         const branchId = await headOffice(this.db as never, acct.tenantId);
+        let leadId = "";
         await (this.db as unknown as { $transaction<R>(fn: (tx: Tx) => Promise<R>): Promise<R> }).$transaction(async (tx) => {
           const l = await this.repo.addLead(tx, { tenantId: acct.tenantId, branchId, kind: "chat", name: msg.name || "New contact", phone: msg.channel === "whatsapp" ? `+${msg.from}` : null, message: msg.text, contactKey: key, details: { channel: msg.channel, account: acct.externalId, contact: msg.from }, createdAt: msg.at, lastAt: msg.at });
           await this.x.bus.publish(ctxFor(tx), "crm.lead.received", { id: l.id, channel: msg.channel }, 1, { branchId });
+          leadId = l.id;
         });
         await notify(this.db as never, await leadPeople(this.db as never, acct.tenantId, branchId), { tenantId: acct.tenantId, type: "lead", title: `New ${msg.channel} message from ${msg.name || "someone"}`, message: msg.text.slice(0, 140), link: "/business/inbox" });
+        await this.answer(acct, leadId, msg, true, info.log);
       }
+    }
+  }
+
+  /** The business's automatic reply, when it switched one on. A reply that fails is logged; the message is already in the Inbox. */
+  private async answer(acct: { tenantId: string; externalId: string; accessToken: string }, leadId: string, msg: { channel: string; from: string; text: string }, first: boolean, log: FastifyBaseLogger) {
+    try {
+      const text = pickReply(autoReplyIn((await this.repo.tenantSettings(this.db, acct.tenantId))?.settings), msg.text, first);
+      if (!text || (await this.repo.sentLately(this.db, leadId, text))) return;
+      await sendMetaText({ channel: msg.channel, accountId: acct.externalId, token: this.x.vault.open(acct.accessToken), to: msg.from, text, fetch: this.x.fetch });
+      await this.repo.addAnswer(this.db, leadId, text);
+    } catch (e) {
+      log.warn({ err: e instanceof Error ? e.message : String(e), channel: msg.channel }, "automatic reply not sent");
     }
   }
 }

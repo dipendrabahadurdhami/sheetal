@@ -28,6 +28,12 @@ const channelOf = (c) => CHANNELS[c.channel] || CHANNELS.web;
 /** The fields of a lead change the server takes, with the version the lead was loaded with. */
 export const editBody = (lead, patch) => ({ ...patch, version: lead.version });
 
+/** A WhatsApp chat with this number (a 10-digit Nepali mobile gets 977 in front); free, sent from the person's own WhatsApp. */
+const whatsApp = (phone, text) => {
+  const d = String(phone).replace(/\D/g, "").replace(/^00/, "");
+  return `https://wa.me/${/^9\d{9}$/.test(d) ? `977${d}` : d}?text=${encodeURIComponent(text)}`;
+};
+
 export function InboxPage({ tenant, Finder, onChanged }) {
   const t = useT();
   const toast = useToast();
@@ -113,7 +119,7 @@ export function InboxPage({ tenant, Finder, onChanged }) {
                 <dt>{t("inbox.tags")}</dt><dd>{c.tags?.length ? c.tags.join(", ") : "—"}</dd>
                 {c.kind === "form" && c.details?.formTitle && <><dt>Form</dt><dd><a href="#" onClick={(e) => { e.preventDefault(); navigate("/business/forms/responses"); }}>{c.details.formTitle}</a></dd></>}
                 {c.email && <><dt>Email</dt><dd><a href={`mailto:${c.email}`}>{c.email}</a></dd></>}
-                {c.phone && <><dt>Phone</dt><dd className="tnum"><a href={`tel:${c.phone}`}>{c.phone}</a></dd></>}
+                {c.phone && <><dt>Phone</dt><dd className="tnum"><a href={`tel:${c.phone}`}>{c.phone}</a><br /><a className="btn btn-outline btn-sm" href={whatsApp(c.phone, `Namaste ${c.name}, this is ${tenant.name}. `)} target="_blank" rel="noreferrer"><Icon name="message-circle" size={15} />Open WhatsApp</a></dd></>}
               </dl>
               {Array.isArray(c.details?.matches) && <div className="pf-stack tight">
                 <b className="pf-subhead" style={{ margin: 0 }}>Listings that match</b>

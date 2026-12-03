@@ -14,6 +14,10 @@ export class FinderRepository {
   channel(d: Tx, externalId: string) { return d.channelAccount.findUnique({ where: { externalId } }); }
   openLead(d: Tx, tenantId: string, contactKey: string) { return d.lead.findFirst({ where: { tenantId, contactKey, status: { notIn: ["won", "lost"] } }, orderBy: { lastAt: "desc" } }); }
   sameMessage(d: Tx, leadId: string, body: string, at: Date) { return d.leadMessage.findFirst({ where: { leadId, body, createdAt: at } }); }
+  tenantSettings(d: Tx, tenantId: string) { return d.tenant.findUnique({ where: { id: tenantId }, select: { settings: true } }); }
+  /** The same answer already sent to this person today: don't repeat it (also stops two auto-repliers talking for ever). */
+  sentLately(d: Tx, leadId: string, body: string) { return d.leadMessage.findFirst({ where: { leadId, direction: "out", body, createdAt: { gt: new Date(Date.now() - 12 * 3600_000) } } }); }
+  addAnswer(d: Tx, leadId: string, body: string) { return d.leadMessage.create({ data: { leadId, direction: "out", body } }); }
   addMessage(d: Tx, leadId: string, body: string, at: Date) {
     return Promise.all([d.leadMessage.create({ data: { leadId, direction: "in", body, createdAt: at } }), d.lead.update({ where: { id: leadId }, data: { lastAt: at } })]);
   }

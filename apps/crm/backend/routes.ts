@@ -27,5 +27,5 @@ export async function leadRoutes(app: FastifyInstance, opts: LeadRoutesOptions) 
   });
   const ctxOf = async (req: FastifyRequest) => capContext(await opts.contextOf(req), "crm");
   new LeadController(service, ctxOf).register(app);
-  new FinderController(new FinderService({ bus: busOf(app, "crm"), db: host.db, vault: new Vault(host.config.SECRETS_KEY, host.config.NODE_ENV === "production"), ai: opts.ai }), ctxOf).register(app);
+  new FinderController(new FinderService({ bus: busOf(app, "crm"), db: host.db, vault: new Vault(host.config.SECRETS_KEY, host.config.NODE_ENV === "production"), ai: opts.ai, fetch: opts.fetch }), ctxOf).register(app);
 }

@@ -20,6 +20,7 @@ import { alertPeople, formIn, requirementHome } from "@sheetal/backend-core/doma
 import { checkAnswers } from "@sheetal/backend-core/domain/forms";
 import { AppError } from "@sheetal/platform/core/errors";
 import { infoOf, leadIntake } from "../intake.js";
+import { thankLead } from "@sheetal/backend-core/domain/autoReply";
 
 const LIVE: Prisma.ListingWhereInput = { status: { in: ["published", "sold", "rented"] } };
 const strict = (max: number) => ({ config: { rateLimit: { max, timeWindow: "1 minute" } } });
@@ -130,6 +131,7 @@ export async function engageRoutes(app: FastifyInstance) {
       const branchId = tenantId ? listing?.branchId ?? await headOffice(db, tenantId) : null;
       // The CRM app writes the lead, its audit line and its event in one transaction (P2-W6).
       const lead = await leadIntake(app).receive(infoOf(request), { tenantId, branchId, listingId: listing?.id, userId: request.user?.id, kind, name: b.name, email: b.email || null, phone: contact, message, details, ip: request.ip, public: board && !amount, ...feeData }, "website");
+      await thankLead(db, app.mailer, tenantId, b.email, b.name);
       // A requirement fee proof waits to be checked: by Sheetal, or by the business and the people it chose for payment alerts.
       if (feeData.feeStatus === "pending" && tenantId && own) {
         const chosen = await alertPeople(db, tenantId, own.alertUserIds);
@@ -181,6 +183,7 @@ export async function engageRoutes(app: FastifyInstance) {
     const c = await db.commitment.create({ data: { tenantId: l.tenantId, listingId: l.id, name: b.name, email: b.email || null, phone: b.phone, amount: BigInt(b.amount), status: "pledged", createdBy: request.user?.id ?? null } });
     const branchId = l.branchId ?? await headOffice(db, l.tenantId);
     await leadIntake(app).receive(infoOf(request), { tenantId: l.tenantId, branchId, listingId: l.id, userId: request.user?.id, kind: "invest", name: b.name, email: b.email || null, phone: b.phone, message: [`Wants to invest ${amount}.`, b.note].filter(Boolean).join("\n"), details: { amount: b.amount, commitment: c.id }, ip: request.ip }, "website");
+    await thankLead(db, app.mailer, l.tenantId, b.email, b.name);
     await notify(db, await leadPeople(db, l.tenantId, branchId), { tenantId: l.tenantId, type: "lead", title: `Investment pledge: ${amount} from ${b.name}`, message: `${l.title} (${l.code})`, link: "/business/inbox" });
     if (tenant?.email) await app.mailer.send({ to: tenant.email, subject: `Investment pledge ${amount} for ${l.code} from ${b.name}`, text: [`${b.name} wants to invest ${amount} in ${l.title} (${l.code}).`, "", `Phone: ${b.phone}`, b.email ? `Email: ${b.email}` : "", b.note ? `\n${b.note}` : "", "", "Call them with the agreement and payment details. The pledge is in your Inbox."].filter((x) => x !== "").join("\n") });
     return { status: 200, message: `Thank you. Your pledge of ${amount} is recorded. ${tenant?.name ?? "The business"} will call you with the agreement and payment details.` };
