@@ -4746,3 +4746,9 @@ html body .ab3-brands .ab3-brand-tile .ab3-logo { width: 100% !important; height
   .br-logos { display: flex; flex-wrap: wrap; justify-content: center; }
   .br-logos .br-tile { flex: 0 0 calc((100% - 20px) / 3); }
 }
+/* PC: all brand logos in one row (phones keep three across). White boxes behind some logos blend into the tile on the light theme. */
+@media (min-width: 901px) {
+  html body .ab3-brands { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; max-width: none; gap: 14px !important; }
+  html body .ab3-brands .ab3-brand-tile { height: 120px; }
+}
+html:not([data-theme~="dark"]):not([data-theme~="red"]) body :is(.ab3-brand-tile, .br-tile, .br-logo) img { mix-blend-mode: multiply; }
