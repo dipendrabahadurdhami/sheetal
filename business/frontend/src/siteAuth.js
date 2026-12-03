@@ -47,17 +47,19 @@ const GOOGLE_ERRORS = {
   suspended: "This account is suspended. Please contact Sheetal support.",
   off: "Sign in with Google is not available right now. Please use your email and password.",
   failed: "Google sign-in did not work. Please try again, or use your email and password.",
+  noemail: "Your Facebook account did not give us an email address. Please create your account with your email.",
+  exists: "This email already has a Sheetal account. Sign in with its password or with Google.",
 };
 
 /** Not offered inside our phone apps: Google refuses sign-in from an app's built-in web view. */
 export const canUseGoogle = () => !!SITE_API && !window.Capacitor?.isNativePlatform?.() && !/; wv\)/.test(navigator.userAgent);
 
-export function goGoogle(business = {}) {
+export function goGoogle(business = {}, provider = "google") { // "google" or "facebook"
   try { sessionStorage.setItem(GOOGLE_KEY, "1"); } catch { /* storage off */ }
   const q = new URLSearchParams({ from: "business" });
   if (business.type) q.set("type", business.type);
   if (business.name) q.set("name", business.name);
-  window.location.assign(`${SITE_API}/auth/google/start?${q}`);
+  window.location.assign(`${SITE_API}/auth/${provider}/start?${q}`);
 }
 
 /** Read once when the panel opens. A token is only accepted if this tab started the sign-in, so a link can't sign someone into another account. */
@@ -74,7 +76,9 @@ export const googleError = (() => {
     window.location.replace(pick ? "/business/plans" : "/business/"); // load again, signed in
     return "";
   }
-  return GOOGLE_ERRORS[error] || GOOGLE_ERRORS.failed;
+  const said = GOOGLE_ERRORS[error] || GOOGLE_ERRORS.failed;
+  if (h.get("via") !== "facebook" || error === "exists") return said;
+  return said.replace(/Google/g, "Facebook");
 })();
 
 /** The plan picked before signing in, opened on the Plans page right after (Plans.jsx reads and clears it). */

@@ -5,7 +5,7 @@
 
 import React, { useEffect, useState } from "react";
 import { fdatetime } from "@sheetal/shared/core/format";
-import { Badge, Button, Field, Input, Panel, Stat, ToggleRow, useToast, Loading } from "@sheetal/shared/core/ui";
+import { Badge, Button, Field, Input, Panel, Stat, ToggleRow, useToast, Loading, Select } from "@sheetal/shared/core/ui";
 import { adminApi, seenAdmin } from "../api";
 
 function useApi(path) {
@@ -20,12 +20,12 @@ export function LiveSetup() {
   const [ai, reloadAi] = useApi("/admin/settings/ai");
   const [meta, reloadMeta] = useApi("/admin/settings/meta");
   const [a, setA] = useState(null);
-  const [m, setM] = useState({ appSecret: "", verifyToken: "", appId: null, configId: null });
+  const [m, setM] = useState({ appSecret: "", verifyToken: "", appId: null, configId: null, signIn: null, loginAppId: null, loginAppSecret: "", loginConfigId: null });
   useEffect(() => { if (ai) setA({ enabled: ai.enabled, model: ai.model, apiKey: "", credits: ai.credits }); }, [ai]);
   const saveAi = () => adminApi("PUT", "/admin/settings/ai", { enabled: a.enabled, model: a.model, apiKey: a.apiKey || undefined, credits: Object.fromEntries(Object.entries(a.credits).map(([k, v]) => [k, Number(v)])) })
     .then((r) => { toast(r.message); reloadAi(); }).catch((e) => toast(e.message));
-  const saveMeta = () => adminApi("PUT", "/admin/settings/meta", { appSecret: m.appSecret || undefined, verifyToken: m.verifyToken || undefined, appId: m.appId ?? undefined, configId: m.configId ?? undefined })
-    .then((r) => { toast(r.message); setM({ appSecret: "", verifyToken: "", appId: null, configId: null }); reloadMeta(); }).catch((e) => toast(e.message));
+  const saveMeta = () => adminApi("PUT", "/admin/settings/meta", { appSecret: m.appSecret || undefined, verifyToken: m.verifyToken || undefined, appId: m.appId ?? undefined, configId: m.configId ?? undefined, signIn: m.signIn ?? undefined, loginAppId: m.loginAppId ?? undefined, loginAppSecret: m.loginAppSecret || undefined, loginConfigId: m.loginConfigId ?? undefined })
+    .then((r) => { toast(r.message); setM({ appSecret: "", verifyToken: "", appId: null, configId: null, signIn: null, loginAppId: null, loginAppSecret: "", loginConfigId: null }); reloadMeta(); }).catch((e) => toast(e.message));
   return (
     <>
     <div className="pf-split">
@@ -48,7 +48,12 @@ export function LiveSetup() {
           <Field label="Redirect address" hint="Paste this in Meta → Facebook Login for Business → Settings → Valid OAuth redirect URIs."><Input readOnly value={meta.redirectUrl ?? ""} onFocus={(e) => e.target.select()} /></Field>
           <Field label="App secret" hint={meta.hasAppSecret ? "Saved. Leave empty to keep it." : "Meta app → Settings → Basic."}><Input type="password" autoComplete="new-password" value={m.appSecret} onChange={(e) => setM({ ...m, appSecret: e.target.value })} /></Field>
           <Field label="Verify token" hint={meta.hasVerifyToken ? "Saved. Leave empty to keep it." : "Any long random text; type the same in Meta."}><Input type="password" autoComplete="new-password" value={m.verifyToken} onChange={(e) => setM({ ...m, verifyToken: e.target.value })} /></Field>
-          <Button disabled={!m.appSecret && !m.verifyToken && m.appId === null && m.configId === null} onClick={saveMeta}>Save Meta settings</Button>
+          <Field label="Show “Continue with Facebook” at sign-in"><Select value={m.signIn ?? meta.signIn ?? "off"} onChange={(e) => setM({ ...m, signIn: e.target.value })}><option value="off">Off</option><option value="on">On</option></Select></Field>
+          <Field label="Sign-in redirect address" hint="Also add this to Valid OAuth redirect URIs."><Input readOnly value={meta.loginRedirectUrl ?? ""} onFocus={(e) => e.target.select()} /></Field>
+          <Field label="Separate sign-in App ID (only if needed)" hint="Leave empty to use the App ID above."><Input value={m.loginAppId ?? meta.loginAppId ?? ""} onChange={(e) => setM({ ...m, loginAppId: e.target.value.replace(/\D/g, "") })} /></Field>
+          <Field label="Separate sign-in App secret" hint={meta.hasLoginAppSecret ? "Saved. Leave empty to keep it." : "Only with a separate sign-in App ID."}><Input type="password" autoComplete="off" value={m.loginAppSecret} onChange={(e) => setM({ ...m, loginAppSecret: e.target.value })} /></Field>
+          <Field label="Sign-in configuration ID (only if needed)"><Input value={m.loginConfigId ?? meta.loginConfigId ?? ""} onChange={(e) => setM({ ...m, loginConfigId: e.target.value.replace(/\D/g, "") })} /></Field>
+          <Button disabled={Object.values(m).every((v) => v === null || v === "")} onClick={saveMeta}>Save Meta settings</Button>
         </div>}
       </Panel>
     </div>

@@ -66,6 +66,8 @@ const GOOGLE_ERRORS = {
   suspended: "This account is suspended. Please contact Sheetal support.",
   off: "Sign in with Google is not available right now. Please use your email and password.",
   failed: "Google sign-in did not work. Please try again, or use your email and password.",
+  noemail: "Your Facebook account did not give us an email address. Please create your account with your email.",
+  exists: "This email already has a Sheetal account. Sign in with your password or with Google.",
 };
 export function GoogleReturn() {
   useSEO("Signing in", undefined, { noindex: true });
@@ -79,9 +81,14 @@ export function GoogleReturn() {
     const h = new URLSearchParams(window.location.hash.replace(/^#/, ""));
     window.history.replaceState(null, "", window.location.pathname); // take the token out of the address bar and the history
     const token = h.get("token");
-    if (!token) { setState(GOOGLE_ERRORS[h.get("error")] || GOOGLE_ERRORS.failed); return; }
+    const via = h.get("via") === "facebook" ? "Facebook" : "Google"; // the same page serves both
+    if (!token) {
+      const code = h.get("error"), said = GOOGLE_ERRORS[code] || GOOGLE_ERRORS.failed;
+      setState(via === "Facebook" && code !== "exists" ? said.replace(/Google/g, via) : said);
+      return;
+    }
     localStorage.setItem("sheetal_token", token);
-    loadUser().then(() => { toast("You are signed in with Google."); nav("/", { replace: true }); });
+    loadUser().then(() => { toast(`You are signed in with ${via}.`); nav("/", { replace: true }); });
   }, []);
   return <div className="container"><Empty icon={Loader2} title={state}><Link to="/">Go to home</Link></Empty></div>;
 }

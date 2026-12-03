@@ -28,8 +28,20 @@ export interface GoogleRouteOptions {
 const AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const COOKIE = "g_state";
-const TYPES = ["agency", "hotel", "host", "developer", "sponsor"] as const;
-type Pending = { verifier: string; business?: { type?: (typeof TYPES)[number]; name?: string } };
+export const BUSINESS_TYPES = ["agency", "hotel", "host", "developer", "sponsor"] as const;
+export type SocialBusiness = { type?: (typeof BUSINESS_TYPES)[number]; name?: string };
+type Pending = { verifier: string; business?: SocialBusiness };
+
+/** A new account (random password, email taken as proven) with its first business; used by Google and Facebook sign-in. */
+export async function createSocialUser(db: NonNullable<FastifyInstance["db"]>, p: { email: string; name?: string; first?: string; last?: string; picture?: string }, biz?: SocialBusiness) {
+  const { trialDays } = await platformSettings(db);
+  const userName = (p.name || p.email.split("@")[0]!).trim().slice(0, 60).padEnd(2, " ");
+  return db.$transaction(async (tx) => {
+    const u = await tx.user.create({ data: { email: p.email, userName, firstName: p.first || null, lastName: p.last || null, passwordHash: await hashPassword(randomBytes(24).toString("base64url")), emailVerifiedAt: new Date(), photoUrl: p.picture?.slice(0, 500), userType: "user" } });
+    await createWorkspace(tx, { ownerId: u.id, name: biz?.name ?? userName, type: biz?.type ?? "agency", email: p.email, trialDays, startOnApps: true });
+    return u;
+  });
+}
 const b64url = (b: Buffer) => b.toString("base64url");
 
 /** Whether the "Continue with Google" button should show (nothing secret). */
@@ -62,7 +74,7 @@ export async function googleRoutes(app: FastifyInstance, opts: GoogleRouteOption
   app.get("/auth/google/start", { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (request, reply) => {
     const from = request.query as { from?: string; type?: string; name?: string };
     const name = typeof from.name === "string" ? from.name.trim().slice(0, 80) : "";
-    const business = from.from === "business" ? { type: TYPES.find((t) => t === from.type), name: name.length >= 2 ? name : undefined } : undefined;
+    const business = from.from === "business" ? { type: BUSINESS_TYPES.find((t) => t === from.type), name: name.length >= 2 ? name : undefined } : undefined;
     const g = await read().catch(() => null);
     if (!g) return back(reply, "off", business);
     const state = b64url(randomBytes(24)), verifier = b64url(randomBytes(32));
@@ -111,13 +123,7 @@ export async function googleRoutes(app: FastifyInstance, opts: GoogleRouteOption
     if (user?.platformRole) return back(reply, "staff", biz);   // Sheetal staff use their own sign-in
     if (user && user.status !== "active") return back(reply, "suspended", biz);
     if (!user) {
-      const { trialDays } = await platformSettings(db);
-      const userName = (profile.name || profile.email.split("@")[0]!).trim().slice(0, 60).padEnd(2, " ");
-      user = await db.$transaction(async (tx) => {
-        const u = await tx.user.create({ data: { email: profile.email!, userName, firstName: profile.first || null, lastName: profile.last || null, passwordHash: await hashPassword(b64url(randomBytes(24))), emailVerifiedAt: new Date(), photoUrl: profile.picture?.slice(0, 500), userType: "user" } });
-        await createWorkspace(tx, { ownerId: u.id, name: biz?.name ?? userName, type: biz?.type ?? "agency", email: profile.email!, trialDays, startOnApps: true });
-        return u;
-      });
+      user = await createSocialUser(db, { ...profile, email: profile.email }, biz);
       await db.auditLog.create({ data: { action: "register", actorId: user.id, ip: request.ip, meta: { via: "google" } } });
     } else {
       // Google has proven the address; fill what is empty (or a leftover single character from the old site), never overwrite good details.
