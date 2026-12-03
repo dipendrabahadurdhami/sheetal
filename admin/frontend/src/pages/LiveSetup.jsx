@@ -20,12 +20,12 @@ export function LiveSetup() {
   const [ai, reloadAi] = useApi("/admin/settings/ai");
   const [meta, reloadMeta] = useApi("/admin/settings/meta");
   const [a, setA] = useState(null);
-  const [m, setM] = useState({ appSecret: "", verifyToken: "" });
+  const [m, setM] = useState({ appSecret: "", verifyToken: "", appId: null, configId: null });
   useEffect(() => { if (ai) setA({ enabled: ai.enabled, model: ai.model, apiKey: "", credits: ai.credits }); }, [ai]);
   const saveAi = () => adminApi("PUT", "/admin/settings/ai", { enabled: a.enabled, model: a.model, apiKey: a.apiKey || undefined, credits: Object.fromEntries(Object.entries(a.credits).map(([k, v]) => [k, Number(v)])) })
     .then((r) => { toast(r.message); reloadAi(); }).catch((e) => toast(e.message));
-  const saveMeta = () => adminApi("PUT", "/admin/settings/meta", { appSecret: m.appSecret || undefined, verifyToken: m.verifyToken || undefined })
-    .then((r) => { toast(r.message); setM({ appSecret: "", verifyToken: "" }); reloadMeta(); }).catch((e) => toast(e.message));
+  const saveMeta = () => adminApi("PUT", "/admin/settings/meta", { appSecret: m.appSecret || undefined, verifyToken: m.verifyToken || undefined, appId: m.appId ?? undefined, configId: m.configId ?? undefined })
+    .then((r) => { toast(r.message); setM({ appSecret: "", verifyToken: "", appId: null, configId: null }); reloadMeta(); }).catch((e) => toast(e.message));
   return (
     <>
     <div className="pf-split">
@@ -43,9 +43,12 @@ export function LiveSetup() {
       <Panel title="Meta (WhatsApp, Messenger, Instagram)" className="side" sub="From Sheetal's Meta app. Businesses then connect their own number or page in /business → Channels." pad>
         {!meta ? <Loading /> : <div className="pf-stack">
           <Field label="Webhook URL" hint="Paste this in the Meta app's webhook settings."><Input readOnly value={meta.webhookUrl} onFocus={(e) => e.target.select()} /></Field>
+          <Field label="App ID" hint="Meta app → App settings → Basic. Needed for Continue with Facebook."><Input value={m.appId ?? meta.appId ?? ""} onChange={(e) => setM({ ...m, appId: e.target.value.replace(/\D/g, "") })} /></Field>
+          <Field label="Login configuration ID (optional)" hint="Meta app → Facebook Login for Business → Configurations."><Input value={m.configId ?? meta.configId ?? ""} onChange={(e) => setM({ ...m, configId: e.target.value.replace(/\D/g, "") })} /></Field>
+          <Field label="Redirect address" hint="Paste this in Meta → Facebook Login for Business → Settings → Valid OAuth redirect URIs."><Input readOnly value={meta.redirectUrl ?? ""} onFocus={(e) => e.target.select()} /></Field>
           <Field label="App secret" hint={meta.hasAppSecret ? "Saved. Leave empty to keep it." : "Meta app → Settings → Basic."}><Input type="password" autoComplete="new-password" value={m.appSecret} onChange={(e) => setM({ ...m, appSecret: e.target.value })} /></Field>
           <Field label="Verify token" hint={meta.hasVerifyToken ? "Saved. Leave empty to keep it." : "Any long random text; type the same in Meta."}><Input type="password" autoComplete="new-password" value={m.verifyToken} onChange={(e) => setM({ ...m, verifyToken: e.target.value })} /></Field>
-          <Button disabled={!m.appSecret && !m.verifyToken} onClick={saveMeta}>Save Meta settings</Button>
+          <Button disabled={!m.appSecret && !m.verifyToken && m.appId === null && m.configId === null} onClick={saveMeta}>Save Meta settings</Button>
         </div>}
       </Panel>
     </div>

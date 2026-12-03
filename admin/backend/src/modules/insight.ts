@@ -137,15 +137,18 @@ export async function adminInsightRoutes(app: FastifyInstance) {
 
   app.get("/admin/settings/meta", async (request) => {
     staffOf(request, "platform.settings.read+platform.settings.update");
-    const v = ((await db().appSetting.findUnique({ where: { key: "meta" } }))?.value ?? {}) as { appSecret?: string; verifyToken?: string };
-    return { data: { hasAppSecret: !!v.appSecret, hasVerifyToken: !!v.verifyToken, webhookUrl: `${app.config.API_URL.replace(/\/$/, "")}/v1/webhooks/meta` } };
+    const v = ((await db().appSetting.findUnique({ where: { key: "meta" } }))?.value ?? {}) as { appSecret?: string; verifyToken?: string; appId?: string; configId?: string };
+    // Meta calls the business API (the Inbox lives there), not the address this admin API knows as its own.
+    const bizApi = app.config.API_URL.replace("://api.", "://api-business.").replace(/\/$/, "");
+    return { data: { hasAppSecret: !!v.appSecret, hasVerifyToken: !!v.verifyToken, appId: v.appId ?? "", configId: v.configId ?? "", webhookUrl: `${bizApi}/v1/webhooks/meta`, redirectUrl: `${app.config.SITE_URL.replace(/\/$/, "")}/business/channels` } };
   });
   app.put("/admin/settings/meta", async (request) => {
     const s = staffOf(request, "platform.settings.read+platform.settings.update");
     if (s.role !== "super_admin") throw badRequest("Only the super admin can change Meta keys.");
-    const b = z.object({ appSecret: z.string().trim().min(16).max(200).optional(), verifyToken: z.string().trim().min(12).max(200).optional() }).parse(request.body);
-    const cur = ((await db().appSetting.findUnique({ where: { key: "meta" } }))?.value ?? {}) as { appSecret?: string; verifyToken?: string };
-    const next = { appSecret: b.appSecret ? vault.seal(b.appSecret) : cur.appSecret, verifyToken: b.verifyToken ? vault.seal(b.verifyToken) : cur.verifyToken };
+    const b = z.object({ appSecret: z.string().trim().min(16).max(200).optional(), verifyToken: z.string().trim().min(12).max(200).optional(),
+      appId: z.string().trim().regex(/^(\d{5,30})?$/, "The App ID is digits only.").optional(), configId: z.string().trim().regex(/^(\d{5,30})?$/, "The configuration ID is digits only.").optional() }).parse(request.body);
+    const cur = ((await db().appSetting.findUnique({ where: { key: "meta" } }))?.value ?? {}) as { appSecret?: string; verifyToken?: string; appId?: string; configId?: string };
+    const next = { appSecret: b.appSecret ? vault.seal(b.appSecret) : cur.appSecret, verifyToken: b.verifyToken ? vault.seal(b.verifyToken) : cur.verifyToken, appId: b.appId ?? cur.appId, configId: b.configId ?? cur.configId };
     await db().appSetting.upsert({ where: { key: "meta" }, create: { key: "meta", value: next }, update: { value: next } });
     await audit(s.user.id, request.ip, "settings.meta", "Meta app");
     return { message: "Meta settings saved." };

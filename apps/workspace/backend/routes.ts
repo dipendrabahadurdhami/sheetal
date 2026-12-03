@@ -42,6 +42,7 @@ import { TeamService, type TeamUser } from "./team.service.js";
 export interface WorkspaceRoutesOptions { contextOf: (req: FastifyRequest) => Promise<BusinessContext>; /** DNS lookups for email domains (tests swap it). */ resolver?: Resolver;
   /** The platform's Cloudflare connection for "Add the records for me" (tests swap it); otherwise read from Admin → Setup center → Cloudflare. */ cloudflare?: () => Promise<CloudflareAccess | null>; cloudflareFetch?: FetchLike;
   /** A system context of one business, for webmail (sheetalproperty.com/mail). Without it, webmail is off. */ systemContextOf?: (tenantId: string, requestId: string) => Promise<BusinessContext>;
+  /** The calls to Meta for "Continue with Facebook" (tests swap it). */ metaFetch?: typeof fetch;
   /** The AI to use (tests swap it); otherwise the business's own key or Sheetal's. */ ai?: { client: AiClient; model: string; credits: Record<string, number>; own?: boolean; cap?: number } }
 
 export async function workspaceRoutes(app: FastifyInstance, opts: WorkspaceRoutesOptions) {
@@ -56,7 +57,7 @@ export async function workspaceRoutes(app: FastifyInstance, opts: WorkspaceRoute
   new OverviewController(new OverviewService(), opts.contextOf).register(app);
   new SetupController(new SetupService(), opts.contextOf).register(app);
   new DataController(new DataService({ bus: busOf(app, "workspace"), catalogKinds: () => catalogKindsNow(host.db as never) }), opts.contextOf).register(app);
-  new GrowthController(new GrowthService({ bus: busOf(app, "workspace"), db: host.db, vault: new Vault(host.config.SECRETS_KEY, host.config.NODE_ENV === "production"), ai: opts.ai }), opts.contextOf).register(app);
+  new GrowthController(new GrowthService({ bus: busOf(app, "workspace"), db: host.db, vault: new Vault(host.config.SECRETS_KEY, host.config.NODE_ENV === "production"), ai: opts.ai, siteUrl: host.config.SITE_URL, fetch: opts.metaFetch }), opts.contextOf).register(app);
   const mailService = new MailService({
     bus: busOf(app, "workspace"), db: host.db, vault: new Vault(host.config.SECRETS_KEY, host.config.NODE_ENV === "production"),
     resolver: opts.resolver ?? systemResolver, mailHost: host.config.MAIL_HOST, inboundSecret: host.config.MAIL_INBOUND_SECRET, log: app.log,

@@ -72,7 +72,7 @@ export async function buildApp(config: Config, deps: AppDeps & { resolver?: Reso
   await app.register(supportSessionRoutes, { prefix: "/v1" });
   await app.register(workspaceRoutes, { prefix: "/v1", contextOf: businessContextOf,
     systemContextOf: (tenantId, requestId) => buildSystemContext({ db: app.db as never, log: app.log, tenantId, handlerId: "workspace.webmail", requestId }, { effectiveLimits: (db, t, plan) => effectiveLimits(db, t, plan) }) as never,
-    resolver: deps.resolver, ai: deps.ai, cloudflare: deps.cloudflare, cloudflareFetch: deps.cloudflareFetch as never });   // branches, settings, check-ups, team, overview, import/export, forms, email, growth
+    resolver: deps.resolver, ai: deps.ai, metaFetch: deps.fetch, cloudflare: deps.cloudflare, cloudflareFetch: deps.cloudflareFetch as never });   // branches, settings, check-ups, team, overview, import/export, forms, email, growth
   await app.register(reviewRoutes, { prefix: "/v1", contextOf: businessContextOf });
   await app.register(verificationRoutes, { prefix: "/v1" });
   await app.register(hiringRoutes, { prefix: "/v1" });   // jobs on the website's Careers page

@@ -18,12 +18,18 @@ import type { Vault } from "@sheetal/platform/auth/vault";
 import { aiFor, creditsUsed, type AiClient } from "@sheetal/backend-core/lib/ai";
 import { GrowthRepository } from "./growth.repository.js";
 import { SETTINGS_PERM } from "./workspace.service.js";
+import { dialogUrl, pagesFor, subscribePage, type MetaApp, type Page } from "./facebook.js";
+import { actorIdOf } from "@sheetal/platform/core/context";
+import type { Fetch } from "@sheetal/backend-core/lib/payments";
 
 type Ai = { client: AiClient; model: string; credits: Record<string, number>; own?: boolean; cap?: number };
 class GrowthBase extends BaseRepository<BusinessEntity, never, never> {
   constructor() { super({ model: "channelAccount", branchField: null, ownerField: null, label: "This channel", filterable: {}, sortable: ["createdAt"], defaultSort: [{ field: "createdAt", dir: "asc" }] }); }
 }
-export interface GrowthDeps { bus: EventBus; db: unknown; vault: Vault; ai?: Ai }
+export interface GrowthDeps { bus: EventBus; db: unknown; vault: Vault; ai?: Ai; siteUrl?: string; fetch?: Fetch }
+
+// The two short-lived sealed values of "Continue with Facebook": which business and person started it, and the pages Facebook returned.
+type Sealed = { t: string; u: string | null; e: number; pages?: Page[] };
 
 export class GrowthService extends BaseService<BusinessEntity, never, never> {
   readonly growth = new GrowthRepository();
@@ -71,6 +77,63 @@ export class GrowthService extends BaseService<BusinessEntity, never, never> {
       await this.deps.bus.publish(tx, "workspace.channel.connected", { id: c.id, kind: b.kind }, 1);
     });
     return { message: `${b.name} connected. New messages arrive in the Inbox.` };
+  }
+  // ── Continue with Facebook ──
+  private async metaApp(): Promise<MetaApp | null> {
+    const db = this.x.db as { appSetting: { findUnique(a: { where: { key: string } }): Promise<{ value: unknown } | null> } };
+    const v = ((await db.appSetting.findUnique({ where: { key: "meta" } }))?.value ?? {}) as { appId?: string; appSecret?: string; configId?: string };
+    return v.appId && v.appSecret ? { appId: v.appId, appSecret: this.x.vault.open(v.appSecret), configId: v.configId || undefined } : null;
+  }
+  private redirectUri() { return `${(this.x.siteUrl ?? "https://sheetalproperty.com").replace(/\/$/, "")}/business/channels`; }
+  private seal(ctx: BusinessContext, aad: string, extra: { pages?: Page[] } = {}) {
+    return this.x.vault.seal(JSON.stringify({ t: ctx.business.id, u: actorIdOf(ctx), e: Date.now() + 15 * 60_000, ...extra } satisfies Sealed), aad);
+  }
+  private unseal(ctx: BusinessContext, aad: string, value: string): Sealed {
+    let s: Sealed;
+    try { s = JSON.parse(this.x.vault.open(value, aad)) as Sealed; } catch { throw badRequest("That Facebook sign-in can't be used. Click Continue with Facebook again."); }
+    if (s.e < Date.now()) throw badRequest("That took too long. Click Continue with Facebook again.");
+    if (s.t !== ctx.business.id || s.u !== actorIdOf(ctx)) throw badRequest("You started this from another business or account. Switch back to it and click Continue with Facebook again.");
+    return s;
+  }
+  private async facebook(ctx: BusinessContext) {
+    this.refuseReadOnly(ctx);
+    this.need(ctx, SETTINGS_PERM);
+    const app = await this.metaApp();
+    if (!app) throw badRequest("Continue with Facebook isn't switched on yet.");
+    return app;
+  }
+  async facebookStatus(ctx: BusinessContext) {
+    this.need(ctx, SETTINGS_PERM, "crm.message.reply");
+    return { enabled: !!(await this.metaApp()) };
+  }
+  async facebookStart(ctx: BusinessContext) {
+    const app = await this.facebook(ctx);
+    return { url: dialogUrl(app, this.redirectUri(), this.seal(ctx, "fb-state")) };
+  }
+  async facebookPages(ctx: BusinessContext, raw: unknown) {
+    const app = await this.facebook(ctx);
+    const b = z.object({ code: z.string().min(5).max(2000), state: z.string().min(20).max(2000) }).parse(raw);
+    this.unseal(ctx, "fb-state", b.state);
+    const pages = await pagesFor(this.x.fetch ?? fetch, app, this.redirectUri(), b.code);
+    if (!pages.length) throw badRequest("Facebook returned no pages. Sign in with the account that manages your page, and tick the page when Facebook asks.");
+    const mine = new Set((await this.growth.channels(ctx)).map((c) => (c as unknown as { externalId: string }).externalId));
+    return { pages: pages.map((p) => ({ id: p.id, name: p.name, connected: mine.has(p.id) })), ticket: this.seal(ctx, "fb-pages", { pages }) };
+  }
+  async facebookConnect(ctx: BusinessContext, raw: unknown) {
+    await this.facebook(ctx);
+    const b = z.object({ ticket: z.string().min(20).max(200_000), pageId: z.string().regex(/^\d{5,30}$/) }).parse(raw);
+    const page = this.unseal(ctx, "fb-pages", b.ticket).pages?.find((p) => p.id === b.pageId);
+    if (!page) throw badRequest("Pick one of the listed pages.");
+    const before = (await this.growth.channelByExternalId(ctx, page.id)) as unknown as { id: string; tenantId: string } | null;
+    if (before && before.tenantId !== ctx.business.id) throw badRequest("That page is already connected to another business.");
+    await subscribePage(this.x.fetch ?? fetch, page);
+    await this.inTransaction(ctx, async (tx) => {
+      if (before) await this.growth.removeChannel(tx, before.id); // connecting again just renews the token
+      const c = await this.growth.addChannel(tx, { kind: "messenger", externalId: page.id, name: page.name.slice(0, 80), accessToken: this.x.vault.seal(page.token) });
+      await this.writeAudit(tx, "channel.connected", `messenger ${page.name}`);
+      await this.deps.bus.publish(tx, "workspace.channel.connected", { id: c.id, kind: "messenger" }, 1);
+    });
+    return { message: `${page.name} connected. New messages arrive in the Inbox.` };
   }
   async disconnect(ctx: BusinessContext, id: string) {
     this.refuseReadOnly(ctx);

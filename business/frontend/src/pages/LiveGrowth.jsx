@@ -13,6 +13,44 @@ function useApi(path, deps = []) {
   return [data, () => setTick((n) => n + 1)];
 }
 
+// "Continue with Facebook": sign in at Facebook, come back with a one-time code, pick the page. The code is read once per visit.
+let fbReturn = (() => {
+  const q = new URLSearchParams(window.location.search);
+  return q.get("state") && (q.get("code") || q.get("error")) ? { code: q.get("code"), state: q.get("state") } : null;
+})();
+
+function FacebookConnect({ tenant, onConnected }) {
+  const toast = useToast();
+  const [status] = useApi("/channels/facebook", [tenant.id]);
+  const [found, setFound] = useState(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!status?.enabled || !fbReturn) return;
+    const back = fbReturn; fbReturn = null;
+    window.history.replaceState({}, "", window.location.pathname);
+    if (!back.code) { toast("Facebook sign-in was cancelled."); return; }
+    setBusy(true);
+    bizApi("POST", "/channels/facebook/pages", back).then((r) => setFound(r.data)).catch((e) => toast(e.message)).finally(() => setBusy(false));
+  }, [status]);
+  if (!status?.enabled) return null;
+  const start = () => { setBusy(true); bizApi("POST", "/channels/facebook/start").then((r) => { window.location.href = r.data.url; }).catch((e) => { toast(e.message); setBusy(false); }); };
+  const connect = (p) => { setBusy(true); bizApi("POST", "/channels/facebook/connect", { ticket: found.ticket, pageId: p.id }).then((r) => { toast(r.message); setFound(null); onConnected(); }).catch((e) => toast(e.message)).finally(() => setBusy(false)); };
+  return (
+    <div className="pf-pad pf-stack">
+      {!found ? <>
+        <Button icon="message-circle" disabled={busy} onClick={start}>{busy ? "Please wait…" : "Continue with Facebook"}</Button>
+        <p className="small muted" style={{ margin: 0 }}>Sign in at Facebook and choose your business page. Messages sent to the page then arrive in your Inbox.</p>
+      </> : <>
+        <b>Choose the page to connect</b>
+        <ul className="pf-list">{found.pages.map((p) => (
+          <li key={p.id}><span style={{ flex: 1 }}>{p.name}</span><Button size="sm" variant={p.connected ? "outline" : "primary"} disabled={busy} onClick={() => connect(p)}>{p.connected ? "Connect again" : "Connect"}</Button></li>
+        ))}</ul>
+        <Button size="sm" variant="ghost" onClick={() => setFound(null)}>Cancel</Button>
+      </>}
+    </div>
+  );
+}
+
 export function LiveChannels({ tenant }) {
   const toast = useToast();
   const [channels, reload] = useApi("/channels", [tenant.id]);
@@ -30,7 +68,9 @@ export function LiveChannels({ tenant }) {
           { key: "s", label: "Status", render: (r) => <Badge tone={r.active ? "done" : "neutral"}>{r.active ? "Connected" : "Off"}</Badge> },
           { key: "x", label: "", align: "right", render: (r) => <Button size="sm" variant="ghost" onClick={() => window.confirm(`Disconnect ${r.name}?`) && act(bizApi("POST", `/channels/${r.id}/disconnect`), reload)}>Disconnect</Button> },
         ]} />}
+        <FacebookConnect tenant={tenant} onConnected={reload} />
         <div className="pf-pad pf-stack">
+          <b>Or enter the details yourself (WhatsApp, Instagram or a page)</b>
           <div className="pf-grid-2 tight"><Field label="Channel"><Select value={c.kind} onChange={(v) => setC({ ...c, kind: v })} options={[["whatsapp", "WhatsApp"], ["messenger", "Messenger (Facebook page)"], ["instagram", "Instagram"]].map(([id, label]) => ({ id, label }))} /></Field>
             <Field label="Name"><Input value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} placeholder="e.g. Front desk WhatsApp" /></Field></div>
           <Field label={c.kind === "whatsapp" ? "Phone number ID" : "Page ID"} hint="From Meta Business Suite → WhatsApp or page settings."><Input value={c.externalId} onChange={(e) => setC({ ...c, externalId: e.target.value.replace(/\D/g, "") })} /></Field>

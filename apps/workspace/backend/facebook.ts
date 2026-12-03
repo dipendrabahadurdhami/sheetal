@@ -1,0 +1,40 @@
+// "Continue with Facebook": the calls to Meta that let a business connect its own Facebook page without copying ids or tokens.
+// Where it fits: GrowthService (Channels page). The Meta app (id, secret, optional Login configuration id) is Sheetal's, set in Admin -> Setup center.
+// How it works: the business signs in at Facebook and comes back to /business/channels with a one-time code; the server swaps it for the person's
+// token (made long-lived so page tokens don't expire in an hour), lists their pages, and subscribes the chosen page to messages.
+// Rules: tokens never reach the browser in the clear; nothing here touches the database.
+
+import { badRequest } from "@sheetal/platform/core/errors";
+import type { Fetch } from "@sheetal/backend-core/lib/payments";
+
+const GRAPH = "https://graph.facebook.com/v21.0";
+const SCOPES = "pages_show_list,pages_messaging,pages_manage_metadata,business_management";
+
+export interface MetaApp { appId: string; appSecret: string; configId?: string }
+export interface Page { id: string; name: string; token: string }
+
+export function dialogUrl(app: MetaApp, redirectUri: string, state: string) {
+  const q = new URLSearchParams({ client_id: app.appId, redirect_uri: redirectUri, state, response_type: "code" });
+  // A Facebook Login for Business app names its permissions in a configuration; otherwise they are asked for here.
+  if (app.configId) { q.set("config_id", app.configId); q.set("override_default_response_type", "true"); } else q.set("scope", SCOPES);
+  return `https://www.facebook.com/v21.0/dialog/oauth?${q}`;
+}
+
+async function graph<T>(f: Fetch, url: string, init?: RequestInit): Promise<T> {
+  const res = await f(url, init);
+  const j = (await res.json().catch(() => null)) as (T & { error?: { message?: string } }) | null;
+  if (!res.ok || !j) throw badRequest(`Facebook said: ${j?.error?.message ?? `error ${res.status}`}`);
+  return j;
+}
+
+export async function pagesFor(f: Fetch, app: MetaApp, redirectUri: string, code: string): Promise<Page[]> {
+  const base = { client_id: app.appId, client_secret: app.appSecret };
+  const short = await graph<{ access_token: string }>(f, `${GRAPH}/oauth/access_token?${new URLSearchParams({ ...base, redirect_uri: redirectUri, code })}`);
+  const long = await graph<{ access_token: string }>(f, `${GRAPH}/oauth/access_token?${new URLSearchParams({ ...base, grant_type: "fb_exchange_token", fb_exchange_token: short.access_token })}`);
+  const list = await graph<{ data?: { id: string; name: string; access_token?: string }[] }>(f, `${GRAPH}/me/accounts?fields=id,name,access_token&limit=100`, { headers: { Authorization: `Bearer ${long.access_token}` } });
+  return (list.data ?? []).filter((p) => p.access_token).map((p) => ({ id: p.id, name: p.name, token: p.access_token! }));
+}
+
+export async function subscribePage(f: Fetch, page: Page) {
+  await graph(f, `${GRAPH}/${encodeURIComponent(page.id)}/subscribed_apps?subscribed_fields=messages`, { method: "POST", headers: { Authorization: `Bearer ${page.token}` } });
+}

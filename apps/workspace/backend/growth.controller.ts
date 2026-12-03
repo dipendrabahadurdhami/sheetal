@@ -1,5 +1,5 @@
 // The HTTP side of the Workspace's growth tools, exactly as the panel calls them: GET /ai/usage, GET /analytics, GET /channels, POST /channels,
-// POST /channels/:id/disconnect. Rules: no business logic and no Prisma here.
+// POST /channels/:id/disconnect, and "Continue with Facebook": GET /channels/facebook, POST /channels/facebook/start, /pages, /connect. Rules: no business logic and no Prisma here.
 
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { BaseController } from "@sheetal/platform/core/controller";
@@ -16,6 +16,10 @@ export class GrowthController extends BaseController<never, never, never> {
     app.get("/analytics", async (req) => ({ data: await s.analytics(await ctx(req), req.query) }));
     app.get("/channels", async (req) => ({ data: await s.channels(await ctx(req)) }));
     app.post("/channels", async (req) => s.connect(await ctx(req), req.body));
+    app.get("/channels/facebook", async (req) => ({ data: await s.facebookStatus(await ctx(req)) }));
+    app.post("/channels/facebook/start", async (req) => ({ data: await s.facebookStart(await ctx(req)) }));
+    app.post("/channels/facebook/pages", async (req) => ({ data: await s.facebookPages(await ctx(req), req.body) }));
+    app.post("/channels/facebook/connect", async (req) => s.facebookConnect(await ctx(req), req.body));
     app.post<{ Params: { id: string } }>("/channels/:id/disconnect", async (req) => s.disconnect(await ctx(req), req.params.id));
   }
 }

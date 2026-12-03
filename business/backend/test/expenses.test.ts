@@ -139,7 +139,7 @@ describe("recurring expenses", () => {
     expect(await app.db!.expense.count({ where: { recurringId: rid, forMonth: "2099-03" } })).toBe(1);
   });
 
-  it("makes nothing while paused, and again after it is resumed; a stopped one is final", async () => {
+  it("makes nothing while paused, and again after it is resumed; a stopped one makes nothing and can be resumed", async () => {
     expect((await call("owner", "POST", `/expenses/recurring/${rid}/pause`)).statusCode).toBe(200);
     expect(await generateDueExpenses(app.db!, { today: "2099-04-10" })).toBe(0);
     expect((await call("owner", "POST", `/expenses/recurring/${rid}/pause`)).statusCode).toBe(400);
@@ -147,7 +147,8 @@ describe("recurring expenses", () => {
     expect(await generateDueExpenses(app.db!, { today: "2099-04-10" })).toBe(1);
     expect((await call("owner", "POST", `/expenses/recurring/${rid}/stop`)).statusCode).toBe(200);
     expect(await generateDueExpenses(app.db!, { today: "2099-05-10" })).toBe(0);
-    expect((await call("owner", "POST", `/expenses/recurring/${rid}/resume`)).statusCode).toBe(400);
+    expect((await call("owner", "POST", `/expenses/recurring/${rid}/resume`)).statusCode).toBe(200); // a stopped one can be started again
+    expect((await call("owner", "POST", `/expenses/recurring/${rid}/stop`)).statusCode).toBe(200);
     expect((await call("owner", "PUT", `/expenses/recurring/${rid}`, { category: "rent", amount: 1, dayOfMonth: 1, method: "cash" })).statusCode).toBe(400);
     expect((await call("owner", "GET", "/expenses/recurring")).json().data[0].status).toBe("stopped"); // kept as history
   });
