@@ -11,6 +11,7 @@ import { PLANS } from "@sheetal/backend-core/domain/plans";
 import { createWorkspace } from "@sheetal/backend-core/modules/accounts/workspace";
 import { createSession } from "@sheetal/backend-core/modules/auth/sessions";
 import { buildApp } from "../src/app.js";
+import { pagesFor } from "../../../apps/workspace/backend/facebook.js";
 
 let app: FastifyInstance;
 const tok: Record<string, string> = {};
@@ -43,6 +44,15 @@ describe("Continue with Facebook", () => {
   it("is off until the Meta app is saved", async () => {
     expect((await call("owner", "GET", "/channels/facebook")).json().data).toEqual({ enabled: false });
     expect((await call("owner", "POST", "/channels/facebook/start")).statusCode).toBe(400);
+  });
+
+  it("finds the ticked page from the token's record when Facebook's page list is empty", async () => {
+    const found = await pagesFor((async (url: string) => {
+      const body = url.includes("/me/accounts") ? { data: [] } : url.includes("debug_token") ? { data: { granular_scopes: [{ scope: "pages_show_list", target_ids: ["1218129084951370"] }, { scope: "business_management", target_ids: ["999999"] }] } }
+        : url.includes("/1218129084951370?") ? { id: "1218129084951370", name: "Lakeside Page", access_token: "PAGE-TOKEN" } : { access_token: "USER-TOKEN" };
+      return { ok: true, status: 200, json: async () => body };
+    }) as unknown as typeof fetch, { appId: "1", appSecret: "s" }, "https://sheetal.test/business/channels", "code");
+    expect(found).toEqual([{ id: "1218129084951370", name: "Lakeside Page", token: "PAGE-TOKEN" }]);
   });
 
   it("connects a page without showing any token, and only for the business that started", async () => {

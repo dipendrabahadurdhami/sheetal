@@ -32,7 +32,15 @@ export async function pagesFor(f: Fetch, app: MetaApp, redirectUri: string, code
   const short = await graph<{ access_token: string }>(f, `${GRAPH}/oauth/access_token?${new URLSearchParams({ ...base, redirect_uri: redirectUri, code })}`);
   const long = await graph<{ access_token: string }>(f, `${GRAPH}/oauth/access_token?${new URLSearchParams({ ...base, grant_type: "fb_exchange_token", fb_exchange_token: short.access_token })}`);
   const list = await graph<{ data?: { id: string; name: string; access_token?: string }[] }>(f, `${GRAPH}/me/accounts?fields=id,name,access_token&limit=100`, { headers: { Authorization: `Bearer ${long.access_token}` } });
-  return (list.data ?? []).filter((p) => p.access_token).map((p) => ({ id: p.id, name: p.name, token: p.access_token! }));
+  let found = list.data ?? [];
+  // Facebook often leaves this list empty for a page held by a business portfolio, although the person ticked it. The token's own
+  // record names the ticked pages, so each is then asked for directly.
+  if (!found.length) {
+    const info = await graph<{ data?: { granular_scopes?: { scope: string; target_ids?: string[] }[] } }>(f, `${GRAPH}/debug_token?${new URLSearchParams({ input_token: long.access_token })}`, { headers: { Authorization: `Bearer ${app.appId}|${app.appSecret}` } });
+    const ids = [...new Set((info.data?.granular_scopes ?? []).filter((s) => s.scope.startsWith("pages_")).flatMap((s) => s.target_ids ?? []))].slice(0, 50);
+    found = await Promise.all(ids.map((id) => graph<{ id: string; name: string; access_token?: string }>(f, `${GRAPH}/${encodeURIComponent(id)}?fields=id,name,access_token`, { headers: { Authorization: `Bearer ${long.access_token}` } })));
+  }
+  return found.filter((p) => p.access_token).map((p) => ({ id: p.id, name: p.name, token: p.access_token! }));
 }
 
 export async function subscribePage(f: Fetch, page: Page) {
