@@ -9,7 +9,7 @@
 import React, { useEffect, useState } from "react";
 import { Icon } from "@sheetal/shared/core/icons";
 import { CodeInput } from "@sheetal/shared/components/CodeInput";
-import { keepSignIn, savePick, siteCall } from "../siteAuth";
+import { canUseGoogle, goGoogle, googleError, keepSignIn, savePick, siteCall } from "../siteAuth";
 
 const LENGTHS = [[1, "Monthly"], [6, "6 months"], [12, "1 year"]];
 const PER = { 1: "a month", 6: "for 6 months", 12: "for 1 year" };
@@ -18,7 +18,7 @@ const rs = (paisa) => `Rs. ${Math.round(paisa / 100).toLocaleString("en-IN")}`;
 const errOf = (x) => (x?.errors ? Object.values(x.errors).flat()[0] : x?.message) || "Something went wrong.";
 
 export function BusinessStart() {
-  const [step, setStep] = useState("plans"); // plans | account | code
+  const [step, setStep] = useState(googleError ? "account" : "plans"); // plans | account | code
   const [mode, setMode] = useState("signin"); // signin | signup
   const [data, setData] = useState(null);
   const [loadErr, setLoadErr] = useState("");
@@ -104,7 +104,13 @@ function Account({ mode, setMode, step, setStep, pick, months }) {
   const [f, setF] = useState({ name: "", email: "", phone: "", business: "", type: "agency", password: "" });
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useState(googleError);
+  const [google, setGoogle] = useState(false);
+  useEffect(() => { if (canUseGoogle()) siteCall("GET", "/site").then((r) => setGoogle(!!r?.data?.googleSignIn)).catch(() => {}); }, []);
+  const withGoogle = () => {
+    if (pick && pick !== "free") savePick(pick, months);
+    goGoogle(mode === "signup" ? { type: f.type, name: f.business.trim() } : {});
+  };
   const [note, setNote] = useState("");
   const [ticket, setTicket] = useState(null);
   const [code, setCode] = useState("");
@@ -185,6 +191,13 @@ function Account({ mode, setMode, step, setStep, pick, months }) {
           <div className="bs-types" role="group" aria-label="What kind of business?">{TYPES.map(([id, l, ic]) => <button type="button" key={id} className={`bs-type ${f.type === id ? "on" : ""}`} aria-pressed={f.type === id} onClick={() => setF({ ...f, type: id })}><Icon name={ic} size={18} /><span>{l}</span></button>)}</div>
         </div>
         <label className="field"><span>Mobile number</span><input className="input" type="tel" inputMode="tel" maxLength={20} autoComplete="tel" placeholder="98XXXXXXXX" value={f.phone} onChange={set("phone")} /></label>
+      </>}
+      {google && <>
+        <button type="button" className="btn btn-outline btn-lg btn-block" style={{ gap: 10 }} disabled={busy} onClick={withGoogle}>
+          <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.2 0-11.5-4.2-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>
+          Continue with Google
+        </button>
+        <p className="tiny muted" style={{ textAlign: "center" }}>or use your email</p>
       </>}
       <label className="field"><span>Email</span><input className="input" type="email" required autoComplete="email" inputMode="email" value={f.email} onChange={set("email")} /></label>
       <label className="field"><span>Password</span>

@@ -136,6 +136,18 @@ describe("Continue with Google", () => {
     expect((await app.inject({ method: "GET", url: "/v1/site", remoteAddress: ip() })).json().data.googleSignIn).toBe(true);
   });
 
+  it("returns to the business panel, and gives a new account the business type and name picked there", async () => {
+    const res = await app.inject({ method: "GET", url: "/v1/auth/google/start?from=business&type=hotel&name=Lakeside%20Homestay", remoteAddress: ip() });
+    const state = new URL(String(res.headers.location)).searchParams.get("state")!;
+    const done = await callback(`code=abc&state=${state}`, String(res.headers["set-cookie"]).split(";")[0]!);
+    expect(String(done.headers.location).startsWith("https://sheetalproperty.com/business/#google_token=")).toBe(true);
+    const t = await app.db!.tenant.findMany();
+    expect(t.map((x) => [x.name, x.type])).toEqual([["Lakeside Homestay", "hotel"]]);
+    const again = await app.inject({ method: "GET", url: "/v1/auth/google/start?from=business", remoteAddress: ip() });
+    const s2 = new URL(String(again.headers.location)).searchParams.get("state")!;
+    expect(String((await callback(`error=access_denied&state=${s2}`)).headers.location)).toContain("/business/#google_error=cancelled");
+  });
+
   it("treats the person cancelling at Google as a friendly error", async () => {
     expect(String((await callback("error=access_denied")).headers.location)).toContain("#error=cancelled");
   });

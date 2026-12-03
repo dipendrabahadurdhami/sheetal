@@ -4,6 +4,8 @@
 // How it works: the Client ID and secret come from Super Admin → Setup center → Google (only when it is live and "Show Continue with Google" is On).
 // A one-time "state" (kept in the cache and in a short cookie) and a PKCE code stop forged or replayed returns.
 // Rules: only a Google address that Google says is verified is accepted; an existing account with the same email is signed in (the email is proven);
+// The business panel adds ?from=business (plus the business type and name picked on its Create account tab) and is sent back to /business/
+// with #google_token or #google_error; only those two fixed return pages exist.
 // Sheetal staff accounts never sign in this way; the secret is never logged or sent to the browser.
 
 import { createHash, randomBytes } from "node:crypto";
@@ -26,6 +28,8 @@ export interface GoogleRouteOptions {
 const AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const COOKIE = "g_state";
+const TYPES = ["agency", "hotel", "host", "developer", "sponsor"] as const;
+type Pending = { verifier: string; business?: { type?: (typeof TYPES)[number]; name?: string } };
 const b64url = (b: Buffer) => b.toString("base64url");
 
 /** Whether the "Continue with Google" button should show (nothing secret). */
@@ -51,15 +55,18 @@ export async function googleRoutes(app: FastifyInstance, opts: GoogleRouteOption
   const site = () => app.config.SITE_URL.replace(/\/$/, "");
   const callbackUrl = () => `${app.config.API_URL.replace(/\/$/, "")}/v1/auth/google/callback`;
   const secure = () => app.config.NODE_ENV === "production";
-  const back = (reply: FastifyReply, what: string) => reply.redirect(`${site()}/google-signin#error=${encodeURIComponent(what)}`);
+  const back = (reply: FastifyReply, what: string, business?: unknown) => reply.redirect(business ? `${site()}/business/#google_error=${encodeURIComponent(what)}` : `${site()}/google-signin#error=${encodeURIComponent(what)}`);
   const cookieOf = (request: FastifyRequest) => (request.headers.cookie ?? "").split(";").map((c) => c.trim().split("=")).find(([k]) => k === COOKIE)?.[1];
   const clearCookie = (reply: FastifyReply) => reply.header("set-cookie", `${COOKIE}=; Path=/v1/auth/google; Max-Age=0; HttpOnly; SameSite=Lax${secure() ? "; Secure" : ""}`);
 
   app.get("/auth/google/start", { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (request, reply) => {
+    const from = request.query as { from?: string; type?: string; name?: string };
+    const name = typeof from.name === "string" ? from.name.trim().slice(0, 80) : "";
+    const business = from.from === "business" ? { type: TYPES.find((t) => t === from.type), name: name.length >= 2 ? name : undefined } : undefined;
     const g = await read().catch(() => null);
-    if (!g) return back(reply, "off");
+    if (!g) return back(reply, "off", business);
     const state = b64url(randomBytes(24)), verifier = b64url(randomBytes(32));
-    await app.cache.set(`gsign:${state}`, verifier, 600);
+    await app.cache.set(`gsign:${state}`, { verifier, business } satisfies Pending, 600);
     reply.header("set-cookie", `${COOKIE}=${state}; Path=/v1/auth/google; Max-Age=600; HttpOnly; SameSite=Lax${secure() ? "; Secure" : ""}`);
     const q = new URLSearchParams({
       client_id: g.clientId, redirect_uri: callbackUrl(), response_type: "code", scope: "openid email profile",
@@ -71,13 +78,15 @@ export async function googleRoutes(app: FastifyInstance, opts: GoogleRouteOption
   app.get("/auth/google/callback", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (request, reply) => {
     clearCookie(reply);
     const q = request.query as { code?: string; state?: string; error?: string };
-    if (q.error) return back(reply, "cancelled");
-    const g = await read().catch(() => null);
-    if (!g) return back(reply, "off");
     const state = typeof q.state === "string" ? q.state : "";
-    const verifier = state ? await app.cache.get<string>(`gsign:${state}`) : undefined;
+    const pending = state ? await app.cache.get<Pending>(`gsign:${state}`) : undefined;
     if (state) await app.cache.del(`gsign:${state}`); // one use only
-    if (!state || !verifier || cookieOf(request) !== state || typeof q.code !== "string" || !q.code) return back(reply, "expired");
+    const biz = pending?.business;
+    if (q.error) return back(reply, "cancelled", biz);
+    const g = await read().catch(() => null);
+    if (!g) return back(reply, "off", biz);
+    const verifier = pending?.verifier;
+    if (!state || !verifier || cookieOf(request) !== state || typeof q.code !== "string" || !q.code) return back(reply, "expired", biz);
 
     let profile: { email?: string; verified?: boolean; name?: string; first?: string; last?: string; picture?: string };
     try {
@@ -86,27 +95,27 @@ export async function googleRoutes(app: FastifyInstance, opts: GoogleRouteOption
         body: new URLSearchParams({ code: q.code, client_id: g.clientId, client_secret: g.clientSecret, redirect_uri: callbackUrl(), grant_type: "authorization_code", code_verifier: verifier }).toString(),
       });
       const j = (await res.json().catch(() => null)) as { id_token?: string } | null;
-      if (!res.ok || !j?.id_token) return back(reply, "failed");
+      if (!res.ok || !j?.id_token) return back(reply, "failed", biz);
       // The id token came straight from Google over a secure connection in answer to our own request, so it is read, not re-signed.
       const claims = JSON.parse(Buffer.from(j.id_token.split(".")[1] ?? "", "base64url").toString("utf8")) as Record<string, unknown>;
-      if (claims.aud !== g.clientId || !["https://accounts.google.com", "accounts.google.com"].includes(String(claims.iss))) return back(reply, "failed");
+      if (claims.aud !== g.clientId || !["https://accounts.google.com", "accounts.google.com"].includes(String(claims.iss))) return back(reply, "failed", biz);
       profile = { email: typeof claims.email === "string" ? claims.email.trim().toLowerCase() : undefined, verified: claims.email_verified === true || claims.email_verified === "true", name: typeof claims.name === "string" ? claims.name : undefined, first: typeof claims.given_name === "string" ? claims.given_name.trim().slice(0, 60) : undefined, last: typeof claims.family_name === "string" ? claims.family_name.trim().slice(0, 60) : undefined, picture: typeof claims.picture === "string" ? claims.picture : undefined };
     } catch (e) {
       app.log.warn({ err: (e as Error).message }, "google sign-in: could not complete");
-      return back(reply, "failed");
+      return back(reply, "failed", biz);
     }
-    if (!profile.email || !profile.verified) return back(reply, "unverified");
+    if (!profile.email || !profile.verified) return back(reply, "unverified", biz);
 
     const db = app.db!;
     let user = await db.user.findUnique({ where: { email: profile.email } });
-    if (user?.platformRole) return back(reply, "staff");   // Sheetal staff use their own sign-in
-    if (user && user.status !== "active") return back(reply, "suspended");
+    if (user?.platformRole) return back(reply, "staff", biz);   // Sheetal staff use their own sign-in
+    if (user && user.status !== "active") return back(reply, "suspended", biz);
     if (!user) {
       const { trialDays } = await platformSettings(db);
       const userName = (profile.name || profile.email.split("@")[0]!).trim().slice(0, 60).padEnd(2, " ");
       user = await db.$transaction(async (tx) => {
         const u = await tx.user.create({ data: { email: profile.email!, userName, firstName: profile.first || null, lastName: profile.last || null, passwordHash: await hashPassword(b64url(randomBytes(24))), emailVerifiedAt: new Date(), photoUrl: profile.picture?.slice(0, 500), userType: "user" } });
-        await createWorkspace(tx, { ownerId: u.id, name: userName, type: "agency", email: profile.email!, trialDays, startOnApps: true });
+        await createWorkspace(tx, { ownerId: u.id, name: biz?.name ?? userName, type: biz?.type ?? "agency", email: profile.email!, trialDays, startOnApps: true });
         return u;
       });
       await db.auditLog.create({ data: { action: "register", actorId: user.id, ip: request.ip, meta: { via: "google" } } });
@@ -121,6 +130,6 @@ export async function googleRoutes(app: FastifyInstance, opts: GoogleRouteOption
     }
     const token = await createSession(app as never, user.id, request);
     await db.auditLog.create({ data: { action: "login", actorId: user.id, ip: request.ip, meta: { via: "google" } } });
-    return reply.redirect(`${site()}/google-signin#token=${encodeURIComponent(token)}`);
+    return reply.redirect(biz ? `${site()}/business/#google_token=${encodeURIComponent(token)}` : `${site()}/google-signin#token=${encodeURIComponent(token)}`);
   });
 }

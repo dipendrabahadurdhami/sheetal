@@ -37,6 +37,46 @@ export function keepSignIn(res) {
   return token;
 }
 
+// "Continue with Google": the website API sends the person to Google and back to /business/ with the answer after the # in the address.
+const GOOGLE_KEY = "sheetal_google_pending";
+const GOOGLE_ERRORS = {
+  cancelled: "You cancelled the Google sign-in. You can try again, or use your email and password.",
+  expired: "That sign-in took too long or was already used. Tap Continue with Google again.",
+  unverified: "Google says this email address is not verified, so we could not sign you in.",
+  staff: "Sheetal staff sign in with their email and password, not with Google.",
+  suspended: "This account is suspended. Please contact Sheetal support.",
+  off: "Sign in with Google is not available right now. Please use your email and password.",
+  failed: "Google sign-in did not work. Please try again, or use your email and password.",
+};
+
+/** Not offered inside our phone apps: Google refuses sign-in from an app's built-in web view. */
+export const canUseGoogle = () => !!SITE_API && !window.Capacitor?.isNativePlatform?.() && !/; wv\)/.test(navigator.userAgent);
+
+export function goGoogle(business = {}) {
+  try { sessionStorage.setItem(GOOGLE_KEY, "1"); } catch { /* storage off */ }
+  const q = new URLSearchParams({ from: "business" });
+  if (business.type) q.set("type", business.type);
+  if (business.name) q.set("name", business.name);
+  window.location.assign(`${SITE_API}/auth/google/start?${q}`);
+}
+
+/** Read once when the panel opens. A token is only accepted if this tab started the sign-in, so a link can't sign someone into another account. */
+export const googleError = (() => {
+  if (typeof window === "undefined") return "";
+  const h = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+  const token = h.get("google_token"), error = h.get("google_error");
+  if (!token && !error) return "";
+  window.history.replaceState(null, "", window.location.pathname); // take the token out of the address bar and the history
+  let started = false, pick = null;
+  try { started = sessionStorage.getItem(GOOGLE_KEY) === "1"; sessionStorage.removeItem(GOOGLE_KEY); pick = sessionStorage.getItem("sheetal_pick_pack"); } catch { /* storage off */ }
+  if (token && started) {
+    keepSignIn({ token });
+    window.location.replace(pick ? "/business/plans" : "/business/"); // load again, signed in
+    return "";
+  }
+  return GOOGLE_ERRORS[error] || GOOGLE_ERRORS.failed;
+})();
+
 /** The plan picked before signing in, opened on the Plans page right after (Plans.jsx reads and clears it). */
 export const PICK_KEY = "sheetal_pick_pack";
 export const savePick = (packId, months) => { try { sessionStorage.setItem(PICK_KEY, JSON.stringify({ packId, months })); } catch { /* storage off */ } };
