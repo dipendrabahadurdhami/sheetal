@@ -6,3 +6,6 @@ desktop-dist
 out
 *.keystore
 keystore.env
+
+# Firebase settings for the Android app: kept on the build PC only
+google-services.json
