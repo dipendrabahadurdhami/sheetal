@@ -21,6 +21,8 @@ import { checkAnswers } from "@sheetal/backend-core/domain/forms";
 import { AppError } from "@sheetal/platform/core/errors";
 import { infoOf, leadIntake } from "../intake.js";
 import { thankLead } from "@sheetal/backend-core/domain/autoReply";
+import { whatsAppNewLead, whatsAppPaymentAlert } from "@sheetal/backend-core/domain/whatsappTemplates";
+import { Vault } from "@sheetal/platform/auth/vault";
 
 const LIVE: Prisma.ListingWhereInput = { status: { in: ["published", "sold", "rented"] } };
 const strict = (max: number) => ({ config: { rateLimit: { max, timeWindow: "1 minute" } } });
@@ -39,7 +41,8 @@ const flat = (b: unknown) => {
 
 const KIND = { "contact-agent": "contact_agent", "contact-owner": "contact_owner", "schedule-tour": "site_visit", "requirement-form": "requirement", "agent-requirement-form": "requirement", contact: "service", "demo-request": "demo" } as const;
 
-export async function engageRoutes(app: FastifyInstance) {
+export async function engageRoutes(app: FastifyInstance, opts: { fetch?: typeof fetch } = {}) {
+  const vault = new Vault(app.config.SECRETS_KEY, app.config.NODE_ENV === "production");
   const base = mediaBase(app.config);
 
   // ───── Favourites ─────
@@ -132,9 +135,11 @@ export async function engageRoutes(app: FastifyInstance) {
       // The CRM app writes the lead, its audit line and its event in one transaction (P2-W6).
       const lead = await leadIntake(app).receive(infoOf(request), { tenantId, branchId, listingId: listing?.id, userId: request.user?.id, kind, name: b.name, email: b.email || null, phone: contact, message, details, ip: request.ip, public: board && !amount, ...feeData }, "website");
       await thankLead(db, app.mailer, tenantId, b.email, b.name);
+      void whatsAppNewLead(db, vault, tenantId, contact, b.name, opts.fetch);
       // A requirement fee proof waits to be checked: by Sheetal, or by the business and the people it chose for payment alerts.
       if (feeData.feeStatus === "pending" && tenantId && own) {
         const chosen = await alertPeople(db, tenantId, own.alertUserIds);
+        void whatsAppPaymentAlert(db, vault, tenantId, `Rs. ${feeData.feeAmount} for a requirement`, `${b.name} ${contact ?? ""}`, opts.fetch);
         await notify(db, [...new Set([...(await leadPeople(db, tenantId, branchId)), ...chosen.map((u) => u.id)])], { tenantId, type: "payment", title: "Requirement payment to check", message: `${b.name} · Rs. ${feeData.feeAmount}`, link: "/business/requirements" });
         for (const to of [...new Set([owner?.email, ...chosen.map((u) => u.email)].filter((e): e is string => !!e))]) {
           await app.mailer.send({ to, subject: `Payment to check: Rs. ${feeData.feeAmount} from ${b.name}`, text: [`${b.name} sent a payment screenshot of Rs. ${feeData.feeAmount} with a property requirement.`, contact ? `Phone: ${contact}` : "", "", "Check it in Sheetal Business -> Requirements."].filter((x) => x !== "").join("\n") });

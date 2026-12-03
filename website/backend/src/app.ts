@@ -44,7 +44,7 @@ export async function buildApp(config: Config, deps: AppDeps & { ai?: { client: 
   await app.register(catalogOptionRoutes, { prefix: "/v1" });
   // Phase 3 (P3-BE-1): the marketplace catalog, public.
   await app.register(appCatalogRoutes, { prefix: "/v1" });
-  await app.register(engageRoutes, { prefix: "/v1" });
+  await app.register(engageRoutes, { prefix: "/v1", fetch: deps.fetch });
   await app.register(postingRoutes, { prefix: "/v1" });
   await app.register(boardRoutes, { prefix: "/v1" });
   await app.register(contentRoutes, { prefix: "/v1" });

@@ -36,5 +36,7 @@ export class LeadRepository {
   branchName(ctx: BusinessContext, id: string) { return db(ctx).branch.findUnique({ where: { id }, select: { name: true } }); }
   chatAccount(ctx: BusinessContext, externalId: string) { return db(ctx).channelAccount.findFirst({ where: { externalId, tenantId: ctx.business.id, active: true } }); }
   business(ctx: BusinessContext) { return db(ctx).tenant.findUniqueOrThrow({ where: { id: ctx.business.id }, select: { name: true, phone: true, email: true } }); }
+  businessSettings(ctx: BusinessContext) { return db(ctx).tenant.findUniqueOrThrow({ where: { id: ctx.business.id }, select: { name: true, settings: true } }); }
+  client(ctx: BusinessContext) { return db(ctx) as never; }
   me(ctx: BusinessContext) { return db(ctx).user.findUnique({ where: { id: ctx.member.userId }, select: { userName: true } }); }
 }

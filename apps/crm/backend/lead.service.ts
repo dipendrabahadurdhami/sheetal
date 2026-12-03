@@ -15,6 +15,7 @@ import { BaseRepository, type BranchEntity } from "@sheetal/platform/core/reposi
 import { BaseService } from "@sheetal/platform/core/service";
 import type { Vault } from "@sheetal/platform/auth/vault";
 import { sendMetaText } from "@sheetal/backend-core/lib/meta";
+import { sendTemplate, whatsAppIn, whatsAppNumber } from "@sheetal/backend-core/domain/whatsappTemplates";
 import type { Fetch } from "@sheetal/backend-core/lib/payments";
 import { worksAt } from "@sheetal/backend-core/domain/branches";
 import { LeadRepository } from "./lead.repository.js";
@@ -106,6 +107,29 @@ export class LeadService extends BaseService<L, never, never> {
       return l;
     }, () => ({ ...(moved ? { audit: { action: "lead.stage", target: `${l.name}: ${b.stage}` } } : {}), event: { name: moved ? "crm.lead.stage_changed" : "crm.lead.updated", payload: { id: l.id, stage: b.stage ?? l.status, assigneeId: b.assignee === undefined ? l.assigneeId : b.assignee }, branchId: l.branchId } }));
     return { message: b.read ? undefined : "Saved." };
+  }
+
+  /** The business's approved WhatsApp template to this lead's phone, from its own number (Meta bills the business). */
+  async template(ctx: BusinessContext, id: string) {
+    if (!ctx.permissions.can("crm.message.reply")) throw forbidden("Your role can't reply to leads.");
+    const { all } = this.access(ctx);
+    const l = await this.one(ctx, all, id);
+    if (!l.phone) throw badRequest(`${l.name} left no phone number.`);
+    const t = await this.leads.businessSettings(ctx);
+    const s = whatsAppIn(t.settings);
+    if (!s.leadTemplate) throw badRequest("First enter your lead message template under Channels → Paid WhatsApp messages.");
+    const from = await whatsAppNumber(this.leads.client(ctx), this.x.vault, ctx.business.id);
+    if (!from) throw badRequest("Connect your WhatsApp Business number under Channels first.");
+    this.refuseReadOnly(ctx);
+    try { await sendTemplate(from, l.phone, s.leadTemplate, s.lang, [l.name, t.name], this.x.fetch); }
+    catch (e) { throw badRequest(`WhatsApp didn't take the message: ${e instanceof Error ? e.message : "failed"}`); }
+    const now = new Date();
+    await this.write(ctx, async (tx) => {
+      await this.leads.addMessage(tx, l.id, `(WhatsApp template "${s.leadTemplate}" sent)`);
+      await this.leads.change(tx, l.id, { lastAt: now, readAt: now, status: l.status === "new" ? "contacted" : undefined });
+      return l;
+    }, () => ({ event: { name: "crm.lead.replied", payload: { id: l.id, channel: "whatsapp" }, branchId: l.branchId } }));
+    return { message: `Sent on WhatsApp to ${l.phone}.` };
   }
 
   async reply(ctx: BusinessContext, id: string, raw: unknown) {

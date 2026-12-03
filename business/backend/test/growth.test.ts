@@ -111,6 +111,16 @@ describe("WhatsApp", () => {
     expect(JSON.stringify((await call("owner", "GET", "/channels")).json())).not.toContain("EAAG");
   });
 
+  it("sends paid templates from the business's own number: test alert and one lead", async () => {
+    expect((await call("owner", "PUT", "/whatsapp-messages", { alerts: true, numbers: [], alertTemplate: "payment_alert" })).statusCode).toBe(400);
+    expect((await call("owner", "PUT", "/whatsapp-messages", { alerts: true, numbers: ["9841000000"], alertTemplate: "payment_alert", leadTemplate: "thank_you_lead" })).statusCode).toBe(200);
+    const before = sent.length;
+    expect((await call("owner", "POST", "/whatsapp-messages/test")).json().message).toBe("Test sent to 1 number.");
+    const lead = await app.db!.lead.findFirstOrThrow({ where: { contactKey: "whatsapp:9779811111111" } });
+    expect((await call("owner", "POST", `/leads/${lead.id}/whatsapp-template`)).statusCode).toBe(200);
+    expect(sent.slice(before).map((x) => { const b = x.body as { to: string; template: { name: string } }; return [b.to, b.template.name]; })).toEqual([["9779841000000", "payment_alert"], ["9779811111111", "thank_you_lead"]]);
+  });
+
   it("answers by itself once the business switches it on: welcome, keyword, never the same answer twice", async () => {
     const put = await call("owner", "PUT", "/auto-reply", { enabled: true, welcome: "Namaste!", rules: [{ words: "price, rate", reply: "Rs. 6000 a night." }] });
     expect(put.statusCode).toBe(200);

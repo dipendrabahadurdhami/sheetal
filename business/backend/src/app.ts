@@ -77,7 +77,7 @@ export async function buildApp(config: Config, deps: AppDeps & { resolver?: Reso
     resolver: deps.resolver, ai: deps.ai, metaFetch: deps.fetch, cloudflare: deps.cloudflare, cloudflareFetch: deps.cloudflareFetch as never });   // branches, settings, check-ups, team, overview, import/export, forms, email, growth
   await app.register(reviewRoutes, { prefix: "/v1", contextOf: businessContextOf });
   await app.register(verificationRoutes, { prefix: "/v1" });
-  await app.register(autoReplyRoutes, { prefix: "/v1" });     // automatic replies and the thank-you email
+  await app.register(autoReplyRoutes, { prefix: "/v1", fetch: deps.fetch });     // automatic replies and the thank-you email
   await app.register(requirementRoutes, { prefix: "/v1" });   // buyer requirements and the business's requirement form
   await app.register(hiringRoutes, { prefix: "/v1" });   // jobs on the website's Careers page
   await app.register(invoicingRoutes, { prefix: "/v1", contextOf: businessContextOf });   // customer invoices and payouts

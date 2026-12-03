@@ -15,5 +15,6 @@ export class LeadController extends BaseController<never, never, never> {
     app.get("/leads", async (req) => ({ data: await s.inbox(await ctx(req), req.query) }));
     app.patch<P>("/leads/:id", async (req) => s.edit(await ctx(req), req.params.id, req.body));
     app.post<P>("/leads/:id/reply", { config: { rateLimit: { max: 60, timeWindow: "10 minutes" } } }, async (req) => s.reply(await ctx(req), req.params.id, req.body));
+    app.post<P>("/leads/:id/whatsapp-template", { config: { rateLimit: { max: 30, timeWindow: "10 minutes" } } }, async (req) => s.template(await ctx(req), req.params.id));
   }
 }
