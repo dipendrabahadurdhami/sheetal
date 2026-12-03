@@ -26,3 +26,9 @@ Everything below that needs your own account is marked **YOU**. Never send a key
 ## Notes
 - The Windows app has no browser push service, so it checks the bell instead. Nothing for you to set up; it needs the next Windows installer build (`npm run desktop:build` in `native`).
 - To see staff self-service today: open `sheetalproperty.com/business/m` on a phone, sign in, tap **Me**.
+
+## Downloads (3 Dec 2026)
+- **Android 1.1.0** (both apps) is on sheetalproperty.com/app, signed with the same key as 1.0.0. It was built **without push**: after `google-services.json` is in place, build again (`npm run android:build` in `native`; raise the version first) and publish.
+- **Windows stays at 1.0.0.** Smart App Control on the build PC blocks the installer build because nothing is code-signed. It was not switched off.
+- **YOU: Windows code-signing certificate** (or Microsoft Trusted Signing). It removes the "unknown publisher" warning and lets the build run.
+- **YOU: Apple Developer account** (paid, yearly) is needed for real Mac and iPhone apps. Until then people use Add to Dock / Add to Home Screen, described on /app.

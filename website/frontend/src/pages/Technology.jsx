@@ -3,7 +3,7 @@
 // comes from GET /v1/public/packs (the catalog super admin edits in Admin -> Pricing), so the page never shows an old price.
 // How it works: what the company makes, the software (each a group of apps), the three plans with a 1 month / 6 months / 1 year switch and the
 // offer, why it fits businesses in Nepal, a short FAQ, and the way in (the business panel's Plans page; posting on the website stays free).
-// Rules: no claim the product can't keep (no store apps yet: "works on phone and computer"); brand colours are the logo's own.
+// Rules: no claim the product can't keep (no store apps: the downloads are on /app); brand colours are the logo's own.
 
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
@@ -27,7 +27,7 @@ const WHY = [
   [GitBranch, "Many branches, many businesses", "Run every branch, and more than one business, from one sign-in. Each person sees only the branches you give them."],
   [Wallet, "Built for Nepal", "eSewa, Khalti, Fonepay and bank transfer; VAT invoices with Nepal's fiscal year; Nepali and English."],
   [Globe, "Your listings on Sheetal Property", "Publish property, hotels, projects and jobs on sheetalproperty.com for free, and get the leads straight into your CRM."],
-  [Smartphone, "Works on phone and computer", "Use it in the browser on any phone, tablet or computer. Nothing to install."],
+  [Smartphone, "Works on phone and computer", "Use it in the browser on any phone, tablet or computer, or get the Sheetal Business app for Android and Windows."],
   [ShieldCheck, "Your data stays yours", "Roles and permissions for every person, approvals for important steps, and a history of who changed what."],
 ];
 
@@ -64,6 +64,7 @@ export function Technology() {
             <div className="row" style={{ gap: 12, flexWrap: "wrap" }}>
               <a href="#plans" className="btn btn-primary">See plans <ArrowRight size={16} /></a>
               <a href="#demo" className="btn btn-outline">Request a demo</a>
+              <Link to="/app" className="btn btn-outline">Get the apps</Link>
             </div>
             {from && Number.isFinite(from) && <p className="small muted">{offer ? `${offer}: ` : ""}plans from {rs(from)} a month, VAT included.</p>}
           </div>

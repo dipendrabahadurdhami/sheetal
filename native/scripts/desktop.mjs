@@ -18,7 +18,7 @@ for (const [kind, a] of Object.entries(APPS)) {
     config: {
       appId: a.appId, productName: a.productName, copyright: "Shetal Sanshee Technologies P. Ltd.",
       directories: { output: `desktop-dist/${kind}`, buildResources: "desktop/build" },
-      files: ["desktop/**/*", "package.json"],
+      files: ["desktop/**/*", "!desktop/**/*.test.js", "package.json"],
       extraMetadata: { main: "desktop/main.js", sheetalApp: kind, name: a.appId.split(".").pop() === "app" ? "sheetal-property" : "sheetal-business" },
       win: { icon: a.icon, target: [{ target: "nsis", arch: ["x64"] }], artifactName: `${a.productName.replace(/ /g, "-")}-Setup-${pkg.version}.exe` },
       nsis: {

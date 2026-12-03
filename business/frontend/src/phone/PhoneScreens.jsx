@@ -15,6 +15,7 @@ const Empty = ({ children }) => <p className="ph-empty">{children}</p>;
 const today = () => new Date(Date.now() + 5.75 * 3600e3).toISOString().slice(0, 10);   // the Nepal day
 const here = () => new Promise((ok) => { if (!navigator.geolocation) return ok({}); navigator.geolocation.getCurrentPosition((p) => ok({ lat: p.coords.latitude, lng: p.coords.longitude }), () => ok({}), { timeout: 4000, maximumAge: 60000 }); });
 const open = async (path, name) => {
+  if (/SheetalApp\/android/i.test(navigator.userAgent || "")) throw new Error("The app cannot open files yet. Open sheetalproperty.com/business/m in your phone's browser to see this file.");
   const blob = await bizApi("GET", path);
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a"); a.href = url; a.download = name; a.target = "_blank"; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove();
