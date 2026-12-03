@@ -11,7 +11,7 @@ import { PLANS } from "@sheetal/backend-core/domain/plans";
 import { createWorkspace } from "@sheetal/backend-core/modules/accounts/workspace";
 import { createSession } from "@sheetal/backend-core/modules/auth/sessions";
 import { buildApp } from "../src/app.js";
-import { pagesFor } from "../../../apps/workspace/backend/facebook.js";
+import { dialogUrl, pagesFor } from "../../../apps/workspace/backend/facebook.js";
 
 let app: FastifyInstance;
 const tok: Record<string, string> = {};
@@ -53,6 +53,13 @@ describe("Continue with Facebook", () => {
       return { ok: true, status: 200, json: async () => body };
     }) as unknown as typeof fetch, { appId: "1", appSecret: "s" }, "https://sheetal.test/business/channels", "code");
     expect(found).toEqual([{ id: "1218129084951370", name: "Lakeside Page", token: "PAGE-TOKEN" }]);
+  });
+
+  it("asks for Instagram only from its own button, and reads the account linked to the page", async () => {
+    const f = (async (url: string) => ({ ok: true, status: 200, json: async () => (url.includes("/me/accounts") ? { data: [{ id: "5555555", name: "Lake", access_token: "T", instagram_business_account: { id: "17841400000000000", username: "lake.np" } }] } : { access_token: "U" }) })) as unknown as typeof fetch;
+    expect((await pagesFor(f, { appId: "1", appSecret: "s" }, "https://x.test", "code", true))[0]!.ig).toEqual({ id: "17841400000000000", name: "lake.np" });
+    expect(dialogUrl({ appId: "1", appSecret: "s" }, "https://x.test", "st")).not.toContain("instagram");
+    expect(dialogUrl({ appId: "1", appSecret: "s" }, "https://x.test", "st", true)).toContain("instagram_manage_messages");
   });
 
   it("connects a page without showing any token, and only for the business that started", async () => {

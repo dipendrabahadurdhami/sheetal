@@ -29,7 +29,7 @@ class GrowthBase extends BaseRepository<BusinessEntity, never, never> {
 export interface GrowthDeps { bus: EventBus; db: unknown; vault: Vault; ai?: Ai; siteUrl?: string; fetch?: Fetch }
 
 // The two short-lived sealed values of "Continue with Facebook": which business and person started it, and the pages Facebook returned.
-type Sealed = { t: string; u: string | null; e: number; pages?: Page[] };
+type Sealed = { t: string; u: string | null; e: number; k?: "instagram"; pages?: Page[] };
 
 export class GrowthService extends BaseService<BusinessEntity, never, never> {
   readonly growth = new GrowthRepository();
@@ -85,7 +85,7 @@ export class GrowthService extends BaseService<BusinessEntity, never, never> {
     return v.appId && v.appSecret ? { appId: v.appId, appSecret: this.x.vault.open(v.appSecret), configId: v.configId || undefined } : null;
   }
   private redirectUri() { return `${(this.x.siteUrl ?? "https://sheetalproperty.com").replace(/\/$/, "")}/business/channels`; }
-  private seal(ctx: BusinessContext, aad: string, extra: { pages?: Page[] } = {}) {
+  private seal(ctx: BusinessContext, aad: string, extra: { k?: "instagram"; pages?: Page[] } = {}) {
     return this.x.vault.seal(JSON.stringify({ t: ctx.business.id, u: actorIdOf(ctx), e: Date.now() + 15 * 60_000, ...extra } satisfies Sealed), aad);
   }
   private unseal(ctx: BusinessContext, aad: string, value: string): Sealed {
@@ -106,32 +106,41 @@ export class GrowthService extends BaseService<BusinessEntity, never, never> {
     this.need(ctx, SETTINGS_PERM, "crm.message.reply");
     return { enabled: !!(await this.metaApp()) };
   }
-  async facebookStart(ctx: BusinessContext) {
+  async facebookStart(ctx: BusinessContext, raw?: unknown) {
     const app = await this.facebook(ctx);
-    return { url: dialogUrl(app, this.redirectUri(), this.seal(ctx, "fb-state")) };
+    const ig = (raw as { channel?: string } | undefined)?.channel === "instagram";
+    return { url: dialogUrl(app, this.redirectUri(), this.seal(ctx, "fb-state", ig ? { k: "instagram" } : {}), ig) };
   }
   async facebookPages(ctx: BusinessContext, raw: unknown) {
     const app = await this.facebook(ctx);
     const b = z.object({ code: z.string().min(5).max(2000), state: z.string().min(20).max(2000) }).parse(raw);
-    this.unseal(ctx, "fb-state", b.state);
-    const pages = await pagesFor(this.x.fetch ?? fetch, app, this.redirectUri(), b.code);
+    const ig = this.unseal(ctx, "fb-state", b.state).k === "instagram";
+    let pages = await pagesFor(this.x.fetch ?? fetch, app, this.redirectUri(), b.code, ig);
     if (!pages.length) throw badRequest("Facebook returned no pages. Sign in with the account that manages your page, and tick the page when Facebook asks.");
+    // For Instagram each entry is the Instagram account linked to a page; replies go out with that page's token.
+    if (ig) {
+      pages = pages.filter((p) => p.ig).map((p) => ({ ...p, name: `@${p.ig!.name}` }));
+      if (!pages.length) throw badRequest("No Instagram business account is linked to that page. In the Instagram app switch to a professional account and link it to your Facebook page, then try again.");
+    }
+    const idOf = (p: Page) => (ig ? p.ig!.id : p.id);
     const mine = new Set((await this.growth.channels(ctx)).map((c) => (c as unknown as { externalId: string }).externalId));
-    return { pages: pages.map((p) => ({ id: p.id, name: p.name, connected: mine.has(p.id) })), ticket: this.seal(ctx, "fb-pages", { pages }) };
+    return { pages: pages.map((p) => ({ id: idOf(p), name: p.name, connected: mine.has(idOf(p)) })), ticket: this.seal(ctx, "fb-pages", { pages, ...(ig ? { k: "instagram" as const } : {}) }) };
   }
   async facebookConnect(ctx: BusinessContext, raw: unknown) {
     await this.facebook(ctx);
     const b = z.object({ ticket: z.string().min(20).max(200_000), pageId: z.string().regex(/^\d{5,30}$/) }).parse(raw);
-    const page = this.unseal(ctx, "fb-pages", b.ticket).pages?.find((p) => p.id === b.pageId);
+    const sealed = this.unseal(ctx, "fb-pages", b.ticket);
+    const kind = sealed.k ?? "messenger";
+    const page = sealed.pages?.find((p) => (kind === "instagram" ? p.ig?.id : p.id) === b.pageId);
     if (!page) throw badRequest("Pick one of the listed pages.");
-    const before = (await this.growth.channelByExternalId(ctx, page.id)) as unknown as { id: string; tenantId: string } | null;
+    const before = (await this.growth.channelByExternalId(ctx, b.pageId)) as unknown as { id: string; tenantId: string } | null;
     if (before && before.tenantId !== ctx.business.id) throw badRequest("That page is already connected to another business.");
     await subscribePage(this.x.fetch ?? fetch, page);
     await this.inTransaction(ctx, async (tx) => {
       if (before) await this.growth.removeChannel(tx, before.id); // connecting again just renews the token
-      const c = await this.growth.addChannel(tx, { kind: "messenger", externalId: page.id, name: page.name.slice(0, 80), accessToken: this.x.vault.seal(page.token) });
-      await this.writeAudit(tx, "channel.connected", `messenger ${page.name}`);
-      await this.deps.bus.publish(tx, "workspace.channel.connected", { id: c.id, kind: "messenger" }, 1);
+      const c = await this.growth.addChannel(tx, { kind, externalId: b.pageId, name: page.name.slice(0, 80), accessToken: this.x.vault.seal(page.token) });
+      await this.writeAudit(tx, "channel.connected", `${kind} ${page.name}`);
+      await this.deps.bus.publish(tx, "workspace.channel.connected", { id: c.id, kind }, 1);
     });
     return { message: `${page.name} connected. New messages arrive in the Inbox.` };
   }

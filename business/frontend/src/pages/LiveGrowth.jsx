@@ -34,16 +34,17 @@ function FacebookConnect({ tenant, onConnected }) {
     bizApi("POST", "/channels/facebook/pages", back).then((r) => setFound(r.data)).catch((e) => setProblem(e.message)).finally(() => setBusy(false));
   }, [status]);
   if (!status?.enabled) return null;
-  const start = () => { setBusy(true); setProblem(""); bizApi("POST", "/channels/facebook/start").then((r) => { window.location.href = r.data.url; }).catch((e) => { toast(e.message); setBusy(false); }); };
+  const start = (channel) => { setBusy(true); setProblem(""); bizApi("POST", "/channels/facebook/start", { channel }).then((r) => { window.location.href = r.data.url; }).catch((e) => { toast(e.message); setBusy(false); }); };
   const connect = (p) => { setBusy(true); bizApi("POST", "/channels/facebook/connect", { ticket: found.ticket, pageId: p.id }).then((r) => { toast(r.message); setFound(null); onConnected(); }).catch((e) => toast(e.message)).finally(() => setBusy(false)); };
   return (
     <div className="pf-pad pf-stack">
       {!found ? <>
-        <Button icon="message-circle" disabled={busy} onClick={start}>{busy ? "Please wait…" : "Continue with Facebook"}</Button>
+        <Button icon="message-circle" disabled={busy} onClick={() => start("messenger")}>{busy ? "Please wait…" : "Continue with Facebook"}</Button>
+        <Button variant="outline" icon="message-circle" disabled={busy} onClick={() => start("instagram")}>Continue with Instagram</Button>
         {problem && <p className="error" role="alert" style={{ margin: 0 }}>{problem}</p>}
-        <p className="small muted" style={{ margin: 0 }}>Sign in at Facebook and choose your business page. Messages sent to the page then arrive in your Inbox.</p>
+        <p className="small muted" style={{ margin: 0 }}>Sign in at Facebook and choose your business page, or the Instagram account linked to it. Messages then arrive in your Inbox.</p>
       </> : <>
-        <b>Choose the page to connect</b>
+        <b>Choose what to connect</b>
         <ul className="pf-list">{found.pages.map((p) => (
           <li key={p.id}><span style={{ flex: 1 }}>{p.name}</span><Button size="sm" variant={p.connected ? "outline" : "primary"} disabled={busy} onClick={() => connect(p)}>{p.connected ? "Connect again" : "Connect"}</Button></li>
         ))}</ul>
