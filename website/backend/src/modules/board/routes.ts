@@ -1,9 +1,9 @@
 // The requirement board, offers on requirements, and the signed-in person's notifications.
 // Where it fits: the website's Requirements page and the notification bell.
-// How it works: buyers' requirements are listed so agencies and owners can offer one of their live listings; the
-// buyer is told by email and notification.
+// How it works: buyers' requirements are listed so anyone can say "I have this property" (with a listing, or a name and phone);
+// only the business that owns the requirement is told.
 // Rules: only first name, area, budget and type are shown: never phone or email, and numbers or links typed into the
-// description are hidden. With the requirement fee on, a requirement appears only after Sheetal confirms the payment.
+// description are hidden. With a requirement fee on, a requirement appears only after the payment is confirmed.
 
 import type { FastifyInstance } from "fastify";
 import type { Lead } from "@prisma/client";
@@ -12,7 +12,8 @@ import { dbOf } from "@sheetal/platform/db/client";
 import { badRequest, forbidden, notFound } from "@sheetal/platform/core/errors";
 import { requireUser } from "@sheetal/backend-core/modules/auth/sessions";
 import { hasPerm } from "@sheetal/backend-core/domain/permissions";
-import { notify } from "@sheetal/platform/notify/index";
+import { STAFF_FOR, leadPeople, notify, notifyStaff } from "@sheetal/platform/notify/index";
+import { SHEETAL_QR, formIn, requirementHome } from "@sheetal/backend-core/domain/requirementForm";
 
 export const FEE_KEY = "requirement_fee";
 export interface FeeSettings { enabled: boolean; amount: number; note?: string }
@@ -50,6 +51,24 @@ export async function boardRoutes(app: FastifyInstance) {
     return { status: 200, data: { enabled: f.enabled, amount: f.amount, currency: "NPR", note: f.note ?? null } };
   });
 
+  // What the step-by-step requirement page shows: the business it goes to (the profile's, else the menu's business) and its questions and fee.
+  app.get("/requirement-form", async (request) => {
+    const { agent } = z.object({ agent: z.string().max(40).optional() }).parse(request.query);
+    const id = agent || (await requirementHome(db()));
+    const t = id ? await db().tenant.findFirst({ where: { id, status: { notIn: ["suspended", "cancelled"] } }, select: { id: true, name: true, logoUrl: true, settings: true } }) : null;
+    const own = t ? formIn(t.settings) : null;
+    const platform = !t ? await feeSettings(app) : null;
+    const fee = own?.enabled ? own.fee : platform?.enabled ? platform.amount : 0;
+    return {
+      status: 200,
+      data: {
+        business: t ? { id: t.id, name: t.name, logoUrl: t.logoUrl } : null, enabled: !!own?.enabled,
+        hidden: own?.enabled ? own.hidden : [], extra: own?.enabled ? own.extra : [],
+        fee, qrUrl: own?.enabled ? own.qrUrl || SHEETAL_QR : SHEETAL_QR, note: own?.enabled ? own.note : platform?.note ?? "",
+      },
+    };
+  });
+
   app.get("/property-demand-list", async () => {
     const rows = await db().lead.findMany({ where: { ...OPEN, createdAt: { gte: new Date(Date.now() - 180 * 864e5) } }, orderBy: { createdAt: "desc" }, take: 300 });
     return { status: 200, data: rows.map(demand) };
@@ -62,32 +81,51 @@ export async function boardRoutes(app: FastifyInstance) {
     return { status: 200, data: leads.map((l) => ({ requirement_form_id: l.ref, matches_count: l._count.matches })) };
   });
 
-  // An agent or owner offers one of their live listings for a requirement.
-  app.post("/demand-match", { config: { rateLimit: { max: 30, timeWindow: "1 hour" } } }, async (request) => {
-    const user = requireUser(request);
-    const b = z.object({ requirement_form_id: z.coerce.number().int().positive(), property_id: z.coerce.number().int().positive(), message: z.string().trim().max(1000).optional() }).parse(request.body);
+  // "I have this property": anyone may say so. With a signed-in person's own live listing, or just a name and phone number.
+  // Only the team that owns the requirement is told; they contact the buyer themselves.
+  app.post("/demand-match", { config: { rateLimit: { max: 10, timeWindow: "1 hour" } } }, async (request) => {
+    const user = request.user ?? null;
+    const b = z.object({
+      requirement_form_id: z.coerce.number().int().positive(), property_id: z.coerce.number().int().positive().optional(), message: z.string().trim().max(1000).optional(),
+      name: z.string().trim().max(80).optional(), phone: z.string().trim().max(30).optional().transform((v) => v?.replace(/[^\d+]/g, "")),
+      website: z.string().max(500).optional(), // spam trap: a hidden field people never fill
+    }).parse(request.body);
+    const done = { status: 200, message: "Sent. The team will contact you about your property." };
+    if (b.website) return done;
     const lead = await db().lead.findFirst({ where: { ...OPEN, ref: b.requirement_form_id } });
     if (!lead) throw notFound("This requirement isn't open any more.");
-    const listing = await db().listing.findFirst({ where: { id: b.property_id, status: "published" } });
-    if (!listing) throw notFound("Choose one of your live listings.");
-    const mine = listing.userId === user.id || (!!listing.tenantId && user.memberships.some((m) => m.tenantId === listing.tenantId && hasPerm(m.role.perms, "listings.listing.read+listings.listing.create+listings.listing.update+listings.listing.delete+listings.listing.publish")));
-    if (!mine) throw forbidden("You can offer only your own listings.");
-    if (lead.userId && lead.userId === user.id) throw badRequest("This is your own requirement.");
-    const exists = await db().demandMatch.findUnique({ where: { leadId_listingId: { leadId: lead.id, listingId: listing.id } } });
-    if (exists) throw badRequest("You already offered this listing for this requirement.");
-    await db().demandMatch.create({ data: { leadId: lead.id, listingId: listing.id, userId: user.id, message: b.message ? hideContacts(b.message) : "" } });
-
-    // The buyer hears about it: by email (their address stays private to Sheetal) and in their notifications.
-    const site = app.config.SITE_URL.replace(/\/$/, "");
-    const link = `${site}/property/${listing.slug}`;
-    if (lead.email) {
-      await app.mailer.send({
-        to: lead.email, subject: `A property for your requirement REQ-${String(lead.ref).padStart(4, "0")}`,
-        text: `Namaste ${firstName(lead.name)},\n\n${user.userName} offered a property that may fit what you are looking for:\n\n${listing.title} (${listing.code})\n${link}${b.message ? `\n\nTheir note: ${hideContacts(b.message)}` : ""}\n\nUse the contact button on the property page if you are interested.\n\nSheetal Property`,
-      });
+    let listing = null;
+    if (b.property_id) {
+      const me = requireUser(request);
+      listing = await db().listing.findFirst({ where: { id: b.property_id, status: "published" } });
+      if (!listing) throw notFound("Choose one of your live listings.");
+      const mine = listing.userId === me.id || (!!listing.tenantId && me.memberships.some((m) => m.tenantId === listing!.tenantId && hasPerm(m.role.perms, "listings.listing.read+listings.listing.create+listings.listing.update+listings.listing.delete+listings.listing.publish")));
+      if (!mine) throw forbidden("You can offer only your own listings.");
     }
-    await notify(db(), [lead.userId], { type: "demand_match", title: "A property was offered for your requirement", message: `${listing.title} (${listing.code})`, link: `/property/${listing.slug}` });
-    return { status: 200, message: "Offer sent. The buyer gets your listing by email." };
+    const name = b.name || user?.userName || "";
+    const phone = b.phone || null;
+    if (!listing && (name.length < 2 || (phone?.replace(/\D/g, "").length ?? 0) < 7)) throw badRequest("Add your name and phone number so the team can reach you.");
+    if (!listing && !b.message) throw badRequest("Say a little about your property: where it is, its size and price.");
+    if (lead.userId && lead.userId === user?.id) throw badRequest("This is your own requirement.");
+    const exists = await db().demandMatch.findFirst({ where: listing ? { leadId: lead.id, listingId: listing.id } : { leadId: lead.id, listingId: null, phone } });
+    if (exists) throw badRequest("You already sent this for this requirement.");
+    await db().demandMatch.create({ data: { leadId: lead.id, listingId: listing?.id, userId: user?.id, name: name || null, phone, message: b.message ?? "" } });
+
+    const code = `REQ-${String(lead.ref).padStart(4, "0")}`;
+    const what = listing ? `${listing.title} (${listing.code})` : b.message!.slice(0, 140);
+    const note = { type: "demand_match", title: `Someone has a property for ${code}`, message: [name, phone, what].filter(Boolean).join(" · ") };
+    if (!lead.tenantId) await notifyStaff(db(), STAFF_FOR.leads, { ...note, link: "/admin/leads" });
+    else {
+      await notify(db(), await leadPeople(db(), lead.tenantId, lead.branchId), { ...note, tenantId: lead.tenantId, link: "/business/requirements" });
+      const to = (await db().tenant.findUnique({ where: { id: lead.tenantId }, select: { email: true } }))?.email;
+      if (to) {
+        await app.mailer.send({
+          to, subject: `A property for requirement ${code}`,
+          text: [`Someone says they have a property for ${code} (${firstName(lead.name)}).`, "", `Name: ${name}`, phone ? `Phone: ${phone}` : "", listing ? `Listing: ${listing.title} (${listing.code})` : "", b.message ? `\n${b.message}` : "", "", "See it in Business -> Requirements."].filter((x) => x !== "").join("\n"),
+        });
+      }
+    }
+    return done;
   });
 
   // ───── Notifications ─────

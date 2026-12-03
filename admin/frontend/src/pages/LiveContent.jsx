@@ -1,9 +1,9 @@
-// Blog, careers and buyer requirements on the admin API.
+// Blog and careers on the admin API. Buyer requirements are handled by the business that owns them (/business/requirements).
 // How it works: shown instead of the sample screens when signed in as staff; private files (CVs, payment proofs,
 // verification documents) open in a new tab with the staff sign-in.
 
 import React, { useEffect, useState } from "react";
-import { fdate, fdatetime, rs } from "@sheetal/shared/core/format";
+import { fdate, fdatetime } from "@sheetal/shared/core/format";
 import { Badge, Button, Drawer, Empty, Field, Input, Panel, Select, Table, Tabs, Textarea, ToggleRow, useToast, Loading } from "@sheetal/shared/core/ui";
 import { Icon } from "@sheetal/shared/core/icons";
 import { adminApi, seenAdmin } from "../api";
@@ -154,48 +154,5 @@ function BusinessJobs() {
         </div>}
       </Drawer>
     </>
-  );
-}
-
-// ───── Buyer requirements ─────
-export function LiveRequirements() {
-  const toast = useToast();
-  const [show, setShow] = useState("fee_pending");
-  const list = useApi(`/admin/requirements?show=${show}`, [show]);
-  const fee = useApi("/admin/settings/requirement-fee");
-  const [f, setF] = useState(null);
-  useEffect(() => { if (fee.data) setF(fee.data); }, [fee.data]);
-  const act = (l, body) => adminApi("PATCH", `/admin/requirements/${l.id}`, body).then((r) => { toast(r.message); list.reload(); }).catch((e) => toast(e.message));
-  const reject = (l) => { const note = window.prompt("Why can't the payment be confirmed? The buyer gets this by email."); if (note?.trim()) act(l, { fee: "rejected", note: note.trim() }); };
-  const saveFee = () => adminApi("PUT", "/admin/settings/requirement-fee", { enabled: f.enabled, amount: Number(f.amount) || 0, note: f.note || "" }).then((r) => { toast(r.message); fee.reload(); }).catch((e) => toast(e.message));
-  return (
-    <div className="pf-split">
-      <div className="grow pf-stack">
-        <Tabs value={show} onChange={setShow} tabs={[{ id: "fee_pending", label: "Payments to check", count: list.meta?.waiting }, { id: "public", label: "On the board" }, { id: "hidden", label: "Hidden" }, { id: "all", label: "All" }]} />
-        <section className="card pf-panel">
-          {!list.data ? <Loading /> : <Table rows={list.data} minWidth={760} empty={<Empty icon="circle-check" title="Nothing here" />} columns={[
-            { key: "c", label: "Requirement", render: (r) => <span className="pf-two"><b>{r.code} · {r.details?.property_type || "Property"}{r.details?.location ? ` in ${r.details.location}` : ""}</b><small>{r.name} · {r.phone || ""} {r.email || ""}</small></span> },
-            { key: "b", label: "Budget", render: (r) => [r.details?.min_budget, r.details?.max_budget].filter(Boolean).map((x) => rs(Number(x) || 0)).join(" – ") || "—" },
-            { key: "f", label: "Fee", render: (r) => (r.feeStatus ? <span className="pf-two"><Badge tone={r.feeStatus === "confirmed" ? "done" : r.feeStatus === "rejected" ? "problem" : "action"}>{r.feeStatus}</Badge><small>{r.feeAmount ? rs(r.feeAmount) : ""}{r.feeRef ? ` · ${r.feeRef}` : ""}</small></span> : "—") },
-            { key: "o", label: "Offers", num: true, align: "right", render: (r) => r.offers },
-            { key: "a", label: "", align: "right", render: (r) => <div className="pf-row-actions" style={{ justifyContent: "flex-end" }}>
-              {r.proof && <Button size="sm" variant="ghost" icon="image" onClick={() => openPrivate(r.proof, toast)}>Proof</Button>}
-              {r.feeStatus === "pending" ? <><Button size="sm" variant="outline" onClick={() => reject(r)}>Reject</Button><Button size="sm" icon="check" onClick={() => act(r, { fee: "confirmed" })}>Confirm</Button></>
-                : <Button size="sm" variant="outline" onClick={() => act(r, { public: !r.public })}>{r.public ? "Hide" : "Show on board"}</Button>}
-            </div> },
-          ]} />}
-        </section>
-      </div>
-      <div className="side">
-        <Panel title="Requirement fee" sub="Buyers pay this to post a requirement on the board. Off means it's free." pad>
-          {!f ? <Loading /> : <div className="pf-stack">
-            <ToggleRow title="Charge a fee" checked={!!f.enabled} onChange={(v) => setF({ ...f, enabled: v })} />
-            <Field label="Amount (Rs.)"><Input className="input tnum" value={f.amount || ""} onChange={(e) => setF({ ...f, amount: e.target.value.replace(/\D/g, "") })} /></Field>
-            <Field label="How to pay" hint="Shown on the requirement form, e.g. the eSewa number."><Textarea rows={3} value={f.note || ""} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
-            <Button onClick={saveFee}>Save</Button>
-          </div>}
-        </Panel>
-      </div>
-    </div>
   );
 }

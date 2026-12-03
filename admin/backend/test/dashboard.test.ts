@@ -68,7 +68,7 @@ describe("admin dashboard", () => {
   it("counts the work waiting, each with a link", async () => {
     const d = (await call("super", "GET", "/admin/dashboard")).json().data;
     const q = Object.fromEntries(d.queue.map((x: { id: string; count: number }) => [x.id, x.count]));
-    expect(q).toEqual({ transfers: 1, listings: 1, kyc: 1, banners: 0, upgrades: 1, leads: 1, fees: 1 });
+    expect(q).toEqual({ transfers: 1, listings: 1, kyc: 1, banners: 0, upgrades: 1, leads: 1 });
     expect(d.queue.every((x: { to: string }) => x.to.startsWith("/admin/"))).toBe(true);
     expect(d.money).toMatchObject({ total: 0 });
   });

@@ -966,8 +966,12 @@ model ApprovalRequest {
 model DemandMatch {
   id        String   @id @default(cuid())
   leadId    String   @map("lead_id")
-  listingId Int      @map("listing_id")
-  userId    String   @map("user_id")
+  /// Empty when someone without a listing (or not signed in) says they have a property.
+  listingId Int?     @map("listing_id")
+  userId    String?  @map("user_id")
+  /// Who to call back, for offers without a listing.
+  name      String?
+  phone     String?
   message   String   @default("")
   /// sent, seen, interested, declined
   status    String   @default("sent")

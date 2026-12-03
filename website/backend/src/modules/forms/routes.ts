@@ -22,6 +22,7 @@ import { headOffice } from "@sheetal/backend-core/domain/branches";
 import { DEST_LABEL, FieldsSchema, answersText, checkAnswers, contactOf, formLimits, matchListings, monthStart, type Match } from "@sheetal/backend-core/domain/forms";
 import { notify, teamWith } from "@sheetal/platform/notify/index";
 import { infoOf, leadIntake } from "../intake.js";
+import { alertPeople, formIn } from "@sheetal/backend-core/domain/requirementForm";
 
 const rs = (n: number) => `Rs. ${n.toLocaleString("en-IN")}`;
 
@@ -97,6 +98,10 @@ export async function formRoutes(app: FastifyInstance, opts: { fetch?: Fetch } =
     const matchLine = f.dest === "requirements" ? (matches.length ? `${matches.length} of your listings match` : "No listing matches yet") : "";
     await notify(db(), [...people, f.assigneeId], { tenantId: f.tenantId, type: "lead", title: `New response to ${f.title}`, message: [who.name, who.phone, matchLine].filter(Boolean).join(" · "), link: "/business/inbox" });
 
+    // A payment screenshot also goes to the people chosen for payment alerts (Business -> Requirements).
+    const chosen = payF ? await alertPeople(db(), f.tenantId, formIn((await db().tenant.findUnique({ where: { id: f.tenantId }, select: { settings: true } }))?.settings).alertUserIds) : [];
+    if (payF && chosen.length) await notify(db(), chosen.map((u) => u.id), { tenantId: f.tenantId, type: "payment", title: "Payment to check", message: `${who.name} · ${rs(payF.amount)} · ${f.title}`, link: "/business/forms" });
+
     const assignee = f.assigneeId ? await db().user.findUnique({ where: { id: f.assigneeId }, select: { email: true } }) : null;
     const text = [
       `A new response to your form "${f.title}" came in on Sheetal Property.`, "",
@@ -105,7 +110,7 @@ export async function formRoutes(app: FastifyInstance, opts: { fetch?: Fetch } =
       f.dest === "requirements" ? `\n${matches.length ? `Listings that match:\n${matches.map((m) => `${m.code} ${m.title}${m.price != null ? ` (${rs(m.price)})` : ""}`).join("\n")}` : "None of your listings match yet."}` : "",
       "", "Reply from your Inbox in Sheetal Business.",
     ].filter((x) => x !== "").join("\n");
-    for (const to of [...new Set([f.tenant.email, assignee?.email].filter((x): x is string => !!x))]) {
+    for (const to of [...new Set([f.tenant.email, assignee?.email, ...chosen.map((u) => u.email)].filter((x): x is string => !!x))]) {
       await app.mailer.send({ to, subject: `${f.title}: new response from ${who.name}`, text });
     }
     return { status: 200, message: f.thanks || "Thanks! We'll be in touch soon.", data: { id: response.id, ref: lead.ref } };

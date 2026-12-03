@@ -26,7 +26,7 @@ import { LiveAdminPromote } from "./LivePromote";
 import { LiveLeads } from "./LiveLeads";
 import { LiveEarnings } from "./LiveEarnings";
 import { LiveDashboard } from "./LiveDashboard";
-import { AdminCareers, AdminDemand, AdminEarnings, AdminLeads, AdminMessages, Hub } from "./AdminGrowth";
+import { AdminCareers, AdminEarnings, AdminLeads, AdminMessages, Hub } from "./AdminGrowth";
 import { AdminAI, AdminAnalytics, AdminOrders } from "./AdminExtras";
 import { MyProfile, NotificationsPage, adminLive, useNotifs, useServerNotifs } from "@sheetal/shared/components/Me";
 import { AdminAudit, AdminBilling, AdminContent, AdminInbox, AdminModeration } from "./AdminOps";
@@ -83,7 +83,7 @@ export default function AdminApp() {
     ] },
     { id: "biz", label: "Businesses", icon: "building-2", items: [
       { to: "/admin/tenants", icon: "building-2", key: "nav.tenants", perm: "platform.business.read" },
-      { to: "/admin/inbox", icon: "messages-square", key: "nav.inbox", perm: "platform.business.read", match: ["/admin/leads", "/admin/demand"] },
+      { to: "/admin/inbox", icon: "messages-square", key: "nav.inbox", perm: "platform.business.read", match: ["/admin/leads"] },
       { to: "/admin/channels", icon: "network", key: "nav.channels", perm: "platform.business.read", count: (isStaffLive() ? otaWaiting : otaOf(db).requests.filter((r) => r.status === "requested").length) || undefined, countTone: "action" },
     ] },
     { id: "review", label: "Review", icon: "shield-check", items: [
@@ -124,7 +124,6 @@ export default function AdminApp() {
   const inboxHub = (start) => <Hub key={"inbox-" + (start || "")} start={start} title={t("nav.inbox")} sub={t("hub.inboxSub")} tabs={[
     { id: "inbox", label: t("hub.support"), icon: "messages-square", el: <AdminInbox /> },
     { id: "leads", label: t("gl.master"), icon: "users", el: isStaffLive() ? <LiveLeads /> : <AdminLeads /> },
-    { id: "demand", label: t("nav.demand"), icon: "clipboard-list", el: <AdminDemand /> },
   ]} />;
   const contentHub = (start) => <Hub key={"content-" + (start || "")} start={start} title={t("nav.content")} sub={t("hub.contentSub")} tabs={[
     { id: "site", label: t("hub.pages"), icon: "newspaper", el: <AdminContent /> },
@@ -192,7 +191,6 @@ export default function AdminApp() {
         { path: "/admin/voice", render: () => guard("platform.settings.read+platform.settings.update", aiHub("voice")) },
         { path: "/admin/messages", render: () => guard("platform.settings.read+platform.settings.update", aiHub("templates")) },
         { path: "/admin/leads", render: () => guard("platform.business.read", inboxHub("leads")) },
-        { path: "/admin/demand", render: () => guard("platform.business.read", inboxHub("demand")) },
         { path: "/admin/social", render: () => guard("platform.content.update", contentHub("social")) },
         { path: "/admin/careers", render: () => guard("platform.content.update", contentHub("careers")) },
         { path: "/admin/earnings", render: () => guard("platform.billing.read", billingHub("earnings")) },

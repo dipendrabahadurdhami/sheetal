@@ -3,7 +3,7 @@
 // How it works: businesses by status and type, new sign-ups (7 and 30 days), trials ending within 7 days, past due, MRR
 // (what active paid plans are worth a month at list price; businesses covered by another's plan pay nothing), this
 // month's earnings (computeEarnings in earnings.ts, so the numbers match Billing → Earnings), and the work waiting for
-// staff: bank transfers to check, listings to review, KYC, banner pictures, new platform leads, requirement fees,
+// staff: bank transfers to check, listings to review, KYC, banner pictures, new platform leads,
 // upgrade requests. Each waiting item carries the link to the page where it is handled.
 // Rules: dashboard.view reads; every block is only sent to staff whose role may open its page (billing.view,
 // moderation.listings, moderation.kyc, tenants.view, plans.manage); counts only, no personal details; whole rupees.
@@ -55,7 +55,6 @@ export async function adminDashboardRoutes(app: FastifyInstance) {
     await add("banners", "Banner pictures to check", "/admin/promote", s.can("platform.billing.read"), () => db().banner.count({ where: { status: "review" } }));
     await add("upgrades", "Upgrade requests", "/admin/requests", s.can("platform.business.read"), () => db().upgradeRequest.count({ where: { status: "pending" } }));
     await add("leads", "New platform leads", "/admin/leads", s.can("platform.business.read"), () => db().lead.count({ where: { tenantId: null, status: "new" } }));
-    await add("fees", "Requirement fees to check", "/admin/leads", s.can("platform.business.read"), () => db().lead.count({ where: { feeStatus: "pending" } }));
     out.queue = queue;
     return { data: out };
   });

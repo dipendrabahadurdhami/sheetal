@@ -4,7 +4,7 @@
 
 import React, { useState } from "react";
 import { isStaffLive, usePublishedPosts } from "../live";
-import { LiveCareers, LiveRequirements } from "./LiveContent";
+import { LiveCareers } from "./LiveContent";
 import { LiveUpgrades } from "./LiveUpgrades";
 import { useT } from "@sheetal/shared/core/i18n";
 import { useStore } from "@sheetal/shared/core/store";
@@ -181,46 +181,6 @@ export function AdminSocial() {
           <label className="drop pf-drop"><input type="file" hidden accept="image/*,video/*" /><Icon name="image" size={22} /><b>{t("gso.media")}</b></label>
         </div>}
       </Drawer>
-    </>
-  );
-}
-
-/* Demand board + requirement fees */
-const DEMANDS = [];
-const FEES = [{ id: "rent", fee: 500 }, { id: "buy", fee: 2000 }, { id: "commercial", fee: 1000 }, { id: "stay", fee: 0 }];
-// Signed in as staff: the real screen on the admin API; otherwise the sample one.
-export function AdminDemand() {
-  return isStaffLive() ? <LiveRequirements /> : <SampleDemand />;
-}
-
-function SampleDemand() {
-  const t = useT();
-  const toast = useToast();
-  const [list, setList] = useList("demands", DEMANDS);
-  const [fees, setFees] = useList("fees", FEES);
-  const [tab, setTab] = useState("board");
-  return (
-    <>
-      <PageHead title={t("gd.title")} sub={t("gd.sub")} />
-      <div className="pf-stats">
-        <Stat label={t("gd.open")} value={list.filter((d) => d.status === "open").length} note={t("gd.openNote")} />
-        <Stat label={t("gd.matched")} value={list.filter((d) => d.status === "matched").length} note={t("gd.matchedNote")} />
-        <Stat label={t("gd.fees")} value={rs(list.filter((d) => d.paid).reduce((s, d) => s + d.fee, 0))} note={t("gd.feesNote")} to="/admin/billing" />
-      </div>
-      <Tabs value={tab} onChange={setTab} tabs={[{ id: "board", label: t("gd.board"), icon: "clipboard-list" }, { id: "fees", label: t("gd.feeRules"), icon: "wallet" }]} />
-      {tab === "board" && <section className="card pf-panel"><Table rows={list} minWidth={900} columns={[
-        { key: "w", label: t("gd.need"), render: (d) => <span className="pf-two"><b>{d.want}</b><small>{d.who} · {d.where}</small></span> },
-        { key: "b", label: t("gl.budget"), num: true, align: "right", render: (d) => rs(d.budget) },
-        { key: "f", label: t("gd.fee"), render: (d) => (d.fee ? <Badge tone={d.paid ? "done" : "action"}>{rs(d.fee)} · {d.paid ? t("gs.paid") : t("gs.pending")}</Badge> : <Badge tone="neutral">{t("gd.free")}</Badge>) },
-        { key: "m", label: t("gd.matches"), num: true, align: "right", render: (d) => d.matches },
-        { key: "s", label: t("common.status"), render: (d) => <B s={d.status} /> },
-        { key: "x", label: "", align: "right", render: (d) => d.paid && d.status === "open" && <Button size="sm" icon="sparkles" onClick={() => { setList((a) => { const x = a.find((y) => y.id === d.id); x.status = "matched"; x.matches += 4; }); toast(t("gd.toastMatched")); }}>{t("gd.match")}</Button> },
-      ]} /></section>}
-      {tab === "fees" && <Panel title={t("gd.feeRules")} sub={t("gd.feeRulesSub")} pad><div className="pf-stack">{fees.map((f) => (
-        <div key={f.id} className="pf-limit-row"><span>{t(`gd.k_${f.id}`)}</span>
-          <Input className="input tnum" style={{ width: 120 }} value={f.fee} onChange={(e) => setFees((a) => { a.find((x) => x.id === f.id).fee = Number(e.target.value.replace(/\D/g, "")); })} aria-label={t(`gd.k_${f.id}`)} />
-          <span className="small muted">{f.fee ? t("gd.refund") : t("gd.free")}</span></div>
-      ))}</div></Panel>}
     </>
   );
 }

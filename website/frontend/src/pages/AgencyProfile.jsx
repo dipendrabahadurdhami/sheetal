@@ -33,6 +33,9 @@ export default function AgencyProfile() {
   const page = Math.min(pg, last);
   const pageItems = paged ? all : all.slice((page - 1) * PER, page * PER);
   const goPage = (n) => { setPg(n); const el = listTop.current; if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 90, behavior: "smooth" }); };
+  // The business's own requirement form, when it switched one on (otherwise the profile has only the contact form).
+  const form = useAsync(() => api.requirementForm(id).then(toItem).catch(() => null), [id]);
+  const wants = !!form.data?.enabled;
   if (loading) return <div className="container section"><div className="sk" style={{ height: 220, borderRadius: "var(--r-md)" }} /></div>;
   if (error || !a) return <div className="container"><Empty title="Business not found"><Link to="/partners">See all partners</Link></Empty></div>;
   const name = agencyName(a);
@@ -96,6 +99,7 @@ export default function AgencyProfile() {
           </section>
         </div>
         <aside className="stack agent-side" style={{ gap: 16 }}>
+          {wants && <div className="card card-pad stack"><h3>Looking for a property?</h3><p className="small muted">Tell {name} what you need and they will find it.</p><Link className="btn btn-primary btn-block" to={`/requirement?agent=${a.id}`}>Send requirement</Link></div>}
           <div className="card card-pad stack"><h3>Send a message</h3><ContactForm compact agentId={a.id} /></div>
           <div className="card card-pad stack agent-reviews"><h3>Client reviews</h3><Reviews type="agent" id={a.id} /></div>
         </aside>

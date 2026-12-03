@@ -146,17 +146,16 @@ describe("requirement board", () => {
     expect(JSON.stringify(list)).not.toMatch(/9811111111|gita@buyer\.test|Sharma/);
   });
 
-  it("lets agents offer their own live listings once; the buyer is emailed and notified", async () => {
+  it("takes offers once, with a listing or just a name and number; only the owner of the requirement is told", async () => {
     expect((await call("other", "POST", "/demand-match", { requirement_form_id: 1, property_id: Number(ids.listing) })).statusCode).toBe(403);
-    expect((await call("agent", "POST", "/demand-match", { requirement_form_id: 1, property_id: Number(ids.listing), message: "Great fit, call 9800000000" })).statusCode).toBe(200);
+    expect((await call("agent", "POST", "/demand-match", { requirement_form_id: 1, property_id: Number(ids.listing), message: "Great fit" })).statusCode).toBe(200);
     expect((await call("agent", "POST", "/demand-match", { requirement_form_id: 1, property_id: Number(ids.listing) })).statusCode).toBe(400);
-    expect((await call(null, "GET", "/demand-matches-by-requirements?requirement_form_ids=1,2")).json().data).toEqual([{ requirement_form_id: 1, matches_count: 1 }]);
-    const mail = await app.db!.outboundEmail.findFirstOrThrow({ where: { to: "gita@buyer.test" } });
-    expect(mail.text).toContain("House in Dhapasi");
-    expect(mail.text).not.toContain("9800000000");
-    const n = (await call("buyer", "GET", "/agent-notifications")).json();
-    expect(n).toMatchObject({ unread_count: 1, data: [expect.objectContaining({ type: "demand_match", link: "/property/house-1" })] });
-    await call("buyer", "POST", "/agent-notifications/read-all");
+    // Not signed in and nothing listed: name, number and a few words are enough.
+    expect((await call(null, "POST", "/demand-match", { requirement_form_id: 1, name: "Ram", message: "House in Tokha" })).statusCode).toBe(400);
+    expect((await call(null, "POST", "/demand-match", { requirement_form_id: 1, name: "Ram", phone: "9822222222", message: "House in Tokha, 4 aana" })).statusCode).toBe(200);
+    expect((await call(null, "GET", "/demand-matches-by-requirements?requirement_form_ids=1,2")).json().data).toEqual([{ requirement_form_id: 1, matches_count: 2 }]);
+    // The buyer gets nothing: the team that owns the requirement contacts them.
+    expect(await app.db!.outboundEmail.count({ where: { to: "gita@buyer.test" } })).toBe(0);
     expect((await call("buyer", "GET", "/agent-notifications")).json().unread_count).toBe(0);
   });
 

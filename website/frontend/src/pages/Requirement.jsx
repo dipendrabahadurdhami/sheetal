@@ -41,9 +41,15 @@ export function Requirement() {
   const { toast } = useApp();
   const [params] = useSearchParams();
   const agentId = params.get("agent");
-  const agent = useAsync(() => (agentId ? api.agent(agentId).then(toItem) : Promise.resolve(null)), [agentId]);
-  const fee = useAsync(() => api.requirementFee().then(toItem).catch(() => null), []);
-  const feeOn = fee.data && (fee.data.enabled ?? fee.data.is_enabled ?? Number(fee.data.amount) > 0) && Number(fee.data.amount) > 0;
+  // The business this goes to (the profile's, else the one the menu points to), with its own questions and fee.
+  const cfg = useAsync(() => api.requirementForm(agentId).then(toItem).catch(() => null), [agentId]);
+  const biz = cfg.data?.business;
+  const hidden = new Set(cfg.data?.hidden || []);
+  const show = (q) => !hidden.has(q);
+  const questions = cfg.data?.extra || [];
+  const [more, setMore] = useState({}); // answers to the business's own questions
+  const feeAmount = Number(cfg.data?.fee) || 0;
+  const feeOn = feeAmount > 0;
   const [done, setDone] = useState(false);
   const [proof, setProof] = useState(null);
   const [ref, setRef] = useState("");
@@ -80,11 +86,14 @@ export function Requirement() {
   const STEPS_RQ = [["What you need", "Buy, rent or invest"], ["Where", "Areas you'd consider"], ["Budget", "Range and timeline"], ["Must-haves", "Rooms and facilities"], ["Contact", "How we reach you"]];
   const HEADS = [["What are you looking for?", "Pick one of each. You can change it later."], ["Where would you like it?", "Add up to 6 areas. More areas means more matches."], ["What is your budget?", "Pick a range or type your own."], ["What must it have?", "Only what really matters. Leave the rest empty."], ["How should we reach you?", "Our team calls you with matching options, usually within one working day."]];
   const valid = () => {
-    if (step === 1 && !areas.length && !areaIn.trim()) return "Add at least one area.";
+    if (step === 1 && show("areas") && !areas.length && !areaIn.trim()) return "Add at least one area.";
+    if (step === 3) { const miss = questions.find((q) => q.required && !String(more[q.id] ?? "").length); if (miss) return `Please answer "${miss.label}".`; }
     if (step === 2 && f.minimum_budget && f.maximum_budget && Number(f.minimum_budget) > Number(f.maximum_budget)) return "Min budget is more than max budget.";
     if (step === 4) { if (!f.name.trim()) return "Add your name."; if (!/^\+?\d[\d\s-]{6,}$/.test(f.phone)) return "Add a valid phone number."; if (feeOn && !proof) return "Upload the payment screenshot."; }
     return "";
   };
+  const SHOWN = [0, 1, 2, 3, 4].filter((i) => (i !== 1 || show("areas")) && (i !== 2 || show("budget") || show("when")));
+  const at = Math.max(0, SHOWN.indexOf(step));
   const go = (n) => { const e = n > step ? valid() : ""; setErr(e); if (e) return; if (step === 1 && areaIn.trim()) addArea(areaIn); setStep(n); window.scrollTo({ top: 0, behavior: "smooth" }); };
   const send = async () => {
     const e = valid(); setErr(e); if (e) return;
@@ -93,9 +102,10 @@ export function Requirement() {
     const fd = new FormData();
     Object.entries(full).forEach(([k, v]) => (Array.isArray(v) ? v.forEach((x) => fd.append(`${k}[]`, x)) : fd.append(k, v)));
     if (agentId) fd.append("agent_id", agentId);
+    if (questions.length) fd.append("extra", JSON.stringify(more));
     if (proof) fd.append("payment_proof", proof);
     if (ref) fd.append("payment_reference", ref);
-    try { await api.requirement(fd, agentId); setDone(true); toast("Requirement submitted"); } catch (x) { setErr(x.errors ? Object.values(x.errors).flat()[0] : x.message || "Could not submit"); }
+    try { const r = await api.requirement(fd, agentId); setDone(r?.message || true); toast("Requirement submitted"); } catch (x) { setErr(x.errors ? Object.values(x.errors).flat()[0] : x.message || "Could not submit"); }
   };
   const opt = (on, onClick, label, sub, Icon) => <button type="button" className={`pl-opt ${on ? "on" : ""}`} aria-pressed={on} onClick={onClick}>{Icon && <Icon size={20} />}<span>{label}</span>{sub && <small>{sub}</small>}</button>;
   const chip = (on, onClick, label) => <button type="button" key={label} className={`chip ${on ? "active" : ""}`} onClick={onClick}>{on && <Check size={14} />}{label}</button>;
@@ -104,12 +114,12 @@ export function Requirement() {
   const TYPE_ICON = { House: HomeIcon, Land: Trees, Apartment: Building2, Flat: Building2, Room: DoorOpen, "Commercial Space": Store, Shop: Store, "Office Space": Briefcase };
   const types = P === "Rent" ? ["House", "Flat", "Apartment", "Room", "Shop", "Office Space"] : P === "Invest" ? ["Land", "Apartment", "Commercial Space", "House"] : ["House", "Land", "Apartment", "Flat", "Commercial Space", "Office Space"];
 
-  if (done) return <div className="container narrow" style={{ paddingTop: 48 }}><Empty title="Requirement received">Our team will call you with matching properties. <Link to="/search">Browse listings meanwhile</Link>.</Empty></div>;
+  if (done) return <div className="container narrow" style={{ paddingTop: 48 }}><Empty title="Requirement received">{typeof done === "string" ? done : "Our team will call you with matching properties."} <Link to="/search">Browse listings meanwhile</Link>.</Empty></div>;
   return (
     <PostLayout title="Post a requirement" intro="Tell us what you need. We match it with owners and agencies and call you with options." tabs={null}
-      steps={STEPS_RQ} step={step} onStep={(i) => go(i)} section={HEADS[step][0]} sub={HEADS[step][1]} error={err}
+      steps={SHOWN.map((i) => STEPS_RQ[i])} step={at} onStep={(i) => go(SHOWN[i])} section={HEADS[step][0]} sub={HEADS[step][1]} error={err}
       aside={<>
-        {agent.data && <div className="pl-sum"><span className="tiny muted">Sending to</span><div className="row" style={{ gap: 10 }}><Avatar src={agent.data.photo} name={agentName(agent.data)} size={40} logo /><b>{agentName(agent.data)}</b></div></div>}
+        {biz && <div className="pl-sum"><span className="tiny muted">Sending to</span><div className="row" style={{ gap: 10 }}><Avatar src={biz.logoUrl} name={biz.name} size={40} logo /><b>{biz.name}</b></div></div>}
         <div className="pl-sum">
           <span className="tiny muted" style={{ textTransform: "uppercase", letterSpacing: ".08em" }}>Your request</span>
           <h4>{sentence}</h4>
@@ -122,11 +132,11 @@ export function Requirement() {
           </dl>
           {f.facilities.length > 0 && <div className="pl-prev-facts">{f.facilities.map((x) => <span key={x}>{x}</span>)}</div>}
         </div>
-        <div className="pl-note"><Handshake size={18} /><span><b>Free to post.</b> Owners and agencies with a match contact you. Your number is shared only with them.</span></div>
+        <div className="pl-note"><Handshake size={18} /><span><b>{feeOn ? `Fee ${fmtFull(feeAmount)}.` : "Free to post."}</b> {biz ? `${biz.name} contacts you with matches. Your number is never shown publicly.` : "Owners and agencies with a match contact you. Your number is shared only with them."}</span></div>
       </>}
       actions={<>
-        {step > 0 ? <button type="button" className="btn btn-ghost" onClick={() => go(step - 1)}><ArrowLeft size={16} /> Back</button> : <Link to="/" className="btn btn-ghost">Cancel</Link>}
-        {step < STEPS_RQ.length - 1 ? <button type="button" className="btn btn-primary" onClick={() => go(step + 1)}>Continue</button>
+        {at > 0 ? <button type="button" className="btn btn-ghost" onClick={() => go(SHOWN[at - 1])}><ArrowLeft size={16} /> Back</button> : <Link to="/" className="btn btn-ghost">Cancel</Link>}
+        {at < SHOWN.length - 1 ? <button type="button" className="btn btn-primary" onClick={() => go(SHOWN[at + 1])}>Continue</button>
           : <button type="button" className="btn btn-primary" onClick={send}>Submit requirement</button>}
       </>}>
       {step === 0 && <>
@@ -146,28 +156,36 @@ export function Requirement() {
         </div>
       </>}
       {step === 2 && <>
-        <div><span className="pl-lbl">{P === "Rent" ? "Monthly rent" : P === "Invest" ? "Amount to invest" : "Budget"}</span>
+        {show("budget") && <><div><span className="pl-lbl">{P === "Rent" ? "Monthly rent" : P === "Invest" ? "Amount to invest" : "Budget"}</span>
           <div className="row-wrap" style={{ gap: 8 }}>{BUDGETS.map(([l, lo, hi]) => chip(String(f.minimum_budget) === String(lo || "") && String(f.maximum_budget) === String(hi || ""), () => setF({ ...f, minimum_budget: lo ? String(lo) : "", maximum_budget: hi ? String(hi) : "" }), l))}</div></div>
         <div className="form-grid">
           <div className="field"><label>Min (Rs.)</label><input className="input tnum" inputMode="numeric" value={f.minimum_budget} onChange={(e) => setF({ ...f, minimum_budget: e.target.value.replace(/\D/g, "") })} placeholder="Any" />{f.minimum_budget && <span className="tiny muted">{fmtPrice(f.minimum_budget)}</span>}</div>
           <div className="field"><label>Max (Rs.)</label><input className="input tnum" inputMode="numeric" value={f.maximum_budget} onChange={(e) => setF({ ...f, maximum_budget: e.target.value.replace(/\D/g, "") })} placeholder="Any" />{f.maximum_budget && <span className="tiny muted">{fmtPrice(f.maximum_budget)}</span>}</div>
         </div>
-        <div><span className="pl-lbl">{P === "Rent" ? "Move in" : "When"}</span><div className="row-wrap" style={{ gap: 8 }}>{["Right away", "Within 3 months", "3 – 6 months", "Just looking"].map((x) => chip(extra.when === x, () => setExtra({ ...extra, when: extra.when === x ? "" : x }), x))}</div></div>
+        </>}
+        {show("when") && <div><span className="pl-lbl">{P === "Rent" ? "Move in" : "When"}</span><div className="row-wrap" style={{ gap: 8 }}>{["Right away", "Within 3 months", "3 – 6 months", "Just looking"].map((x) => chip(extra.when === x, () => setExtra({ ...extra, when: extra.when === x ? "" : x }), x))}</div></div>}
       </>}
       {step === 3 && <>
-        {!noRooms && <div><span className="pl-lbl">Bedrooms</span><div className="row-wrap" style={{ gap: 8 }}>{["", "1", "2", "3", "4", "5"].map((b) => chip(String(f.bedrooms) === b, () => setF({ ...f, bedrooms: b }), b ? `${b}${b === "5" ? "+" : ""} BHK` : "Any"))}</div></div>}
-        {["Land", "House"].includes(f.property_type) && <div><span className="pl-lbl">Road access</span><div className="row-wrap" style={{ gap: 8 }}>{["Any", "8 ft +", "13 ft +", "20 ft +", "Main road"].map((x) => chip(extra.road === x, () => setExtra({ ...extra, road: x === "Any" ? "" : x }), x))}</div></div>}
-        <div><span className="pl-lbl">Parking</span><div className="row-wrap" style={{ gap: 8 }}>{[["", "Not needed"], ["Bike", "Bike"], ["Car", "Car"], ["Car & Bike", "Car and bike"]].map(([v, l]) => chip(f.vehicles === v, () => setF({ ...f, vehicles: v }), l))}</div></div>
-        <div><span className="pl-lbl">Must have</span><div className="row-wrap" style={{ gap: 8 }}>{FAC.map((x) => chip(f.facilities.includes(x), () => setF({ ...f, facilities: f.facilities.includes(x) ? f.facilities.filter((y) => y !== x) : [...f.facilities, x] }), x))}</div></div>
-        <div className="field"><label>Anything else?</label><textarea className="textarea" placeholder="Near a school, ground floor, pets allowed, lal purja ready…" value={f.description} onChange={set("description")} /></div>
+        {show("bedrooms") && !noRooms && <div><span className="pl-lbl">Bedrooms</span><div className="row-wrap" style={{ gap: 8 }}>{["", "1", "2", "3", "4", "5"].map((b) => chip(String(f.bedrooms) === b, () => setF({ ...f, bedrooms: b }), b ? `${b}${b === "5" ? "+" : ""} BHK` : "Any"))}</div></div>}
+        {show("road") && ["Land", "House"].includes(f.property_type) && <div><span className="pl-lbl">Road access</span><div className="row-wrap" style={{ gap: 8 }}>{["Any", "8 ft +", "13 ft +", "20 ft +", "Main road"].map((x) => chip(extra.road === x, () => setExtra({ ...extra, road: x === "Any" ? "" : x }), x))}</div></div>}
+        {show("parking") && <div><span className="pl-lbl">Parking</span><div className="row-wrap" style={{ gap: 8 }}>{[["", "Not needed"], ["Bike", "Bike"], ["Car", "Car"], ["Car & Bike", "Car and bike"]].map(([v, l]) => chip(f.vehicles === v, () => setF({ ...f, vehicles: v }), l))}</div></div>}
+        {show("facilities") && <div><span className="pl-lbl">Must have</span><div className="row-wrap" style={{ gap: 8 }}>{FAC.map((x) => chip(f.facilities.includes(x), () => setF({ ...f, facilities: f.facilities.includes(x) ? f.facilities.filter((y) => y !== x) : [...f.facilities, x] }), x))}</div></div>}
+        {questions.map((q) => {
+          const v = more[q.id] ?? (q.type === "multi" ? [] : "");
+          const put = (x) => setMore({ ...more, [q.id]: x });
+          const label = `${q.label}${q.required ? " *" : ""}`;
+          if (["single", "dropdown", "multi"].includes(q.type)) return <div key={q.id}><span className="pl-lbl">{label}</span><div className="row-wrap" style={{ gap: 8 }}>{q.opts.map((o) => q.type === "multi" ? chip(v.includes(o), () => put(v.includes(o) ? v.filter((y) => y !== o) : [...v, o]), o) : chip(v === o, () => put(v === o ? "" : o), o))}</div></div>;
+          return <div key={q.id} className="field"><label>{label}</label>{q.type === "long" ? <textarea className="textarea" placeholder={q.ph} value={v} onChange={(e) => put(e.target.value)} /> : <input className="input" type={q.type === "date" ? "date" : "text"} inputMode={["number", "money"].includes(q.type) ? "numeric" : undefined} placeholder={q.ph} value={v} onChange={(e) => put(e.target.value)} />}</div>;
+        })}
+        {show("notes") && <div className="field"><label>Anything else?</label><textarea className="textarea" placeholder="Near a school, ground floor, pets allowed, lal purja ready…" value={f.description} onChange={set("description")} /></div>}
       </>}
       {step === 4 && <>
         <div className="form-grid">
           <div className="field"><label>Full name *</label><input className="input" value={f.name} onChange={set("name")} autoComplete="name" /></div>
           <div className="field"><label>Phone *</label><input className="input" type="tel" value={f.phone} onChange={set("phone")} placeholder="98XXXXXXXX" autoComplete="tel" /></div>
-          <div className="field full"><label>Email</label><input className="input" type="email" value={f.email} onChange={set("email")} autoComplete="email" /></div>
+          {show("email") && <div className="field full"><label>Email</label><input className="input" type="email" value={f.email} onChange={set("email")} autoComplete="email" /></div>}
         </div>
-        <div><span className="pl-lbl">Best way to reach you</span><div className="pl-opts">{[["Call", Phone], ["WhatsApp", MessageCircle], ["Email", Mail]].map(([x, I]) => opt(extra.contactBy === x, () => setExtra({ ...extra, contactBy: x }), x, null, I))}</div></div>
+        {show("contactBy") && <div><span className="pl-lbl">Best way to reach you</span><div className="pl-opts">{[["Call", Phone], ["WhatsApp", MessageCircle], ["Email", Mail]].map(([x, I]) => opt(extra.contactBy === x, () => setExtra({ ...extra, contactBy: x }), x, null, I))}</div></div>}
         {feeOn && <div className="pl-pay">
           <style>{`.pl-pay{border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .pl-pay-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}
@@ -182,15 +200,15 @@ export function Requirement() {
 .pl-up-prev{display:flex;gap:12px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:12px}
 .pl-up-prev img{width:72px;height:72px;object-fit:cover;border-radius:8px}
 @media (max-width:760px){.pl-pay-body{grid-template-columns:1fr}}`}</style>
-          <div className="pl-pay-head"><span className="row" style={{ gap: 8 }}><QrCode size={18} color="var(--c-red)" /><b>Requirement fee</b></span><span className="pl-pay-amt tnum">{fmtFull(fee.data.amount)}</span></div>
+          <div className="pl-pay-head"><span className="row" style={{ gap: 8 }}><QrCode size={18} color="var(--c-red)" /><b>Requirement fee</b></span><span className="pl-pay-amt tnum">{fmtFull(feeAmount)}</span></div>
           <div className="pl-pay-body">
             <div className="pl-pay-how">
               <span className="pl-lbl" style={{ margin: 0 }}>Pay with</span>
               <div className="row-wrap" style={{ gap: 8 }}>{PAY.map(([k, l]) => chip(payBy === k, () => setPayBy(k), l))}</div>
-              {payBy === "fonepay" ? <><img className="pl-pay-qr" src="/pay/fonepay-qr.png" alt="Fonepay QR" /><span className="small muted">Scan with any bank or wallet app that supports Fonepay.</span></>
+              {payBy === "fonepay" ? <><img className="pl-pay-qr" src={cfg.data.qrUrl} alt="Payment QR" /><span className="small muted">Scan with any bank or wallet app that supports Fonepay.</span></>
                 : payBy === "bank" ? <span className="small">Transfer to <b>{PS.siteName || "Sheetal Property"}</b>. Ask us for the account number on {PS.supportPhone || "our support line"}, then upload the receipt.</span>
-                : <span className="small">Send {fmtFull(fee.data.amount)} by {PAY.find((x) => x[0] === payBy)?.[1]} to <b className="tnum">{PS.supportPhone || "our support number"}</b> ({PS.siteName || "Sheetal Property"}).</span>}
-              {fee.data.note && <span className="small muted">{fee.data.note}</span>}
+                : <span className="small">Send {fmtFull(feeAmount)} by {PAY.find((x) => x[0] === payBy)?.[1]} to <b className="tnum">{PS.supportPhone || "our support number"}</b> ({PS.siteName || "Sheetal Property"}).</span>}
+              {cfg.data.note && <span className="small muted">{cfg.data.note}</span>}
             </div>
             <div className="stack" style={{ gap: 10 }}>
               <span className="pl-lbl" style={{ margin: 0 }}>Payment screenshot *</span>
@@ -340,25 +358,33 @@ function DemandChart({ items }) {
 }
 
 function MatchModal({ demand, onClose }) {
-  const { toast } = useApp();
-  const mine = useAsync(() => api.myProperties().then(toList), []);
+  const { toast, user } = useApp();
+  const mine = useAsync(() => (user ? api.myProperties().then(toList).catch(() => null) : Promise.resolve(null)), [user?.id]);
   const [pick, setPick] = useState(null);
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState(user?.phone || "");
   const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const listings = mine.data?.items || [];
+  const ready = pick || ((name.trim().length > 1 || user) && /\d{7,}/.test(phone.replace(/\D/g, "")) && msg.trim());
   const submit = async () => {
-    try { const r = await api.demandMatch({ requirement_form_id: demand.id, property_id: pick, message: msg || undefined }); toast(r?.message || "Match submitted"); onClose(); }
-    catch (x) { toast(x.status === 409 ? "You already submitted this property." : x.status === 403 ? "You can only match properties you own." : x.message); }
+    setBusy(true);
+    try { const r = await api.demandMatch({ requirement_form_id: demand.id, property_id: pick || undefined, name: name.trim() || undefined, phone: phone.trim() || undefined, message: msg.trim() || undefined }); toast(r?.message || "Sent"); onClose(); }
+    catch (x) { toast(x.message || "Could not send"); } finally { setBusy(false); }
   };
   return (
     <Modal open onClose={onClose}>
       <div className="stack">
-        <h3>Offer a property</h3>
+        <h3>I have this property</h3>
         <p className="small muted">{titleOfDemand(demand)} in {locOf(demand) || "any location"}{budgetOf(demand) ? `, up to ${fmtPrice(budgetOf(demand))}` : ""}</p>
-        <div className="stack" style={{ gap: 8, maxHeight: 280, overflowY: "auto" }}>
-          {mine.loading ? <div className="sk" style={{ height: 80 }} /> : !mine.data?.items?.length ? <p className="small muted">You have no listings. <Link to="/post-property">Post one first</Link>.</p>
-            : mine.data.items.map((p) => <button key={p.id} className={`chip ${pick === p.id ? "active" : ""}`} style={{ height: "auto", padding: "10px 12px", justifyContent: "space-between" }} onClick={() => setPick(p.id)}><span style={{ textAlign: "left" }}>{titleOf(p)}</span><span className="tnum">{fmtPrice(p.total_price)}</span></button>)}
-        </div>
-        <textarea className="textarea" style={{ minHeight: 80 }} placeholder="Message to the buyer (optional)" value={msg} onChange={(e) => setMsg(e.target.value)} />
-        <button className="btn btn-primary" disabled={!pick} onClick={submit}><Handshake size={16} /> Submit match</button>
+        {listings.length > 0 && <div className="stack" style={{ gap: 8, maxHeight: 200, overflowY: "auto" }}>
+          <span className="small muted">Pick one of your listings, or leave empty and describe it below.</span>
+          {listings.map((p) => <button key={p.id} className={`chip ${pick === p.id ? "active" : ""}`} style={{ height: "auto", padding: "10px 12px", justifyContent: "space-between" }} onClick={() => setPick(pick === p.id ? null : p.id)}><span style={{ textAlign: "left" }}>{titleOf(p)}</span><span className="tnum">{fmtPrice(p.total_price)}</span></button>)}
+        </div>}
+        <input className="input" placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
+        <input className="input" type="tel" placeholder="Phone number (98XXXXXXXX)" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" />
+        <textarea className="textarea" style={{ minHeight: 90 }} placeholder="Your property: place, size, price…" value={msg} onChange={(e) => setMsg(e.target.value)} />
+        <button className="btn btn-primary" disabled={!ready || busy} onClick={submit}><Handshake size={16} /> {busy ? "Sending…" : "Send"}</button>
       </div>
     </Modal>
   );
@@ -366,7 +392,6 @@ function MatchModal({ demand, onClose }) {
 
 export function Demands() {
   useSEO("Buyer requests", "Live property requirements from buyers and tenants in Nepal.");
-  const { user, setAuth } = useApp();
   const { data, loading } = useAsync(() => api.demands().then(toList), []);
   const items = data?.items || [];
   const matches = useAsync(() => (items.length ? api.demandMatches(items.map((d) => d.id).join(",")).catch(() => null) : Promise.resolve(null)), [items.length]);
@@ -421,7 +446,7 @@ export function Demands() {
                   <span className="muted small tnum">{count(d.id) === 1 ? "1 offer" : `${count(d.id)} offers`}</span>
                   <div className="row" style={{ gap: 8 }}>
                     <span className="link small">View details <ChevronRight size={14} /></span>
-                    <button className="btn btn-primary btn-sm" onClick={(ev) => { ev.stopPropagation(); user ? setMatch(d) : setAuth("login"); }}><Handshake size={15} /> I Have</button>
+                    <button className="btn btn-primary btn-sm" onClick={(ev) => { ev.stopPropagation(); setMatch(d); }}><Handshake size={15} /> I Have</button>
                   </div>
                 </footer>
               </article>
@@ -447,7 +472,6 @@ export function Demands() {
 export function DemandDetail() {
   const { id } = useParams();
   const nav = useNavigate();
-  const { user, setAuth } = useApp();
   const list = useAsync(() => api.demands().then(toList), []);
   const d = list.data?.items?.find((x) => String(x.id) === String(id));
   const [match, setMatch] = useState(null);
@@ -471,7 +495,7 @@ export function DemandDetail() {
   if (list.loading) return <div className="container" style={{ paddingTop: 32 }}><div className="sk" style={{ height: 360 }} /></div>;
   if (!d) return <div className="container"><Empty title="Request not found"><Link to="/property-demand">Back to all requests</Link></Empty></div>;
   const I = typeIcon(d);
-  const iHave = () => (user ? setMatch(d) : setAuth("login"));
+  const iHave = () => setMatch(d);
   const facts = [
     [I, "Looking for", cap(titleOfDemand(d))],
     [ClipboardList, "Purpose", cap(purposeOf(d))],

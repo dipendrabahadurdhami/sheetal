@@ -64,6 +64,7 @@ export const api = {
   scheduleTour: (data) => post("schedule-tour", data),
   requirement: (fd, agentId) => post(agentId ? "agent-requirement-form" : "requirement-form", fd),
   requirementFee: () => get("requirement-fee/settings-public"),
+  requirementForm: (agent) => get(`requirement-form${agent ? `?agent=${encodeURIComponent(agent)}` : ""}`),
   demands: () => get("property-demand-list"),
   demandMatches: (ids) => get("demand-matches-by-requirements", { requirement_form_ids: ids }),
   demandMatch: (data) => post("demand-match", data),

@@ -45,6 +45,7 @@ import { canAddBusiness, isLive, staffRoleOf, saveBusiness, useBrand, useLiveWor
 import { useLiveSettings } from "../liveSettings";
 import { bizApi, bizApiReady, setActiveBranch, signedIn } from "../api";
 import { AddBusiness } from "./AddBusiness";
+import { LiveRequirements } from "./LiveRequirements";
 import { LiveBookings, LiveFrontDesk, LiveInvestors, LivePOS, LiveProjects, LiveCalendar } from "./LiveOps";
 import { LiveAnalytics, LiveChannels } from "./LiveGrowth";
 import { ReviewsPage } from "@sheetal/app-reviews/frontend";
@@ -235,6 +236,7 @@ function Workspace() {
     ] },
     { id: "cust", label: stayOnly ? "Guests" : "Customers", icon: "messages-square", items: [
       { to: "/business/inbox", icon: "messages-square", key: "nav.inbox", permAny: ["crm.message.reply", "crm.lead.read"], count: newLeads || undefined, countTone: "action" },
+      { to: "/business/requirements", icon: "search", label: "Requirements", permAny: ["crm.lead.read", "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete"] },
       { to: "/business/forms", icon: "file-text", key: "nav.forms", permAny: ["crm.message.reply", "crm.lead.read", "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete"] },
       { to: "/business/agreements", paid: true, icon: "file-pen-line", key: "nav.agreements", permAny: ["agreements.agreement.read+agreements.agreement.create+agreements.agreement.update+agreements.agreement.delete"], count: undefined, countTone: "action" },
     ] },
@@ -413,6 +415,7 @@ function Workspace() {
         { path: "/business/pos", render: () => paid(any("pos.frontdesk.use", "pos.restaurant.use", "pos.extra.create", "pos.shift.close"), (<LivePOSHub key={tenant.id} tenant={tenant} role={role} />)) },
         { path: "/business/bookings", render: () => guard(can(role, "hotel.booking.read"), (<LiveBookings key={tenant.id} tenant={tenant} role={role} />)) },
         { path: "/business/inbox", render: () => guard(any("crm.message.reply", "crm.lead.read"), <Inbox key={tenant.id} tenant={tenant} />) },
+        { path: "/business/requirements", render: () => guard(any("crm.lead.read", "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete"), <LiveRequirements key={tenant.id} tenant={tenant} />) },
         { path: "/business/forms", render: () => guard(any("crm.message.reply", "crm.lead.read", "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete"), (<LiveForms key={tenant.id} tenant={tenant} />)) },
         { path: "/business/forms/responses", render: () => guard(any("crm.message.reply", "crm.lead.read", "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete"), (<LiveForms key={tenant.id + "r"} tenant={tenant} view="responses" />)) },
         { path: "/business/forms/responses/:dest", render: ({ dest }) => guard(any("crm.message.reply", "crm.lead.read", "workspace.settings.update+workspace.profile.update+workspace.branding.update+workspace.branch.create+workspace.branch.update+workspace.branch.delete"), (<LiveForms key={tenant.id + "r" + dest} tenant={tenant} view="responses" dest={dest} />)) },

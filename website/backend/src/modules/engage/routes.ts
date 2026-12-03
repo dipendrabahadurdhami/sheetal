@@ -16,6 +16,9 @@ import { headOffice } from "@sheetal/backend-core/domain/branches";
 import { STAFF_FOR, leadPeople, notify, notifyStaff, teamWith } from "@sheetal/platform/notify/index";
 import { listingCard, mediaBase } from "../catalog/present.js";
 import { feeSettings } from "../board/routes.js";
+import { alertPeople, formIn, requirementHome } from "@sheetal/backend-core/domain/requirementForm";
+import { checkAnswers } from "@sheetal/backend-core/domain/forms";
+import { AppError } from "@sheetal/platform/core/errors";
 import { infoOf, leadIntake } from "../intake.js";
 
 const LIVE: Prisma.ListingWhereInput = { status: { in: ["published", "sold", "rented"] } };
@@ -76,6 +79,8 @@ export async function engageRoutes(app: FastifyInstance) {
         // Buyer requirement fields
         tenant_option: text(20), property_type: text(60), prefered_location: text(200), minimum_budget: text(20), maximum_budget: text(20), bedrooms: text(5), vehicles: text(5), facilities: list,
         // Demo request (Sheetal Technologies): the business, its type and city, team size, the software wanted and a good time to call.
+        // A business's own extra requirement questions, as JSON {fieldId: answer}.
+        extra: text(8000),
         business_name: text(120), business_type: text(40), city: text(80), team_size: text(20), software: list,
         website: z.string().max(0, "Something went wrong.").optional(), // spam trap: hidden field people never fill
       }).parse(raw);
@@ -86,7 +91,12 @@ export async function engageRoutes(app: FastifyInstance) {
       const db = dbOf(app);
       const listing = b.property_id ? await db.listing.findFirst({ where: { id: b.property_id, ...LIVE }, select: { id: true, tenantId: true, branchId: true, title: true, code: true } }) : null;
       const agency = !listing && b.agent_id ? await db.tenant.findUnique({ where: { id: b.agent_id }, select: { id: true } }) : null;
-      const tenantId = listing?.tenantId ?? agency?.id ?? null;
+      let tenantId = listing?.tenantId ?? agency?.id ?? null;
+      // The menu and footer "Post a requirement" go to one business.
+      const home = kind === "requirement" && !listing ? await requirementHome(db) : null;
+      if (!tenantId && home && (await db.tenant.findUnique({ where: { id: home }, select: { id: true } }))) tenantId = home;
+      const owner = kind === "requirement" && tenantId ? await db.tenant.findUnique({ where: { id: tenantId }, select: { settings: true, name: true, email: true } }) : null;
+      const own = owner ? formIn(owner.settings) : null;
       const message = [b.message_description, b.contact_form, b.reason_other, b.description].filter(Boolean).join("\n").slice(0, 4000);
       const details = Object.fromEntries(Object.entries({
         reasons: b.reasons, date: b.date, time: b.time, preferred_contact_time: b.preferred_contact_time, preferred_date: b.preferred_date,
@@ -95,28 +105,45 @@ export async function engageRoutes(app: FastifyInstance) {
         business_name: b.business_name, business_type: b.business_type, city: b.city, team_size: b.team_size, software: b.software,
       }).filter(([, v]) => (Array.isArray(v) ? v.length : v)));
 
-      // Buyer requirements sent to Sheetal (not to one agency) go on the requirement board; with a fee switched on,
-      // only after Sheetal confirms the payment proof.
-      const board = kind === "requirement" && !tenantId;
-      const fee = board ? await feeSettings(app) : null;
+      // The business's own extra questions are checked like any form's.
+      if (own?.enabled && own.extra.length) {
+        let given: Record<string, unknown> = {};
+        try { given = JSON.parse(b.extra || "{}") as Record<string, unknown>; } catch { throw badRequest("Please check the extra questions."); }
+        const { errors, answers } = checkAnswers(own.extra, given);
+        if (Object.keys(errors).length) throw new AppError(422, "validation", "Please check the extra questions.", errors);
+        (details as Record<string, unknown>).extra = answers.map((a) => ({ label: a.label, text: a.text }));
+      }
+
+      // Requirements go on the public board when they are for Sheetal itself or a business with its requirement form on;
+      // with a fee, only after the payment screenshot is confirmed.
+      const board = kind === "requirement" && (!tenantId || !!own?.enabled);
+      const platform = board && !tenantId ? await feeSettings(app) : null;
+      const amount = own?.enabled ? own.fee : platform?.enabled ? platform.amount : 0;
       let feeData: Partial<Prisma.LeadUncheckedCreateInput> = {};
-      if (fee?.enabled) {
+      if (amount > 0) {
         const rawBody = (request.body ?? {}) as Record<string, unknown>;
         const proof = [rawBody.payment_proof].flat().find((x): x is Buffer => Buffer.isBuffer(x));
         if (!proof) throw badRequest("Please upload the payment screenshot.", { payment_proof: ["Upload the payment screenshot."] });
         const ref = typeof rawBody.payment_reference === "string" ? rawBody.payment_reference.trim().slice(0, 80) : undefined;
-        feeData = { feeStatus: "pending", feeAmount: fee.amount, feeRef: ref || null, feeProof: await savePrivateFile(app.config.MEDIA_DIR, "proofs", proof) };
+        feeData = { feeStatus: "pending", feeAmount: amount, feeRef: ref || null, feeProof: await savePrivateFile(app.config.MEDIA_DIR, "proofs", proof) };
       }
       const branchId = tenantId ? listing?.branchId ?? await headOffice(db, tenantId) : null;
       // The CRM app writes the lead, its audit line and its event in one transaction (P2-W6).
-      const lead = await leadIntake(app).receive(infoOf(request), { tenantId, branchId, listingId: listing?.id, userId: request.user?.id, kind, name: b.name, email: b.email || null, phone: contact, message, details, ip: request.ip, public: board && !fee?.enabled, ...feeData }, "website");
-      // A requirement fee proof waits for Sheetal's team.
-      if (feeData.feeStatus === "pending") await notifyStaff(db, STAFF_FOR.listingReview, { type: "requirement", title: "Requirement fee to check", message: `${b.name} · Rs. ${feeData.feeAmount}`, link: "/admin/demand" });
-      if (tenantId) await notify(db, await leadPeople(db, tenantId, branchId), { tenantId, type: "lead", title: `New enquiry from ${b.name}`, message: listing ? `${listing.title} (${listing.code})` : message.slice(0, 140), link: "/business/inbox" });
+      const lead = await leadIntake(app).receive(infoOf(request), { tenantId, branchId, listingId: listing?.id, userId: request.user?.id, kind, name: b.name, email: b.email || null, phone: contact, message, details, ip: request.ip, public: board && !amount, ...feeData }, "website");
+      // A requirement fee proof waits to be checked: by Sheetal, or by the business and the people it chose for payment alerts.
+      if (feeData.feeStatus === "pending" && tenantId && own) {
+        const chosen = await alertPeople(db, tenantId, own.alertUserIds);
+        await notify(db, [...new Set([...(await leadPeople(db, tenantId, branchId)), ...chosen.map((u) => u.id)])], { tenantId, type: "payment", title: "Requirement payment to check", message: `${b.name} · Rs. ${feeData.feeAmount}`, link: "/business/requirements" });
+        for (const to of [...new Set([owner?.email, ...chosen.map((u) => u.email)].filter((e): e is string => !!e))]) {
+          await app.mailer.send({ to, subject: `Payment to check: Rs. ${feeData.feeAmount} from ${b.name}`, text: [`${b.name} sent a payment screenshot of Rs. ${feeData.feeAmount} with a property requirement.`, contact ? `Phone: ${contact}` : "", "", "Check it in Sheetal Business -> Requirements."].filter((x) => x !== "").join("\n") });
+        }
+      }
+      if (feeData.feeStatus === "pending" && !tenantId) await notifyStaff(db, STAFF_FOR.listingReview, { type: "requirement", title: "Requirement fee to check", message: `${b.name} · Rs. ${feeData.feeAmount}`, link: "/admin/leads" });
+      if (tenantId && feeData.feeStatus !== "pending") await notify(db, await leadPeople(db, tenantId, branchId), { tenantId, type: "lead", title: `New enquiry from ${b.name}`, message: listing ? `${listing.title} (${listing.code})` : message.slice(0, 140), link: kind === "requirement" ? "/business/requirements" : "/business/inbox" });
       // A demo request: the super admin's bell, with who, the business and the phone, opening Admin → Leads.
       else if (kind === "demo") await notifyStaff(db, STAFF_FOR.leads, { type: "lead", title: `Demo request: ${b.name}${b.business_name ? ` (${b.business_name})` : ""}`, message: [contact, b.business_type, b.city, b.software?.length ? b.software.join(", ") : ""].filter(Boolean).join(" · ").slice(0, 300), link: "/admin/leads" });
       // No business behind it: a lead for Sheetal's own team (Admin → Inbox → Leads).
-      else await notifyStaff(db, STAFF_FOR.leads, { type: "lead", title: `New lead for Sheetal: ${b.name}`, message: message.slice(0, 140), link: "/admin/leads" });
+      else if (!tenantId) await notifyStaff(db, STAFF_FOR.leads, { type: "lead", title: `New lead for Sheetal: ${b.name}`, message: message.slice(0, 140), link: "/admin/leads" });
 
       // Let the business know by email (their Inbox shows it too).
       const to = tenantId ? (await db.tenant.findUnique({ where: { id: tenantId }, select: { email: true } }))?.email : null;
@@ -127,7 +154,7 @@ export async function engageRoutes(app: FastifyInstance) {
           text: [`${what} came in on Sheetal Property.`, "", `Name: ${b.name}`, contact ? `Phone: ${contact}` : "", b.email ? `Email: ${b.email}` : "", listing ? `Property: ${listing.title} (${listing.code})` : "", b.date ? `Visit: ${b.date} ${b.time}` : "", message ? `\n${message}` : "", "", "Reply from your Inbox in Sheetal Business."].filter((x) => x !== "").join("\n"),
         });
       }
-      if (fee?.enabled) return { status: 200, message: `Thanks. Your requirement shows to agents once Sheetal confirms your payment (REQ-${String(lead.ref).padStart(4, "0")}).` };
+      if (amount > 0) return { status: 200, message: `Thanks. Your requirement shows publicly once ${owner?.name ?? "Sheetal"} confirms your payment (REQ-${String(lead.ref).padStart(4, "0")}).` };
       return { status: 200, message: kind === "site_visit" ? "Visit requested. They will confirm the time with you." : board ? `Thanks. Agents can now offer you properties (REQ-${String(lead.ref).padStart(4, "0")}).` : kind === "demo" ? "Thank you. Our team will call you within one working day to set up your demo." : "Sent. We will get back to you soon." };
     });
   }
