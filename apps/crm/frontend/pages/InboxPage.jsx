@@ -10,11 +10,12 @@ import React, { useEffect, useRef, useState } from "react";
 import { DataActions } from "@sheetal/shared/components/DataIO";
 import { useT } from "@sheetal/shared/core/i18n";
 import { useRouter } from "@sheetal/shared/core/router";
-import { fdate, fdatetime, inDays, rsShort } from "@sheetal/shared/core/format";
+import { fdate, fdatetime, rsShort } from "@sheetal/shared/core/format";
 import { Icon } from "@sheetal/shared/core/icons";
 import { Badge, Button, Drawer, Empty, Field, PageHead, Select, Tabs, useToast } from "@sheetal/ui/primitives";
 import { bizApi } from "@sheetal/sdk/client";
 import { PipelineBoard } from "./PipelineBoard.jsx";
+import { FollowCalendar } from "./FollowCalendar.jsx";
 import { useApiGet, useApiList } from "@sheetal/sdk/hooks";
 
 export const CHANNELS = {
@@ -178,7 +179,7 @@ export function InboxPage({ tenant, Finder, onChanged }) {
               <div className="pf-lead-box">
                 <Field label={t("inbox.stage")}><Select value={c.stage} onChange={(v) => upd({ stage: v })} options={STAGES.map((s) => ({ id: s, label: t(`stage.${s}`) }))} /></Field>
                 <Field label={t("inbox.assign")}><Select value={c.assignee || ""} onChange={(v) => upd({ assignee: v || null })} options={[{ id: "", label: t("inbox.unassigned") }, ...members.map((m) => ({ id: m.id, label: m.name })), ...(c.assignee && !members.some((m) => m.id === c.assignee) ? [{ id: c.assignee, label: c.assigneeName || c.assignee }] : [])]} /></Field>
-                <Field label={t("inbox.follow")}><div className="pf-follow">{[["today", inDays(0)], ["tomorrow", inDays(1)], ["week", inDays(7)]].map(([k, d]) => <button key={k} className={`chip ${c.follow === d ? "active" : ""}`} onClick={() => upd({ follow: d })}>{t(`inbox.f_${k}`)}</button>)}</div>
+                <Field label={t("inbox.follow")}><FollowCalendar key={c.id} value={c.follow} onPick={(d) => upd({ follow: d })} />
                   {c.follow && <span className="pf-hint tnum"><Icon name="bell" size={13} />{t("inbox.remind", { d: fdate(c.follow) })}</span>}</Field>
               </div>
               {(c.value || c.listing || c.tags?.length || (c.kind === "form" && c.details?.formTitle)) ? <dl className="pf-kv pf-lead-box">

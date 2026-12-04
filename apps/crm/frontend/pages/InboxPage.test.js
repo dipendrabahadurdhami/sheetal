@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { editBody, STAGES } from "./InboxPage.jsx";
+import { monthCells, shiftMonth } from "./FollowCalendar.jsx";
 
 const src = readFileSync(new URL("./InboxPage.jsx", import.meta.url), "utf8");
 const old = readFileSync(new URL("../../../../business/frontend/src/pages/Inbox.jsx", import.meta.url), "utf8");
@@ -26,5 +27,15 @@ describe("Inbox on the kit", () => {
   it("is what the old Inbox renders (a shim since the sample workspace went), with the lead finder passed in", () => {
     expect(old).toContain('import { InboxPage } from "@sheetal/app-crm/frontend";');
     expect(old).toMatch(/return <InboxPage tenant=\{tenant\} Finder=\{AIStudio\} onChanged=\{workRefresh\} \/>/);
+  });
+});
+
+describe("the follow-up calendar", () => {
+  it("lays a month out from Sunday and moves between months", () => {
+    const cells = monthCells("2026-12");
+    expect(cells.indexOf("2026-12-01")).toBe(2); // a Tuesday
+    expect(cells.at(-1)).toBe("2026-12-31");
+    expect(shiftMonth("2026-12", 1)).toBe("2027-01");
+    expect(shiftMonth("2027-01", -1)).toBe("2026-12");
   });
 });

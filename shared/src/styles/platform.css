@@ -482,7 +482,13 @@ code { font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monosp
 .pf-lead-who .pf-face { width: 56px; height: 56px; font-size: 18px; } .pf-lead-who b { font-size: 15px; color: var(--text-strong); margin-top: 4px; }
 .pf-lead-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .pf-lead-acts .pf-wide { grid-column: 1 / -1; }
 .pf-lead-box { display: flex; flex-direction: column; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; }
-.pf-follow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .pf-follow .chip { height: 32px; padding: 0 4px; justify-content: center; font-size: 12px; white-space: nowrap; }
+.pf-due { display: flex; flex-direction: column; gap: 6px; }
+.pf-due-top { display: flex; align-items: center; justify-content: space-between; } .pf-due-top b { font-size: 13px; color: var(--text-strong); }
+.pf-due-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; } .pf-due-grid small { font-size: 10.5px; color: var(--muted); padding: 2px 0; }
+.pf-due button { display: inline-flex; align-items: center; justify-content: center; height: 30px; min-width: 0; padding: 0; border: 1px solid transparent; border-radius: 8px; background: none; font-family: inherit; font-size: 12.5px; color: var(--text-strong); cursor: pointer; }
+.pf-due-top button { width: 30px; border-color: var(--line); }
+.pf-due button:hover:not(:disabled) { background: var(--surface-2); } .pf-due button:disabled { opacity: .35; cursor: default; }
+.pf-due-grid button.today { border-color: var(--accent); } .pf-due .pf-due-grid button.on { background: var(--btn-bg); color: var(--btn-ink); border-color: transparent; font-weight: 600; }
 .pf-lead .pf-kv.pf-lead-box { display: grid; grid-template-columns: 80px 1fr; gap: 8px; font-size: 13px; }
 .pf-board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(240px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 8px; }
 .pf-board-col { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--r); background: var(--surface-2); min-height: 300px; }
