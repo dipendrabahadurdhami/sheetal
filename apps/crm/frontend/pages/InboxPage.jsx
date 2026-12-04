@@ -90,8 +90,11 @@ export function InboxPage({ tenant, Finder, onChanged }) {
 
   return (
     <>
-      <PageHead dock title={t("nav.inbox")} sub={t("inbox.sub")} actions={<><DataActions kind="leads" />{Finder && <Button variant="outline" icon="radar" onClick={() => setFinder(true)}>{t("ai.findLeads")}</Button>}<Button variant="ghost" icon="plug" onClick={() => navigate("/business/channels")}>{t("inbox.channels")}</Button></>} />
-      <Tabs value={view} onChange={setView} tabs={[{ id: "inbox", label: t("inbox.inbox"), icon: "inbox" }, { id: "pipeline", label: t("inbox.pipeline"), icon: "kanban" }]} />
+      {/* One slim row: the side menu already names this page, so no heading takes up the screen. */}
+      <div className="pf-inbox-top">
+        <Tabs value={view} onChange={setView} tabs={[{ id: "inbox", label: t("inbox.inbox"), icon: "inbox" }, { id: "pipeline", label: t("inbox.pipeline"), icon: "kanban" }]} />
+        <PageHead dock title={t("nav.inbox")} sub={t("inbox.sub")} actions={<><DataActions kind="leads" />{Finder && <Button variant="outline" icon="radar" onClick={() => setFinder(true)}>{t("ai.findLeads")}</Button>}<Button variant="ghost" icon="plug" onClick={() => navigate("/business/channels")}>{t("inbox.channels")}</Button></>} />
+      </div>
       {Finder && <Drawer open={finder} onClose={() => setFinder(false)} title={t("ai.leadsTitle")} sub={t("ai.leadsSub")}><Finder tenant={tenant} only="leads" /></Drawer>}
       {view === "inbox" && (
         <div className={`card pf-inbox${opened ? " opened" : ""}${details ? " details" : ""}`}>
