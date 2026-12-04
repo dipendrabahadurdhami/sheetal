@@ -1,11 +1,13 @@
 // Requirements: what buyers asked this business for, who says they have a property, payment screenshots, and the form's settings.
 // How it works: GET /requirements gives the list and settings; "Form and payment" edits the questions the website's step-by-step form
 // asks, the business's own extra questions, the fee and QR, and who is told about payments.
+// "Find match" shows the listings that fit a requirement (GET /requirements/:id/matches), with a ready WhatsApp message to the buyer.
 // Rules: people who handle leads see requirements; only owners and managers check payments or change the form.
 
 import React, { useEffect, useState } from "react";
-import { fdatetime } from "@sheetal/shared/core/format";
-import { Badge, Button, Empty, Field, Input, Loading, PageHead, Panel, Select, Textarea, ToggleRow, useToast } from "@sheetal/shared/core/ui";
+import { fdatetime, rsShort } from "@sheetal/shared/core/format";
+import { Icon } from "@sheetal/shared/core/icons";
+import { Badge, Button, Empty, Field, Input, Loading, Modal, PageHead, Panel, Select, Textarea, ToggleRow, useToast } from "@sheetal/shared/core/ui";
 import { bizApi } from "../api";
 
 const QUESTION_NAMES = { areas: "Areas", budget: "Budget", when: "When they need it", bedrooms: "Bedrooms", road: "Road access", parking: "Parking", facilities: "Must have (water, parking…)", notes: "Anything else (free text)", email: "Email", contactBy: "Best way to reach them" };
@@ -13,11 +15,55 @@ const TYPES = [["short", "Short answer"], ["long", "Long answer"], ["single", "P
 const rs = (n) => `Rs. ${Number(n).toLocaleString("en-IN")}`;
 const DETAIL_NAMES = { tenant_option: "Wants to", property_type: "Property", location: "Areas", min_budget: "Budget from", max_budget: "Budget up to", bedrooms: "Bedrooms", vehicles: "Parking", facilities: "Must have" };
 
+const MONEY = ["min_budget", "max_budget"];
+/** What was asked, as short labelled facts. */
+const facts = (l) => Object.entries(DETAIL_NAMES).filter(([k]) => l.details?.[k]?.length)
+  .map(([k, n]) => [n, [l.details[k]].flat().map((v) => (MONEY.includes(k) && Number(v) > 0 ? rsShort(v) : v)).join(", ")])
+  .concat((l.details?.extra || []).map((a) => [a.label, a.text]));
+/** A WhatsApp chat with this number (a Nepali mobile number gets its country code). */
+const wa = (phone, text) => { const d = String(phone || "").replace(/\D/g, ""); return `https://wa.me/${d.length === 10 && d.startsWith("9") ? `977${d}` : d}?text=${encodeURIComponent(text)}`; };
+
+function Matches({ req, tenant, onClose }) {
+  const [res, setRes] = useState(null);
+  const [error, setError] = useState("");
+  useEffect(() => { bizApi("GET", `/requirements/${req.id}/matches`).then((r) => setRes(r.data)).catch((e) => setError(e.message)); }, [req.id]);
+  const card = (m) => (
+    <li key={m.id} className="pf-match">
+      <div className="pf-match-text">
+        <b>{m.title}</b>
+        <small className="tnum">{[m.code, m.place, m.bedrooms ? `${m.bedrooms} bed` : "", m.business].filter(Boolean).join(" · ")}</small>
+        <span className="row-wrap" style={{ gap: 6 }}>
+          <Badge tone={m.public ? "done" : "action"}>{m.public ? "Public" : "Private"}</Badge>
+          {m.fits.map((x) => <Badge key={x} tone="done">{x}</Badge>)}
+          {m.misses.map((x) => <Badge key={x} tone="neutral">{x}</Badge>)}
+        </span>
+      </div>
+      <div className="pf-match-side">
+        <b className="tnum">{m.price != null ? `${rsShort(m.price)}${m.purpose === "rent" ? " / month" : ""}` : "No price"}</b>
+        <span className="row-wrap" style={{ gap: 6 }}>
+          {m.url && <a className="btn btn-outline btn-sm" href={m.url} target="_blank" rel="noreferrer">View</a>}
+          {m.url && req.phone && <a className="btn btn-outline btn-sm" href={wa(req.phone, `Namaste ${req.name}, this may suit you: ${m.title} ${m.url} — ${tenant.name}`)} target="_blank" rel="noreferrer"><Icon name="message-circle" size={15} />Send</a>}
+        </span>
+      </div>
+    </li>
+  );
+  const group = (title, rows) => rows.length > 0 && <section><h3 className="pf-subhead">{title} ({rows.length})</h3><ul className="pf-matches">{rows.map(card)}</ul></section>;
+  return (
+    <Modal open wide onClose={onClose} title={`Matches for ${req.name} · ${req.code}`}>
+      <p className="pf-hint">{facts(req).map(([n, v]) => `${n}: ${v}`).join(" · ")}</p>
+      {error ? <p className="pf-hint">{error}</p> : !res ? <Loading /> : !res.mine.length && !res.others.length
+        ? <Empty icon="search" title="Nothing matches yet">No listing has this kind of property for that deal and budget.</Empty>
+        : <>{group("Your listings", res.mine)}{group("Other public listings on Sheetal", res.others)}</>}
+    </Modal>
+  );
+}
+
 export function LiveRequirements({ tenant }) {
   const toast = useToast();
   const [res, setRes] = useState(null);
   const [tick, setTick] = useState(0);
   const [tab, setTab] = useState("list");
+  const [matching, setMatching] = useState(null);
   useEffect(() => { bizApi("GET", "/requirements").then(setRes).catch((e) => { toast(e.message); setRes({ data: [], meta: null }); }); }, [tenant.id, tick]);
   if (!res) return <Loading />;
   const { data, meta } = res;
@@ -32,32 +78,37 @@ export function LiveRequirements({ tenant }) {
       {tab === "form" && meta ? <FormSettings meta={meta} onSaved={reload} /> : !data.length ? (
         <Panel><Empty icon="file-text" title="No requirements yet">{meta?.settings.enabled ? "They appear here when someone sends your form." : "Switch your requirement form on under Form and payment."}</Empty></Panel>
       ) : (
-        <div className="pf-stack">
+        <div className="pf-needs">
           {data.map((l) => (
-            <Panel key={l.id} title={`${l.code} · ${l.name}`} sub={`${fdatetime(l.createdAt)}${l.phone ? ` · ${l.phone}` : ""}${l.email ? ` · ${l.email}` : ""}`}>
-              <div className="pf-pad pf-stack">
-                <div className="row-wrap" style={{ gap: 8 }}>
+            <article key={l.id} className="card pf-need">
+              <header>
+                <div className="pf-need-who"><b>{l.name}</b><small className="tnum">{l.code} · {fdatetime(l.createdAt)}</small><small className="tnum">{[l.phone, l.email].filter(Boolean).join(" · ")}</small></div>
+                <span className="pf-need-badges">
                   {l.feeStatus === "pending" && <Badge tone="action">{rs(l.feeAmount)} to check</Badge>}
                   {l.feeStatus === "confirmed" && <Badge tone="done">Paid {rs(l.feeAmount)}</Badge>}
                   {l.feeStatus === "rejected" && <Badge tone="neutral">Payment rejected</Badge>}
                   <Badge tone={l.public ? "done" : "neutral"}>{l.public ? "Listed publicly" : "Not listed"}</Badge>
-                </div>
-                <p className="small" style={{ margin: 0 }}>
-                  {Object.entries(DETAIL_NAMES).filter(([k]) => l.details?.[k]?.length).map(([k, n]) => `${n}: ${[l.details[k]].flat().join(", ")}`).concat((l.details?.extra || []).map((a) => `${a.label}: ${a.text}`)).join(" · ")}
-                </p>
-                {l.message && <p className="small muted" style={{ margin: 0, whiteSpace: "pre-line" }}>{l.message}</p>}
-                {l.offers.length > 0 && <div><b className="small">Say they have it ({l.offers.length})</b>
-                  <ul className="pf-list">{l.offers.map((o) => <li key={o.id}><div><b>{o.name || "Someone"}{o.phone ? ` · ${o.phone}` : ""}</b><span className="small muted">{[o.listing ? `${o.listing.title} (${o.listing.code})` : "", o.message].filter(Boolean).join(" · ")}</span></div>{o.phone && <a className="btn btn-outline btn-sm" href={`tel:${o.phone}`}>Call</a>}</li>)}</ul></div>}
-                {meta?.canManage && <div className="row-wrap" style={{ gap: 8 }}>
+                </span>
+              </header>
+              <dl className="pf-need-facts">{facts(l).map(([n, v], i) => <div key={i}><dt>{n}</dt><dd>{v}</dd></div>)}</dl>
+              {l.message && <p className="small muted pf-need-note">{l.message}</p>}
+              {l.offers.length > 0 && <div><b className="small">Say they have it ({l.offers.length})</b>
+                <ul className="pf-list">{l.offers.map((o) => <li key={o.id}><div><b>{o.name || "Someone"}{o.phone ? ` · ${o.phone}` : ""}</b><span className="small muted">{[o.listing ? `${o.listing.title} (${o.listing.code})` : "", o.message].filter(Boolean).join(" · ")}</span></div>{o.phone && <a className="btn btn-outline btn-sm" href={`tel:${o.phone}`}>Call</a>}</li>)}</ul></div>}
+              <footer>
+                <Button size="sm" icon="search" onClick={() => setMatching(l)}>Find match</Button>
+                {l.phone && <a className="btn btn-outline btn-sm" href={`tel:${l.phone}`}><Icon name="phone" size={15} />Call</a>}
+                {l.phone && <a className="btn btn-outline btn-sm" href={wa(l.phone, `Namaste ${l.name}, this is ${tenant.name}. `)} target="_blank" rel="noreferrer"><Icon name="message-circle" size={15} />WhatsApp</a>}
+                {meta?.canManage && <>
                   {l.hasProof && <Button size="sm" variant="outline" onClick={() => proof(l)}>See payment screenshot{l.feeRef ? ` (${l.feeRef})` : ""}</Button>}
                   {l.feeStatus === "pending" ? <><Button size="sm" onClick={() => act(l, { fee: "confirmed" })}>Payment received</Button><Button size="sm" variant="ghost" onClick={() => reject(l)}>Reject</Button></>
                     : <Button size="sm" variant="ghost" onClick={() => act(l, { public: !l.public })}>{l.public ? "Hide from public list" : "Show publicly"}</Button>}
-                </div>}
-              </div>
-            </Panel>
+                </>}
+              </footer>
+            </article>
           ))}
         </div>
       )}
+      {matching && <Matches req={matching} tenant={tenant} onClose={() => setMatching(null)} />}
     </>
   );
 }

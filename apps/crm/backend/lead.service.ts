@@ -32,6 +32,7 @@ const Book = z.object({
 const Edit = z.object({
   stage: z.enum(STAGES).optional(), assignee: z.string().max(40).nullable().optional(), follow: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
   tags: z.array(z.string().trim().min(1).max(30)).max(10).optional(), value: z.coerce.number().min(0).max(1e13).nullable().optional(), read: z.literal(true).optional(),
+  name: z.string().trim().min(2, "Enter a name.").max(80).optional(), phone: z.string().trim().max(30).transform((v) => v.replace(/[^\d+]/g, "")).refine((v) => v.length >= 7, "Enter a phone number.").optional(),
   version: z.number().int().min(1).optional(),
 });
 
@@ -96,7 +97,7 @@ export class LeadService extends BaseService<L, never, never> {
     const old = await this.leads.byPhone(ctx, all, b.phone);
     if (old) {
       await this.write(ctx, async (tx) => {
-        await this.leads.change(tx, old.id, { status: "viewing", followAt: viewingAt(b.date) });
+        await this.leads.change(tx, old.id, { status: "viewing", followAt: viewingAt(b.date), tags: old.tags.filter((x) => x !== "visit done" && x !== "visit removed") });
         return old;
       }, () => ({ audit: { action: "lead.booked", target: `${old.name}: ${b.date}` }, event: { name: "crm.lead.updated", payload: { id: old.id, stage: "viewing" }, branchId: old.branchId } }));
       return { message: `Booked. ${old.name} was already in your enquiries.` };
@@ -126,7 +127,7 @@ export class LeadService extends BaseService<L, never, never> {
     const moved = !!b.stage && b.stage !== l.status;
     await this.write(ctx, async (tx) => {
       const ok = await this.leads.change(tx, l.id, {
-        status: b.stage, assigneeId: b.assignee, tags: b.tags,
+        status: b.stage, assigneeId: b.assignee, tags: b.tags, name: b.name, phone: b.phone,
         followAt: b.follow === undefined ? undefined : b.follow ? viewingAt(b.follow) : null,
         value: b.value === undefined ? undefined : b.value == null ? null : BigInt(Math.round(b.value)),
         readAt: b.read ? new Date() : undefined,

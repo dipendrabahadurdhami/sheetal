@@ -443,6 +443,19 @@ code { font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monosp
 .pf-msg { max-width: 72%; padding: 10px 14px; border-radius: var(--r); background: var(--card); border: 1px solid var(--line); align-self: flex-start; display: flex; flex-direction: column; gap: 4px; }
 .pf-msg.out { align-self: flex-end; background: var(--btn-bg); color: var(--btn-ink); border-color: transparent; } .pf-msg small { font-size: 11px; opacity: .75; align-self: flex-end; } .pf-msg p { margin: 0; font-size: 14px; }
 /* The Inbox: a chat screen. List, chat and lead details each scroll on their own; the page itself stays still. */
+/* Requirements: even cards, two across when there is room. */
+.pf-needs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 430px), 1fr)); gap: 12px; align-items: stretch; }
+.pf-need { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; min-width: 0; }
+.pf-need > header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; } .pf-need-badges { display: flex; gap: 6px; flex-wrap: wrap; }
+.pf-need-who { display: flex; flex-direction: column; min-width: 0; line-height: 1.45; overflow-wrap: anywhere; } .pf-need-who b { font-size: 15px; color: var(--text-strong); } .pf-need-who small { font-size: 12.5px; color: var(--muted); }
+.pf-need-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin: 0; } .pf-need-facts div { background: var(--surface); border-radius: 8px; padding: 6px 10px; min-width: 0; }
+.pf-need-facts dt { font-size: 11px; color: var(--muted); } .pf-need-facts dd { margin: 0; font-size: 13px; color: var(--text-strong); overflow-wrap: anywhere; }
+.pf-need-note { margin: 0; white-space: pre-line; }
+.pf-need > footer { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; }
+.pf-matches { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.pf-match { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; }
+.pf-match-text { display: flex; flex-direction: column; gap: 4px; flex: 1 1 260px; min-width: 0; } .pf-match-text b { color: var(--text-strong); font-size: 14px; } .pf-match-text small { color: var(--muted); font-size: 12.5px; }
+.pf-match-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; } .pf-match-side > b { color: var(--accent-ink); font-size: 14px; }
 .pf-visits { display: flex; flex-direction: column; gap: 18px; width: 100%; } .pf-visits section { display: flex; flex-direction: column; gap: 8px; }
 .pf-visits-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; } .pf-visits-top h1 { font-size: 19px !important; color: var(--text-strong); margin: 0; }
 .pf-visits h2 { font-size: 14px !important; color: var(--text-strong); margin: 0; } .pf-visits h2 small { color: var(--muted); font-weight: 500; margin-left: 4px; }
@@ -450,7 +463,8 @@ code { font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monosp
 .pf-visit { display: grid; grid-template-columns: 150px minmax(0, 1fr) minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 12px 16px; }
 .pf-visit-day, .pf-visit-who, .pf-visit-what { display: flex; flex-direction: column; min-width: 0; line-height: 1.45; overflow-wrap: anywhere; }
 .pf-visit-day b { font-size: 14px; color: var(--accent-ink); } .pf-visit small { font-size: 12.5px; color: var(--muted); } .pf-visit-who b { font-size: 14px; color: var(--text-strong); } .pf-visit-what { font-size: 13px; color: var(--text); }
-.pf-visit-acts { display: flex; gap: 8px; justify-content: flex-end; }
+.pf-visit-acts { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; } .pf-visit-ico { width: 34px; padding: 0; justify-content: center; }
+.pf-visits-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .pf-visits-head .chip { height: 28px; padding: 0 10px; font-size: 12.5px; }
 @media (max-width: 900px) { .pf-visit { grid-template-columns: minmax(0, 1fr); gap: 8px; } .pf-visit-acts { justify-content: flex-start; flex-wrap: wrap; } }
 .pf-inbox-top { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
 .pf-inbox-top .pf-head { min-height: 0; margin-left: auto; } .pf-inbox-top .pf-head-text { display: none; }

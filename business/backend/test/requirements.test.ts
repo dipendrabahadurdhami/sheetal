@@ -41,6 +41,25 @@ describe("Business -> Requirements", () => {
     expect(got.data).toEqual([expect.objectContaining({ name: "Gita", feeStatus: "pending", public: false })]);
   });
 
+  it("finds matches only for the owning business", async () => {
+    expect((await call("owner", "GET", `/requirements/${ids.lead}/matches`)).json().data).toEqual({ mine: [], others: [] });
+    expect((await call("other", "GET", `/requirements/${ids.lead}/matches`)).statusCode).toBe(404);
+  });
+
+  it("matches its own listings, private ones too, and other businesses' published ones", async () => {
+    const db = app.db!;
+    const house = { purpose: "sale" as const, category: "House", area: "Tokha", price: 55_000_000n, status: "published" as const };
+    await db.listing.create({ data: { ...house, code: "RQ-1", slug: "rq-1", title: "Own draft", status: "draft", tenantId: ids["biz-owner"] } });
+    await db.listing.create({ data: { ...house, code: "RQ-2", slug: "rq-2", title: "Other public", tenantId: ids["biz-other"] } });
+    await db.listing.create({ data: { ...house, code: "RQ-3", slug: "rq-3", title: "Other draft", status: "draft", tenantId: ids["biz-other"] } });
+    await db.listing.create({ data: { ...house, code: "RQ-4", slug: "rq-4", title: "Other land", category: "Land", tenantId: ids["biz-other"] } });
+    const buyer = await db.lead.create({ data: { tenantId: ids["biz-owner"], kind: "requirement", name: "Hari", phone: "9822222222", details: { tenant_option: "Buy", property_type: "House", location: "Tokha", max_budget: "60000000" } } });
+    const got = (await call("owner", "GET", `/requirements/${buyer.id}/matches`)).json().data;
+    expect(got.mine).toEqual([expect.objectContaining({ code: "RQ-1", public: false, url: null })]);
+    expect(got.others).toEqual([expect.objectContaining({ code: "RQ-2", public: true, url: "https://sheetal.test/property/rq-2", business: "other Realty", fits: ["Area", "Budget"] })]);
+    await db.lead.delete({ where: { id: buyer.id } });
+  });
+
   it("lists it only for its own business, and confirming the payment publishes it once", async () => {
     expect((await call("other", "GET", "/requirements")).json().data).toEqual([]);
     expect((await call("other", "PATCH", `/requirements/${ids.lead}`, { fee: "confirmed" })).statusCode).toBe(404);

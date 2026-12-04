@@ -186,6 +186,8 @@ const CATEGORY_WORDS: [RegExp, string[]][] = [
   [/flat|apartment/i, ["Apartment", "Flat"]], [/house|home|bungalow|villa/i, ["House", "Bungalow", "Villa"]], [/land|plot/i, ["Land"]],
   [/shop|commercial|office/i, ["Shop", "Shop space", "Office space", "Commercial", "Commercial space"]], [/room/i, ["Room"]],
 ];
+/** The listing categories a word like "flat" or "house" means. */
+export const categoriesFor = (word: string) => [...new Set(CATEGORY_WORDS.filter(([re]) => re.test(word)).flatMap(([, c]) => c))];
 export interface Match { id: number; code: string; title: string; price: number | null }
 
 export async function matchListings(db: Tx, tenantId: string, answers: Answer[]): Promise<Match[]> {

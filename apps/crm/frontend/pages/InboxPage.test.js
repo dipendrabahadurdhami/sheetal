@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { editBody, STAGES } from "./InboxPage.jsx";
-import { groupViewings } from "./ViewingsList.jsx";
+import { groupViewings, sortBookings } from "./ViewingsList.jsx";
 import { daysFrom, shiftMonth } from "./FollowCalendar.jsx";
 
 const src = readFileSync(new URL("./InboxPage.jsx", import.meta.url), "utf8");
@@ -48,5 +48,19 @@ describe("booked viewings", () => {
     expect(g.coming.map((x) => x.id)).toEqual(["a", "b"]);
     expect(g.passed.map((x) => x.id)).toEqual(["old"]);
     expect(g.undated.map((x) => x.id)).toEqual(["none"]);
+  });
+});
+
+describe("the bookings page", () => {
+  it("keeps old and unreadable website requests apart, and hides deleted ones", () => {
+    const visit = (id, date, extra = {}) => ({ id, kind: "site_visit", stage: "new", tags: [], details: { date }, follow: null, ...extra });
+    const g = sortBookings(
+      [{ id: "b", kind: "site_visit", stage: "viewing", tags: [], follow: "2026-12-09", details: {} }, { id: "d", stage: "viewing", tags: ["visit done"], follow: "2026-12-01", details: {} }],
+      [visit("fresh", "2026-12-06"), visit("old", "2001-04-21"), visit("bad", "11"), visit("gone", "2026-12-07", { tags: ["visit removed"] })],
+      "2026-12-04");
+    expect(g.requests.map((x) => x.id)).toEqual(["fresh"]);
+    expect(g.old.map((x) => x.id)).toEqual(["old", "bad"]);
+    expect(g.coming.map((x) => x.id)).toEqual(["b"]);
+    expect(g.done.map((x) => x.id)).toEqual(["d"]);
   });
 });

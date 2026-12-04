@@ -16,7 +16,7 @@ import { Badge, Button, Drawer, Empty, Field, Input, Modal, PageHead, Select, Ta
 import { bizApi } from "@sheetal/sdk/client";
 import { PipelineBoard } from "./PipelineBoard.jsx";
 import { FollowCalendar } from "./FollowCalendar.jsx";
-import { ViewingsList } from "./ViewingsList.jsx";
+import { DONE, REMOVED, ViewingsList, sortBookings } from "./ViewingsList.jsx";
 import { useApiGet, useApiList } from "@sheetal/sdk/hooks";
 
 export const CHANNELS = {
@@ -83,7 +83,8 @@ export function InboxPage({ tenant, Finder, onChanged }) {
   useEffect(() => { const id = setInterval(() => { if (!document.hidden) refresh(); }, 15000); return () => clearInterval(id); }, [refresh]);
 
   const viewings = (booked.rows || []).filter((x) => x.stage === "viewing");
-  const requests = (asked.rows || []).filter((x) => x.stage === "new" || x.stage === "contacted");
+  const bookings = sortBookings(viewings, asked.rows || [], inDays(0));
+  const waiting = bookings.requests.length + bookings.coming.length + bookings.undated.length;
   const stays = tenant.type === "hotel" || tenant.type === "host"; // those book rooms on their own Bookings page
   const done = () => { refresh(); booked.refresh(); asked.refresh(); onChanged?.(); };
   /** One call: shows the server's message and reloads; a stale lead (409) reloads too. */
@@ -96,28 +97,46 @@ export function InboxPage({ tenant, Finder, onChanged }) {
     setBusy(true);
     run(bizApi("POST", `/leads/${c.id}/reply`, { text })).then(() => setDraft("")).catch(() => {}).finally(() => setBusy(false));
   };
+  // "Done" and "Delete" mark the lead with a tag: the person and their chat stay in the Inbox.
+  const clean = (x) => (x.tags || []).filter((tag) => tag !== DONE && tag !== REMOVED);
+  const finish = (x) => run(bizApi("PATCH", `/leads/${x.id}`, editBody(x, { tags: [...clean(x), DONE].slice(-10) }))).catch(() => {});
+  const removal = (x) => editBody(x, { tags: [...clean(x), REMOVED].slice(-10), ...(x.stage === "viewing" ? { stage: "contacted", follow: null } : {}) });
+  const remove = (x) => { if (window.confirm(`Delete the booking of ${x.name}? Their chat stays in the Inbox.`)) run(bizApi("PATCH", `/leads/${x.id}`, removal(x))).catch(() => {}); };
+  const clearOld = async () => {
+    if (!window.confirm(`Delete all ${bookings.old.length} old website requests from this page? The people stay in the Inbox.`)) return;
+    try { for (const x of bookings.old) await bizApi("PATCH", `/leads/${x.id}`, removal(x)); toast("Old requests deleted."); }
+    catch (e) { toast(e.message); }
+    done();
+  };
+  const editBooking = (x) => setVisit({ lead: x, edit: true, name: x.name, phone: x.phone || "", date: x.follow && x.follow >= inDays(0) ? x.follow : "" });
   // The day the website visitor asked for, when it has not passed, is already picked.
   const book = (lead) => {
     const day = (lead.stage === "viewing" ? lead.follow : lead.details?.date || lead.details?.preferred_date) || "";
     setVisit({ lead, date: day >= inDays(0) ? day : "" });
   };
-  const ready = !!visit?.date && (!!visit.lead || (visit.name.trim().length > 1 && visit.phone.replace(/\D/g, "").length >= 7));
-  const saveVisit = () => run(visit.lead
-    ? bizApi("PATCH", `/leads/${visit.lead.id}`, editBody(visit.lead, { stage: "viewing", follow: visit.date }))
-    : bizApi("POST", "/leads/book", { name: visit.name, phone: visit.phone, date: visit.date })).then(() => setVisit(null)).catch(() => {});
+  const typed = !!visit && (!visit.lead || visit.edit); // the name and number are typed for someone new, and when editing
+  const ready = !!visit && (visit.edit ? visit.name.trim().length > 1 : !!visit.date && (!!visit.lead || (visit.name.trim().length > 1 && visit.phone.replace(/\D/g, "").length >= 7)));
+  const saveVisit = () => {
+    const x = visit.lead;
+    const change = x && { stage: "viewing", ...(visit.date ? { follow: visit.date } : {}), tags: clean(x),
+      ...(visit.edit ? { name: visit.name.trim(), ...(visit.phone.trim() ? { phone: visit.phone.trim() } : {}) } : {}) };
+    run(x ? bizApi("PATCH", `/leads/${x.id}`, editBody(x, change)) : bizApi("POST", "/leads/book", { name: visit.name, phone: visit.phone, date: visit.date }))
+      .then(() => setVisit(null)).catch(() => {});
+  };
   const who = (x) => members.find((m) => m.id === x.assignee)?.name || x.assigneeName || t("inbox.unassigned");
 
   return (
     <>
       {/* One slim row: the side menu already names this page, so no heading takes up the screen. */}
       <div className="pf-inbox-top">
-        <Tabs value={view} onChange={setView} tabs={[{ id: "inbox", label: t("inbox.inbox"), icon: "inbox" }, { id: "pipeline", label: t("inbox.pipeline"), icon: "kanban" }, ...(stays ? [] : [{ id: "viewings", label: t("inbox.viewings"), icon: "calendar-check", count: viewings.length + requests.length || undefined }])]} />
+        <Tabs value={view} onChange={setView} tabs={[{ id: "inbox", label: t("inbox.inbox"), icon: "inbox" }, { id: "pipeline", label: t("inbox.pipeline"), icon: "kanban" }, ...(stays ? [] : [{ id: "viewings", label: t("inbox.viewings"), icon: "calendar-check", count: waiting || undefined }])]} />
         <PageHead dock title={t("nav.inbox")} sub={t("inbox.sub")} actions={<><DataActions kind="leads" />{Finder && <Button variant="outline" icon="radar" onClick={() => setFinder(true)}>{t("ai.findLeads")}</Button>}<Button variant="ghost" icon="plug" onClick={() => navigate("/business/channels")}>{t("inbox.channels")}</Button></>} />
       </div>
       {/* A viewing is the lead at the Viewing stage with its date, which Home counts under "viewings this week". */}
-      <Modal open={visit !== null} onClose={() => setVisit(null)} title={visit?.lead ? t("inbox.bookVisit") : t("inbox.newBooking")}
-        footer={<Button disabled={!ready} onClick={saveVisit}>{visit?.date ? t("inbox.bookOn", { d: fdate(visit.date) }) : t("inbox.bookPick")}</Button>}>
-        {visit?.lead ? <p className="pf-hint">{t("inbox.bookHelp", { name: visit.lead.name })}</p> : visit && <>
+      <Modal open={visit !== null} onClose={() => setVisit(null)} title={visit?.edit ? "Edit booking" : visit?.lead ? t("inbox.bookVisit") : t("inbox.newBooking")}
+        footer={<Button disabled={!ready} onClick={saveVisit}>{visit?.edit ? "Save" : visit?.date ? t("inbox.bookOn", { d: fdate(visit.date) }) : t("inbox.bookPick")}</Button>}>
+        {visit?.lead && !visit.edit && <p className="pf-hint">{t("inbox.bookHelp", { name: visit.lead.name })}</p>}
+        {typed && <>
           <Field label="Customer name"><Input className="input" value={visit.name} maxLength={80} onChange={(e) => setVisit({ ...visit, name: e.target.value })} /></Field>
           <Field label="Phone number"><Input className="input tnum" inputMode="tel" value={visit.phone} maxLength={30} onChange={(e) => setVisit({ ...visit, phone: e.target.value })} /></Field>
         </>}
@@ -216,7 +235,7 @@ export function InboxPage({ tenant, Finder, onChanged }) {
           )}
         </div>
       )}
-      {view === "viewings" && <ViewingsList leads={viewings} requests={requests} who={who} onBook={book} onNew={() => setVisit({ lead: null, name: "", phone: "", date: "" })} onOpen={(x) => { setSel(x.id); setOpened(true); setView("inbox"); }} />}
+      {view === "viewings" && <ViewingsList groups={bookings} who={who} onBook={book} onEdit={editBooking} onDone={finish} onRemove={remove} onClearOld={clearOld} onNew={() => setVisit({ lead: null, name: "", phone: "", date: "" })} onOpen={(x) => { setSel(x.id); setOpened(true); setView("inbox"); }} />}
       {view === "pipeline" && (
         <PipelineBoard leads={leads} stages={STAGES} label={(s) => t(`stage.${s}`)} channelIcon={(x) => channelOf(x).icon} who={who}
           onOpen={(x) => { setSel(x.id); setOpened(true); setView("inbox"); }} onMove={(x, stage) => run(bizApi("PATCH", `/leads/${x.id}`, editBody(x, { stage })))} />

@@ -14,6 +14,7 @@ import { readPrivateFile } from "@sheetal/backend-core/lib/files";
 import { QUESTIONS, RequirementForm, formIn, requirementHome } from "@sheetal/backend-core/domain/requirementForm";
 import { SETTINGS_PERM } from "../../../../../apps/workspace/backend/workspace.service.js";
 import { workspaceOf, type Workspace } from "../access.js";
+import { fit, wantedFrom } from "./match.js";
 
 const code = (ref: number) => `REQ-${String(ref).padStart(4, "0")}`;
 
@@ -52,6 +53,41 @@ export async function requirementRoutes(app: FastifyInstance) {
         link: home === ws.tenantId ? `${site}/requirement` : `${site}/requirement?agent=${ws.tenantId}`,
       },
     };
+  });
+
+  // "Find match": this business's own listings (public and private) and other businesses' public ones that fit what was asked.
+  app.get<{ Params: { id: string } }>("/requirements/:id/matches", async (request) => {
+    const ws = workspaceOf(request);
+    see(ws);
+    const l = await mine(ws, request.params.id);
+    const w = wantedFrom(l.details);
+    const base: Prisma.ListingWhereInput = {
+      deletedAt: null, ...(w.purpose ? { purpose: w.purpose } : {}),
+      ...(w.categories.length ? { category: { in: w.categories, mode: "insensitive" } } : {}),
+    };
+    const select = { id: true, tenantId: true, code: true, slug: true, title: true, purpose: true, category: true, area: true, city: true, district: true, price: true, bedrooms: true, status: true, reviewHold: true } as const;
+    // Private (unpublished) listings only for people who may see this business's listings, on their branches.
+    const unpublished = ws.can("listings.listing.read") || ws.can(SETTINGS_PERM);
+    const [own, others] = await Promise.all([
+      db().listing.findMany({ where: { ...base, tenantId: ws.tenantId, status: { in: unpublished ? ["published", "draft", "pending", "paused"] : ["published"] }, ...(ws.branchIds === "all" ? {} : { branchId: { in: ws.branchIds } }) }, select, orderBy: { createdAt: "desc" }, take: 1000 }),
+      db().listing.findMany({ where: { ...base, status: "published", reviewHold: false, OR: [{ tenantId: null }, { tenantId: { not: ws.tenantId } }] }, select, orderBy: { publishedAt: "desc" }, take: 1000 }),
+    ]);
+    const site = app.config.SITE_URL.replace(/\/$/, "");
+    const best = (rows: typeof own) => rows
+      .map((r) => ({ r, f: fit(w, { ...r, price: r.price != null ? Number(r.price) : null }) }))
+      .filter((x) => x.f && (x.f.score > 0 || (!w.areas.length && !w.min && !w.max)))
+      .sort((a, b) => b.f!.score - a.f!.score)
+      .slice(0, 15);
+    const [mineBest, otherBest] = [best(own), best(others)];
+    const names = new Map((await db().tenant.findMany({ where: { id: { in: otherBest.map((x) => x.r.tenantId).filter((x): x is string => !!x) } }, select: { id: true, name: true } })).map((t) => [t.id, t.name]));
+    const show = ({ r, f }: (typeof mineBest)[number]) => {
+      const open = r.status === "published" && !r.reviewHold;
+      return {
+        id: r.id, code: r.code, title: r.title, price: r.price != null ? Number(r.price) : null, purpose: r.purpose, place: [...new Set([r.area, r.city].filter(Boolean))].join(", "),
+        bedrooms: r.bedrooms, public: open, url: open ? `${site}/property/${r.slug}` : null, business: r.tenantId ? names.get(r.tenantId) ?? null : null, fits: f!.fits, misses: f!.misses,
+      };
+    };
+    return { data: { mine: mineBest.map(show), others: otherBest.map(show) } };
   });
 
   app.put("/requirements/settings", { bodyLimit: 1024 * 1024 }, async (request) => {
