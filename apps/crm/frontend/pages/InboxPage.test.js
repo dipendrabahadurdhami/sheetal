@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { editBody, STAGES } from "./InboxPage.jsx";
-import { monthCells, shiftMonth } from "./FollowCalendar.jsx";
+import { daysFrom, shiftMonth } from "./FollowCalendar.jsx";
 
 const src = readFileSync(new URL("./InboxPage.jsx", import.meta.url), "utf8");
 const old = readFileSync(new URL("../../../../business/frontend/src/pages/Inbox.jsx", import.meta.url), "utf8");
@@ -30,11 +30,11 @@ describe("Inbox on the kit", () => {
   });
 });
 
-describe("the follow-up calendar", () => {
-  it("lays a month out from Sunday and moves between months", () => {
-    const cells = monthCells("2026-12");
-    expect(cells.indexOf("2026-12-01")).toBe(2); // a Tuesday
-    expect(cells.at(-1)).toBe("2026-12-31");
+describe("the follow-up date rows", () => {
+  it("shows only the days of a month that have not passed, and moves between months", () => {
+    expect(daysFrom("2026-12", "2026-12-04")[0]).toBe("2026-12-04");
+    expect(daysFrom("2026-12", "2026-12-04").at(-1)).toBe("2026-12-31");
+    expect(daysFrom("2027-02", "2026-12-04")).toHaveLength(28);
     expect(shiftMonth("2026-12", 1)).toBe("2027-01");
     expect(shiftMonth("2027-01", -1)).toBe("2026-12");
   });
