@@ -12,7 +12,7 @@ import { useT } from "@sheetal/shared/core/i18n";
 import { useRouter } from "@sheetal/shared/core/router";
 import { fdate, fdatetime, rsShort } from "@sheetal/shared/core/format";
 import { Icon } from "@sheetal/shared/core/icons";
-import { Badge, Button, Drawer, Empty, Field, PageHead, Select, Tabs, useToast } from "@sheetal/ui/primitives";
+import { Badge, Button, Drawer, Empty, Field, Modal, PageHead, Select, Tabs, useToast } from "@sheetal/ui/primitives";
 import { bizApi } from "@sheetal/sdk/client";
 import { PipelineBoard } from "./PipelineBoard.jsx";
 import { FollowCalendar } from "./FollowCalendar.jsx";
@@ -68,6 +68,8 @@ export function InboxPage({ tenant, Finder, onChanged }) {
   const [details, setDetails] = useState(false);
   const msgBox = useRef(null);
   const box = useRef(null);
+  // Booking a viewing: the chosen date ("" until one is tapped); null means the box is shut.
+  const [visit, setVisit] = useState(null);
   // The chat takes exactly the height left in the window, whatever sits above it.
   useEffect(() => {
     const fit = () => {
@@ -112,6 +114,12 @@ export function InboxPage({ tenant, Finder, onChanged }) {
         <Tabs value={view} onChange={setView} tabs={[{ id: "inbox", label: t("inbox.inbox"), icon: "inbox" }, { id: "pipeline", label: t("inbox.pipeline"), icon: "kanban" }]} />
         <PageHead dock title={t("nav.inbox")} sub={t("inbox.sub")} actions={<><DataActions kind="leads" />{Finder && <Button variant="outline" icon="radar" onClick={() => setFinder(true)}>{t("ai.findLeads")}</Button>}<Button variant="ghost" icon="plug" onClick={() => navigate("/business/channels")}>{t("inbox.channels")}</Button></>} />
       </div>
+      {/* A viewing is the lead at the Viewing stage with its date, which Home counts under "viewings this week". */}
+      <Modal open={visit !== null && !!c} onClose={() => setVisit(null)} title={t("inbox.bookVisit")}
+        footer={<Button disabled={!visit} onClick={() => run(bizApi("PATCH", `/leads/${c.id}`, editBody(c, { stage: "viewing", follow: visit }))).then(() => setVisit(null)).catch(() => {})}>{visit ? t("inbox.bookOn", { d: fdate(visit) }) : t("inbox.bookPick")}</Button>}>
+        <p className="pf-hint">{t("inbox.bookHelp", { name: c?.name || "" })}</p>
+        {visit !== null && <FollowCalendar value={visit || null} onPick={(d) => setVisit(d || "")} />}
+      </Modal>
       {Finder && <Drawer open={finder} onClose={() => setFinder(false)} title={t("ai.leadsTitle")} sub={t("ai.leadsSub")}><Finder tenant={tenant} only="leads" /></Drawer>}
       {view === "inbox" && (
         <div ref={box} className={`card pf-inbox${opened ? " opened" : ""}${details ? " details" : ""}`}>
@@ -194,7 +202,7 @@ export function InboxPage({ tenant, Finder, onChanged }) {
                   : <span className="small muted">None of your listings match yet.</span>}
               </div>}
               <div className="pf-lead-box">
-                <Button variant="outline" size="sm" icon="calendar-plus" onClick={() => navigate(tenant.type === "hotel" || tenant.type === "host" ? "/business/bookings" : "/business/agreements")}>{t("inbox.bookVisit")}</Button>
+                <Button variant="outline" size="sm" icon="calendar-plus" onClick={() => (tenant.type === "hotel" || tenant.type === "host" ? navigate("/business/bookings") : setVisit(c.stage === "viewing" ? c.follow || "" : ""))}>{t("inbox.bookVisit")}</Button>
                 <Button variant="outline" size="sm" icon="file-pen-line" onClick={() => navigate(`/business/agreements/new/lead/${c.id}`)}>{t("inbox.makeAgreement")}</Button>
               </div>
             </aside>
