@@ -121,6 +121,13 @@ describe("WhatsApp", () => {
     expect(sent.slice(before).map((x) => { const b = x.body as { to: string; template: { name: string } }; return [b.to, b.template.name]; })).toEqual([["9779841000000", "payment_alert"], ["9779811111111", "thank_you_lead"]]);
   });
 
+  it("links a WhatsApp business account to the app while connecting", async () => {
+    const before = sent.length;
+    expect((await call("owner", "POST", "/channels", { kind: "whatsapp", externalId: "5566778899", name: "Second number", accessToken: "EAAG-test-token-0987654321", accountId: "2573290000000000" })).statusCode).toBe(200);
+    expect(sent.slice(before).map((x) => x.url)).toEqual(["https://graph.facebook.com/v21.0/2573290000000000/subscribed_apps"]);
+    await app.db!.channelAccount.delete({ where: { externalId: "5566778899" } });
+  });
+
   it("answers by itself once the business switches it on: welcome, keyword, never the same answer twice", async () => {
     const put = await call("owner", "PUT", "/auto-reply", { enabled: true, welcome: "Namaste!", rules: [{ words: "price, rate", reply: "Rs. 6000 a night." }] });
     expect(put.statusCode).toBe(200);

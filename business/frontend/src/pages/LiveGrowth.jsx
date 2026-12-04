@@ -59,7 +59,7 @@ export function LiveChannels({ tenant }) {
   const toast = useToast();
   const [channels, reload] = useApi("/channels", [tenant.id]);
   const [feeds, reloadFeeds] = useApi("/ota/feeds", [tenant.id]);
-  const [c, setC] = useState({ kind: "whatsapp", externalId: "", name: "", accessToken: "" });
+  const [c, setC] = useState({ kind: "whatsapp", externalId: "", name: "", accessToken: "", accountId: "" });
   const [f, setF] = useState({ type: "", site: "booking", url: "" });
   const act = (p, after) => p.then((r) => { toast(r.message); after?.(); }).catch((e) => toast(e.message));
   const types = feeds?.exports.map((x) => x.type) ?? [];
@@ -78,8 +78,9 @@ export function LiveChannels({ tenant }) {
           <div className="pf-grid-2 tight"><Field label="Channel"><Select value={c.kind} onChange={(v) => setC({ ...c, kind: v })} options={[["whatsapp", "WhatsApp"], ["messenger", "Messenger (Facebook page)"], ["instagram", "Instagram"]].map(([id, label]) => ({ id, label }))} /></Field>
             <Field label="Name"><Input value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} placeholder="e.g. Front desk WhatsApp" /></Field></div>
           <Field label={c.kind === "whatsapp" ? "Phone number ID" : "Page ID"} hint="From Meta Business Suite → WhatsApp or page settings."><Input value={c.externalId} onChange={(e) => setC({ ...c, externalId: e.target.value.replace(/\D/g, "") })} /></Field>
+          {c.kind === "whatsapp" && <Field label="WhatsApp Business account ID" hint="Meta also calls it “Messaging account ID”. Without it, messages to your number don't arrive."><Input value={c.accountId} onChange={(e) => setC({ ...c, accountId: e.target.value.replace(/\D/g, "") })} /></Field>}
           <Field label="Access token" hint="A permanent token from Meta. Stored encrypted and never shown again."><Input type="password" autoComplete="new-password" value={c.accessToken} onChange={(e) => setC({ ...c, accessToken: e.target.value })} /></Field>
-          <Button disabled={!c.externalId || !c.name || c.accessToken.length < 20} onClick={() => act(bizApi("POST", "/channels", c), () => { setC({ kind: "whatsapp", externalId: "", name: "", accessToken: "" }); reload(); })}>Connect</Button>
+          <Button disabled={!c.externalId || !c.name || c.accessToken.length < 20 || (c.kind === "whatsapp" && !c.accountId)} onClick={() => act(bizApi("POST", "/channels", c), () => { setC({ kind: "whatsapp", externalId: "", name: "", accessToken: "", accountId: "" }); reload(); })}>Connect</Button>
         </div>
       </Panel>
       <AutoReplyPanel tenant={tenant} />

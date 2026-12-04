@@ -69,8 +69,10 @@ export class GrowthService extends BaseService<BusinessEntity, never, never> {
   async connect(ctx: BusinessContext, raw: unknown) {
     this.refuseReadOnly(ctx);
     this.need(ctx, SETTINGS_PERM);
-    const b = z.object({ kind: z.enum(["whatsapp", "messenger", "instagram"]), externalId: z.string().trim().regex(/^\d{5,30}$/, "Use the numeric id from Meta."), name: z.string().trim().min(2).max(80), accessToken: z.string().trim().min(20).max(1000) }).parse(raw);
+    const b = z.object({ kind: z.enum(["whatsapp", "messenger", "instagram"]), externalId: z.string().trim().regex(/^\d{5,30}$/, "Use the numeric id from Meta."), name: z.string().trim().min(2).max(80), accessToken: z.string().trim().min(20).max(1000), accountId: z.string().trim().regex(/^(\d{5,30})?$/, "Use the numeric id from Meta.").optional() }).parse(raw);
     if (await this.growth.channelByExternalId(ctx, b.externalId)) throw badRequest("That account is already connected.");
+    // WhatsApp only delivers a number's messages once its business account is linked to the app; do that with the business's own token.
+    if (b.kind === "whatsapp" && b.accountId) await this.linkWhatsApp(b.accountId, b.accessToken);
     await this.inTransaction(ctx, async (tx) => {
       const c = await this.growth.addChannel(tx, { kind: b.kind, externalId: b.externalId, name: b.name, accessToken: this.x.vault.seal(b.accessToken) });
       await this.writeAudit(tx, "channel.connected", `${b.kind} ${b.name}`);
@@ -78,6 +80,13 @@ export class GrowthService extends BaseService<BusinessEntity, never, never> {
     });
     return { message: `${b.name} connected. New messages arrive in the Inbox.` };
   }
+  private async linkWhatsApp(accountId: string, token: string) {
+    const res = await (this.x.fetch ?? fetch)(`https://graph.facebook.com/v21.0/${accountId}/subscribed_apps`, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: "{}" });
+    if (res.ok) return;
+    const e = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
+    throw badRequest(`WhatsApp didn't accept these details: ${e?.error?.message ?? `Meta answered ${res.status}`}`);
+  }
+
   // ── Continue with Facebook ──
   private async metaApp(): Promise<MetaApp | null> {
     const db = this.x.db as { appSetting: { findUnique(a: { where: { key: string } }): Promise<{ value: unknown } | null> } };
