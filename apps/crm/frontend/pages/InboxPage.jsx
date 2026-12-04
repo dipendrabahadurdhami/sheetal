@@ -119,8 +119,13 @@ export function InboxPage({ tenant, Finder, onChanged }) {
                 <dt>{t("inbox.tags")}</dt><dd>{c.tags?.length ? c.tags.join(", ") : "—"}</dd>
                 {c.kind === "form" && c.details?.formTitle && <><dt>Form</dt><dd><a href="#" onClick={(e) => { e.preventDefault(); navigate("/business/forms/responses"); }}>{c.details.formTitle}</a></dd></>}
                 {c.email && <><dt>Email</dt><dd><a href={`mailto:${c.email}`}>{c.email}</a></dd></>}
-                {c.phone && <><dt>Phone</dt><dd className="tnum"><a href={`tel:${c.phone}`}>{c.phone}</a><br /><a className="btn btn-outline btn-sm" href={whatsApp(c.phone, `Namaste ${c.name}, this is ${tenant.name}. `)} target="_blank" rel="noreferrer"><Icon name="message-circle" size={15} />Open WhatsApp</a> <button type="button" className="btn btn-ghost btn-sm" title="Sends your approved template from your business number. Meta charges you for it." onClick={() => window.confirm(`Send your paid WhatsApp template to ${c.phone}?`) && run(bizApi("POST", `/leads/${c.id}/whatsapp-template`)).catch(() => {})}>Send template (paid)</button></dd></>}
+                {c.phone && <><dt>Phone</dt><dd className="tnum"><a href={`tel:${c.phone}`}>{c.phone}</a></dd></>}
               </dl>
+              {/* Under the details, full width: the side column is too narrow for these beside a label. */}
+              {c.phone && <div className="pf-stack tight">
+                <a className="btn btn-outline" href={whatsApp(c.phone, `Namaste ${c.name}, this is ${tenant.name}. `)} target="_blank" rel="noreferrer"><Icon name="message-circle" size={15} />Open WhatsApp</a>
+                <button type="button" className="btn btn-ghost" title="Sends your approved template from your business number. Meta charges you for it." onClick={() => window.confirm(`Send your paid WhatsApp template to ${c.phone}?`) && run(bizApi("POST", `/leads/${c.id}/whatsapp-template`)).catch(() => {})}>Send template (paid)</button>
+              </div>}
               {Array.isArray(c.details?.matches) && <div className="pf-stack tight">
                 <b className="pf-subhead" style={{ margin: 0 }}>Listings that match</b>
                 {c.details.matches.length ? c.details.matches.map((m) => <a key={m.id} href="#" className="small" onClick={(e) => { e.preventDefault(); navigate("/business/listings"); }}><span className="tnum">{m.code}</span> · {m.title}{m.price != null ? ` · ${rsShort(m.price)}` : ""}</a>)
