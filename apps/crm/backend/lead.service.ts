@@ -141,6 +141,12 @@ export class LeadService extends BaseService<L, never, never> {
     const d = (l.details ?? {}) as { channel?: string; account?: string; contact?: string };
     const chat = d.account && d.contact && ["whatsapp", "messenger", "instagram"].includes(d.channel ?? "") ? await this.leads.chatAccount(ctx, d.account) : null;
     if (!chat && !l.email) throw badRequest(`${l.name} left a phone number only${l.phone ? ` (${l.phone})` : ""}. Call or WhatsApp them instead.`);
+    // A chat message goes to the channel first: one it refuses is not kept, so the chat never shows words the person didn't get.
+    if (chat) {
+      this.refuseReadOnly(ctx);
+      try { await sendMetaText({ channel: d.channel!, accountId: chat.externalId, token: this.x.vault.open(chat.accessToken), to: d.contact!, text, fetch: this.x.fetch }); }
+      catch (e) { throw badRequest(`Not sent. ${d.channel === "whatsapp" ? "WhatsApp" : d.channel === "instagram" ? "Instagram" : "Messenger"} said: ${e instanceof Error ? e.message : "failed"}`); }
+    }
     const now = new Date();
     await this.write(ctx, async (tx) => {
       await this.leads.addMessage(tx, l.id, text);
@@ -148,8 +154,6 @@ export class LeadService extends BaseService<L, never, never> {
       return l;
     }, () => ({ event: { name: "crm.lead.replied", payload: { id: l.id, channel: chat ? d.channel : "email" }, branchId: l.branchId } }));
     if (chat) {
-      try { await sendMetaText({ channel: d.channel!, accountId: chat.externalId, token: this.x.vault.open(chat.accessToken), to: d.contact!, text, fetch: this.x.fetch }); }
-      catch (e) { throw badRequest(`${d.channel} didn't take the message: ${e instanceof Error ? e.message : "failed"}. It's saved here; try again.`); }
       return { message: `Sent on ${d.channel === "whatsapp" ? "WhatsApp" : d.channel === "instagram" ? "Instagram" : "Messenger"}.` };
     }
     const [t, me] = await Promise.all([this.leads.business(ctx), this.leads.me(ctx)]);

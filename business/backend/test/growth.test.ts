@@ -16,8 +16,10 @@ const tok: Record<string, string> = {};
 const ids: Record<string, string> = {};
 const sent: { url: string; body: unknown }[] = [];
 let calendar = "";
+let refuse = false; // WhatsApp says no
 const fakeFetch = (async (url: string | URL, init?: RequestInit) => {
   const u = String(url);
+  if (u.includes("graph.facebook.com") && refuse) return new Response(JSON.stringify({ error: { message: "Authentication Error" } }), { status: 401 });
   if (u.includes("graph.facebook.com")) { sent.push({ url: u, body: JSON.parse(String(init?.body)) }); return new Response(JSON.stringify({ messages: [{ id: "wamid" }] })); }
   if (u.includes("airbnb")) return new Response(calendar);
   return new Response("not found", { status: 404 });
@@ -119,6 +121,16 @@ describe("WhatsApp", () => {
     const lead = await app.db!.lead.findFirstOrThrow({ where: { contactKey: "whatsapp:9779811111111" } });
     expect((await call("owner", "POST", `/leads/${lead.id}/whatsapp-template`)).statusCode).toBe(200);
     expect(sent.slice(before).map((x) => { const b = x.body as { to: string; template: { name: string } }; return [b.to, b.template.name]; })).toEqual([["9779841000000", "payment_alert"], ["9779811111111", "thank_you_lead"]]);
+  });
+
+  it("keeps a reply the channel refused out of the chat", async () => {
+    const lead = await app.db!.lead.findFirstOrThrow({ where: { contactKey: "whatsapp:9779811111111" } });
+    const before = await app.db!.leadMessage.count({ where: { leadId: lead.id } });
+    refuse = true;
+    const r = await call("owner", "POST", `/leads/${lead.id}/reply`, { text: "This never arrives." });
+    refuse = false;
+    expect([r.statusCode, r.json().message]).toEqual([400, "Not sent. WhatsApp said: Authentication Error"]);
+    expect(await app.db!.leadMessage.count({ where: { leadId: lead.id } })).toBe(before);
   });
 
   it("links a WhatsApp business account to the app while connecting", async () => {

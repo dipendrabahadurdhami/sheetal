@@ -6,7 +6,7 @@
 // was loaded with, so a stale page gets 409 and reloads. Opening an unread lead marks it read. `onChanged` lets the top bar re-count unread leads.
 // Rules: nothing is kept in the browser; every change goes to the server and shows its message. Channels are connected in Settings → Channels.
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { DataActions } from "@sheetal/shared/components/DataIO";
 import { useT } from "@sheetal/shared/core/i18n";
 import { useRouter } from "@sheetal/shared/core/router";
@@ -24,6 +24,18 @@ export const CHANNELS = {
 export const STAGES = ["new", "contacted", "viewing", "negotiating", "won", "lost"];
 const QUICK = ["qr_thanks", "qr_visit", "qr_price", "qr_location", "qr_payment"];
 const channelOf = (c) => CHANNELS[c.channel] || CHANNELS.web;
+const TONE = { won: "done", lost: "neutral", new: "action" };
+const initials = (name) => String(name || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+const clock = (at) => fdatetime(at).split(", ")[1];
+/** "Today", "Yesterday" or the date: the line between two days of a chat, and the time column of the list. */
+export const dayOf = (at, now = new Date()) => {
+  const d = fdate(at);
+  return d === fdate(now.toISOString()) ? "Today" : d === fdate(new Date(now.getTime() - 864e5).toISOString()) ? "Yesterday" : d;
+};
+const listTime = (at) => (dayOf(at) === "Today" ? clock(at) : dayOf(at) === "Yesterday" ? "Yesterday" : fdate(at).replace(/ \d{4}$/, ""));
+
+/** The person's initials with the channel's icon on the corner. */
+const Face = ({ lead }) => <span className="pf-face" aria-hidden="true">{initials(lead.name)}<i><Icon name={channelOf(lead).icon} size={11} /></i></span>;
 
 /** The fields of a lead change the server takes, with the version the lead was loaded with. */
 export const editBody = (lead, patch) => ({ ...patch, version: lead.version });
@@ -50,16 +62,25 @@ export function InboxPage({ tenant, Finder, onChanged }) {
   const [sel, setSel] = useState(null);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
+  // On a small screen one thing shows at a time: the list, then the chat someone tapped; the lead's details open over the chat.
+  const [opened, setOpened] = useState(false);
+  const [details, setDetails] = useState(false);
+  const msgBox = useRef(null);
   const list = leads.filter((c) => ch === "all" || (ch === "unread" ? c.unread : c.channel === ch));
   const c = leads.find((x) => x.id === sel) || null;
   useEffect(() => { if (!sel && leads.length) setSel(leads[0].id); }, [leads.length, sel]);
+
+  // The newest message stays in view, and new ones are fetched while the page is open.
+  const count = c?.msgs?.length || 0;
+  useEffect(() => { const el = msgBox.current; if (el) el.scrollTop = el.scrollHeight; }, [sel, count, view, opened]);
+  useEffect(() => { const id = setInterval(() => { if (!document.hidden) refresh(); }, 15000); return () => clearInterval(id); }, [refresh]);
 
   const done = () => { refresh(); onChanged?.(); };
   /** One call: shows the server's message and reloads; a stale lead (409) reloads too. */
   const run = (p) => p.then((r) => { if (r?.message) toast(r.message); done(); return r; })
     .catch((e) => { toast(e.message); if (e.status === 409) done(); throw e; });
   const upd = (patch) => { if (c) run(bizApi("PATCH", `/leads/${c.id}`, editBody(c, patch))).catch(() => {}); };
-  const open = (x) => { setSel(x.id); if (x.unread) bizApi("PATCH", `/leads/${x.id}`, { read: true }).then(done).catch(() => {}); };
+  const open = (x) => { setSel(x.id); setOpened(true); setDetails(false); setDraft(""); if (x.unread) bizApi("PATCH", `/leads/${x.id}`, { read: true }).then(done).catch(() => {}); };
   const send = (text) => {
     if (!c || !text.trim() || busy) return;
     setBusy(true);
@@ -73,67 +94,88 @@ export function InboxPage({ tenant, Finder, onChanged }) {
       <Tabs value={view} onChange={setView} tabs={[{ id: "inbox", label: t("inbox.inbox"), icon: "inbox" }, { id: "pipeline", label: t("inbox.pipeline"), icon: "kanban" }]} />
       {Finder && <Drawer open={finder} onClose={() => setFinder(false)} title={t("ai.leadsTitle")} sub={t("ai.leadsSub")}><Finder tenant={tenant} only="leads" /></Drawer>}
       {view === "inbox" && (
-        <div className="card pf-inbox">
+        <div className={`card pf-inbox${opened ? " opened" : ""}${details ? " details" : ""}`}>
           <aside className="pf-inbox-list">
-            <div className="pf-chips pf-pad" style={{ paddingBottom: 10 }}>
+            <div className="pf-inbox-filters">
               {["all", "unread", ...Object.keys(CHANNELS)].map((k) => (
-                <button key={k} className={`chip ${ch === k ? "active" : ""}`} onClick={() => setCh(k)} title={CHANNELS[k]?.label}>
-                  {CHANNELS[k] ? <Icon name={CHANNELS[k].icon} size={14} /> : null}{k === "all" ? t("common.all") : k === "unread" ? t("inbox.unread") : null}
+                <button key={k} className={`chip ${ch === k ? "active" : ""}`} onClick={() => setCh(k)} title={CHANNELS[k]?.label} aria-label={CHANNELS[k]?.label}>
+                  {CHANNELS[k] ? <Icon name={CHANNELS[k].icon} size={15} /> : null}{k === "all" ? t("common.all") : k === "unread" ? t("inbox.unread") : null}
                 </button>
               ))}
             </div>
-            {rows === null ? <Empty icon="inbox" title="Loading…" /> : list.length ? list.map((x) => (
-              <button key={x.id} className={x.id === sel ? "on" : ""} onClick={() => open(x)}>
-                <span className="pf-ch-ico"><Icon name={channelOf(x).icon} size={16} /></span>
-                <span className="pf-two" style={{ flex: 1 }}><b>{x.name}</b><small className="pf-ellipsis">{x.last}</small></span>
-                <span className="pf-inbox-meta"><small className="tnum">{fdatetime(x.at).split(", ")[1]}</small>{x.unread ? <span className="pf-count solid">{x.unread}</span> : null}</span>
-              </button>
-            )) : <Empty icon="inbox" title={t("inbox.empty")} />}
+            <div className="pf-inbox-rows">
+              {rows === null ? <Empty icon="inbox" title="Loading…" /> : list.length ? list.map((x) => (
+                <button key={x.id} className={`pf-chatrow${x.id === sel ? " on" : ""}${x.unread ? " unread" : ""}`} onClick={() => open(x)}>
+                  <Face lead={x} />
+                  <span className="pf-chatrow-text"><b>{x.name}</b><small>{x.last}</small></span>
+                  <span className="pf-inbox-meta"><small className="tnum">{listTime(x.at)}</small>{x.unread ? <span className="pf-count solid">{x.unread}</span> : null}</span>
+                </button>
+              )) : <Empty icon="inbox" title={t("inbox.empty")} />}
+            </div>
           </aside>
           {c ? (
             <section className="pf-thread">
-              <header><span className="pf-ch-ico"><Icon name={channelOf(c).icon} size={16} /></span><span className="pf-two"><b>{c.name}</b><small>{channelOf(c).label}{c.phone ? ` · ${c.phone}` : ""}</small></span>
-                <Badge tone={c.stage === "won" ? "done" : c.stage === "lost" ? "neutral" : c.stage === "new" ? "action" : "progress"}>{t(`stage.${c.stage}`)}</Badge></header>
-              <div className="pf-msgs">
-                {(c.msgs || []).map(([dir, text, at], i) => <div key={i} className={`pf-msg ${dir}`}><p>{text}</p><small className="tnum">{String(at).length > 5 ? fdatetime(at) : at}</small></div>)}
+              <header>
+                <button type="button" className="btn btn-ghost btn-sm pf-chat-back" onClick={() => setOpened(false)} aria-label="Back to the list"><Icon name="arrow-left" size={18} /></button>
+                <Face lead={c} />
+                <span className="pf-two pf-thread-name"><b>{c.name}</b><small>{channelOf(c).label}{c.phone ? ` · ${c.phone}` : ""}</small></span>
+                <Badge tone={TONE[c.stage] || "progress"}>{t(`stage.${c.stage}`)}</Badge>
+                <button type="button" className="btn btn-outline btn-sm pf-chat-info" onClick={() => setDetails(!details)}>{details ? "Chat" : "Details"}</button>
+              </header>
+              <div className="pf-bubbles" ref={msgBox}>
+                {(c.msgs || []).map(([dir, text, at], i) => {
+                  const dated = String(at).length > 5;
+                  const newDay = dated && (i === 0 || fdate(at) !== fdate(c.msgs[i - 1][2]));
+                  return (
+                    <React.Fragment key={i}>
+                      {newDay && <div className="pf-day"><span>{dayOf(at)}</span></div>}
+                      <div className={`pf-bubble ${dir}`}><p>{text}</p><small className="tnum">{dated ? clock(at) : at}</small></div>
+                    </React.Fragment>
+                  );
+                })}
               </div>
               <div className="pf-compose">
-                <div className="pf-chips">{QUICK.map((k) => <button key={k} className="chip" onClick={() => setDraft(t(`inbox.${k}`))}>{t(`inbox.${k}Label`)}</button>)}</div>
+                <div className="pf-replies">{QUICK.map((k) => <button key={k} className="chip" onClick={() => setDraft(t(`inbox.${k}`))}>{t(`inbox.${k}Label`)}</button>)}</div>
                 <div className="pf-compose-row">
                   <textarea aria-label="Reply" className="textarea" rows={1} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(draft); } }} placeholder={t("inbox.reply", { ch: channelOf(c).label })} />
-                  <Button icon="send" disabled={busy} onClick={() => send(draft)}>{t("inbox.send")}</Button>
+                  <Button icon="send" disabled={busy || !draft.trim()} onClick={() => send(draft)}>{t("inbox.send")}</Button>
                 </div>
               </div>
             </section>
-          ) : <Empty icon="messages-square" title={t("inbox.pick")} />}
+          ) : <div className="pf-thread pf-thread-none"><Empty icon="messages-square" title={t("inbox.pick")} /></div>}
           {c && (
             <aside className="pf-lead">
-              <b className="pf-subhead" style={{ margin: 0 }}>{t("inbox.lead")}</b>
-              <Field label={t("inbox.stage")}><Select value={c.stage} onChange={(v) => upd({ stage: v })} options={STAGES.map((s) => ({ id: s, label: t(`stage.${s}`) }))} /></Field>
-              <Field label={t("inbox.assign")}><Select value={c.assignee || ""} onChange={(v) => upd({ assignee: v || null })} options={[{ id: "", label: t("inbox.unassigned") }, ...members.map((m) => ({ id: m.id, label: m.name })), ...(c.assignee && !members.some((m) => m.id === c.assignee) ? [{ id: c.assignee, label: c.assigneeName || c.assignee }] : [])]} /></Field>
-              <Field label={t("inbox.follow")}><div className="pf-chips">{[["today", inDays(0)], ["tomorrow", inDays(1)], ["week", inDays(7)]].map(([k, d]) => <button key={k} className={`chip ${c.follow === d ? "active" : ""}`} onClick={() => upd({ follow: d })}>{t(`inbox.f_${k}`)}</button>)}</div>
-                {c.follow && <span className="pf-hint tnum"><Icon name="bell" size={13} />{t("inbox.remind", { d: fdate(c.follow) })}</span>}</Field>
-              <dl className="pf-kv">
-                <dt>{t("inbox.value")}</dt><dd className="tnum">{c.value ? rsShort(c.value) : "—"}</dd>
-                <dt>{t("inbox.listing")}</dt><dd className="tnum">{c.listing ? <a href="#" onClick={(e) => { e.preventDefault(); navigate("/business/listings"); }}>{c.listing}</a> : "—"}</dd>
-                <dt>{t("inbox.tags")}</dt><dd>{c.tags?.length ? c.tags.join(", ") : "—"}</dd>
-                {c.kind === "form" && c.details?.formTitle && <><dt>Form</dt><dd><a href="#" onClick={(e) => { e.preventDefault(); navigate("/business/forms/responses"); }}>{c.details.formTitle}</a></dd></>}
-                {c.email && <><dt>Email</dt><dd><a href={`mailto:${c.email}`}>{c.email}</a></dd></>}
-                {c.phone && <><dt>Phone</dt><dd className="tnum"><a href={`tel:${c.phone}`}>{c.phone}</a></dd></>}
-              </dl>
-              {/* Under the details, full width: the side column is too narrow for these beside a label. */}
-              {c.phone && <div className="pf-stack tight">
-                <a className="btn btn-outline" href={whatsApp(c.phone, `Namaste ${c.name}, this is ${tenant.name}. `)} target="_blank" rel="noreferrer"><Icon name="message-circle" size={15} />Open WhatsApp</a>
-                <button type="button" className="btn btn-ghost" title="Sends your approved template from your business number. Meta charges you for it." onClick={() => window.confirm(`Send your paid WhatsApp template to ${c.phone}?`) && run(bizApi("POST", `/leads/${c.id}/whatsapp-template`)).catch(() => {})}>Send template (paid)</button>
+              <div className="pf-lead-who">
+                <Face lead={c} />
+                <b>{c.name}</b>
+                {c.phone && <a className="tnum" href={`tel:${c.phone}`}>{c.phone}</a>}
+                {c.email && <a href={`mailto:${c.email}`}>{c.email}</a>}
+              </div>
+              {c.phone && <div className="pf-lead-acts">
+                <a className="btn btn-outline btn-sm" href={`tel:${c.phone}`}><Icon name="phone" size={15} />Call</a>
+                <a className="btn btn-outline btn-sm" href={whatsApp(c.phone, `Namaste ${c.name}, this is ${tenant.name}. `)} target="_blank" rel="noreferrer" title="Opens a chat from your own WhatsApp (free)"><Icon name="message-circle" size={15} />WhatsApp</a>
+                <button type="button" className="btn btn-ghost btn-sm pf-wide" title="Sends your approved template from your business number. Meta charges you for it." onClick={() => window.confirm(`Send your paid WhatsApp template to ${c.phone}?`) && run(bizApi("POST", `/leads/${c.id}/whatsapp-template`)).catch(() => {})}>Send template (paid)</button>
               </div>}
-              {Array.isArray(c.details?.matches) && <div className="pf-stack tight">
+              <div className="pf-lead-box">
+                <Field label={t("inbox.stage")}><Select value={c.stage} onChange={(v) => upd({ stage: v })} options={STAGES.map((s) => ({ id: s, label: t(`stage.${s}`) }))} /></Field>
+                <Field label={t("inbox.assign")}><Select value={c.assignee || ""} onChange={(v) => upd({ assignee: v || null })} options={[{ id: "", label: t("inbox.unassigned") }, ...members.map((m) => ({ id: m.id, label: m.name })), ...(c.assignee && !members.some((m) => m.id === c.assignee) ? [{ id: c.assignee, label: c.assigneeName || c.assignee }] : [])]} /></Field>
+                <Field label={t("inbox.follow")}><div className="pf-follow">{[["today", inDays(0)], ["tomorrow", inDays(1)], ["week", inDays(7)]].map(([k, d]) => <button key={k} className={`chip ${c.follow === d ? "active" : ""}`} onClick={() => upd({ follow: d })}>{t(`inbox.f_${k}`)}</button>)}</div>
+                  {c.follow && <span className="pf-hint tnum"><Icon name="bell" size={13} />{t("inbox.remind", { d: fdate(c.follow) })}</span>}</Field>
+              </div>
+              {(c.value || c.listing || c.tags?.length || (c.kind === "form" && c.details?.formTitle)) ? <dl className="pf-kv pf-lead-box">
+                {c.value ? <><dt>{t("inbox.value")}</dt><dd className="tnum">{rsShort(c.value)}</dd></> : null}
+                {c.listing && <><dt>{t("inbox.listing")}</dt><dd className="tnum"><a href="#" onClick={(e) => { e.preventDefault(); navigate("/business/listings"); }}>{c.listing}</a></dd></>}
+                {c.tags?.length ? <><dt>{t("inbox.tags")}</dt><dd>{c.tags.join(", ")}</dd></> : null}
+                {c.kind === "form" && c.details?.formTitle && <><dt>Form</dt><dd><a href="#" onClick={(e) => { e.preventDefault(); navigate("/business/forms/responses"); }}>{c.details.formTitle}</a></dd></>}
+              </dl> : null}
+              {Array.isArray(c.details?.matches) && <div className="pf-lead-box">
                 <b className="pf-subhead" style={{ margin: 0 }}>Listings that match</b>
                 {c.details.matches.length ? c.details.matches.map((m) => <a key={m.id} href="#" className="small" onClick={(e) => { e.preventDefault(); navigate("/business/listings"); }}><span className="tnum">{m.code}</span> · {m.title}{m.price != null ? ` · ${rsShort(m.price)}` : ""}</a>)
                   : <span className="small muted">None of your listings match yet.</span>}
               </div>}
-              <div className="pf-stack tight">
-                <Button variant="outline" icon="calendar-plus" onClick={() => navigate(tenant.type === "hotel" || tenant.type === "host" ? "/business/bookings" : "/business/agreements")}>{t("inbox.bookVisit")}</Button>
-                <Button variant="outline" icon="file-pen-line" onClick={() => navigate(`/business/agreements/new/lead/${c.id}`)}>{t("inbox.makeAgreement")}</Button>
+              <div className="pf-lead-box">
+                <Button variant="outline" size="sm" icon="calendar-plus" onClick={() => navigate(tenant.type === "hotel" || tenant.type === "host" ? "/business/bookings" : "/business/agreements")}>{t("inbox.bookVisit")}</Button>
+                <Button variant="outline" size="sm" icon="file-pen-line" onClick={() => navigate(`/business/agreements/new/lead/${c.id}`)}>{t("inbox.makeAgreement")}</Button>
               </div>
             </aside>
           )}
@@ -141,7 +183,7 @@ export function InboxPage({ tenant, Finder, onChanged }) {
       )}
       {view === "pipeline" && (
         <PipelineBoard leads={leads} stages={STAGES} label={(s) => t(`stage.${s}`)} channelIcon={(x) => channelOf(x).icon} who={who}
-          onOpen={(x) => { setSel(x.id); setView("inbox"); }} onMove={(x, stage) => run(bizApi("PATCH", `/leads/${x.id}`, editBody(x, { stage })))} />
+          onOpen={(x) => { setSel(x.id); setOpened(true); setView("inbox"); }} onMove={(x, stage) => run(bizApi("PATCH", `/leads/${x.id}`, editBody(x, { stage })))} />
       )}
     </>
   );
