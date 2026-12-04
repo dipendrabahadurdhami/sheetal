@@ -66,6 +66,22 @@ export function InboxPage({ tenant, Finder, onChanged }) {
   const [opened, setOpened] = useState(false);
   const [details, setDetails] = useState(false);
   const msgBox = useRef(null);
+  const box = useRef(null);
+  // The chat takes exactly the height left in the window, whatever sits above it.
+  useEffect(() => {
+    const fit = () => {
+      const el = box.current;
+      if (!el) return;
+      const main = el.closest(".pf-main");
+      const below = main ? parseFloat(getComputedStyle(main).paddingBottom) || 0 : 12;
+      el.style.height = `${window.innerHeight - el.getBoundingClientRect().top - window.scrollY - below}px`;
+    };
+    // Again a moment later: the side menu takes the tabs and buttons just after the page is drawn.
+    const soon = setTimeout(fit, 80);
+    fit();
+    window.addEventListener("resize", fit);
+    return () => { clearTimeout(soon); window.removeEventListener("resize", fit); };
+  }, [view, rows]);
   const list = leads.filter((c) => ch === "all" || (ch === "unread" ? c.unread : c.channel === ch));
   const c = leads.find((x) => x.id === sel) || null;
   useEffect(() => { if (!sel && leads.length) setSel(leads[0].id); }, [leads.length, sel]);
@@ -97,7 +113,7 @@ export function InboxPage({ tenant, Finder, onChanged }) {
       </div>
       {Finder && <Drawer open={finder} onClose={() => setFinder(false)} title={t("ai.leadsTitle")} sub={t("ai.leadsSub")}><Finder tenant={tenant} only="leads" /></Drawer>}
       {view === "inbox" && (
-        <div className={`card pf-inbox${opened ? " opened" : ""}${details ? " details" : ""}`}>
+        <div ref={box} className={`card pf-inbox${opened ? " opened" : ""}${details ? " details" : ""}`}>
           <aside className="pf-inbox-list">
             <div className="pf-inbox-filters">
               {["all", "unread", ...Object.keys(CHANNELS)].map((k) => (
