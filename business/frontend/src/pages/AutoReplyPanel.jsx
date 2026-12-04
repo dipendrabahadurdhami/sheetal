@@ -1,4 +1,5 @@
-// Channels -> Automatic replies (free: chat answers, thank-you email) and Paid WhatsApp messages (templates the business pays Meta for).
+// Channels -> Automatic replies (free: chat answers, thank-you email) and WhatsApp alerts (templates the business pays Meta for): which
+// team numbers hear about what, and the messages customers get.
 
 import React, { useEffect, useState } from "react";
 import { Button, Field, Input, Panel, Textarea, ToggleRow, useToast } from "@sheetal/shared/core/ui";
@@ -33,39 +34,82 @@ export function AutoReplyPanel({ tenant }) {
         </>}
         <ToggleRow title="Thank-you email for new enquiries" sub="When someone writes on the website and leaves an email." checked={f.thankYou} onChange={(v) => set({ thankYou: v })} />
         {f.thankYou && <Field label="Thank-you words" hint="Left empty, a short standard thank-you is sent."><Textarea value={f.thankYouText} maxLength={1500} onChange={(e) => set({ thankYouText: e.target.value })} /></Field>}
-        <Button disabled={busy} onClick={save}>{busy ? "Saving…" : "Save replies"}</Button>
+        <div><Button disabled={busy} onClick={save}>{busy ? "Saving…" : "Save replies"}</Button></div>
       </div>
     </Panel>
   );
 }
 
-export function WhatsAppPaidPanel({ tenant }) {
+const EVENTS = [["enquiry", "New enquiry"], ["visit", "Visit / meeting"], ["requirement", "Requirement"], ["payment", "Payment to check"], ["chat", "New chat message"]];
+const COPY = [
+  ["Team alert", "New alert: {{1}}. From: {{2}}. Please open Sheetal to check."],
+  ["Visit booked", "Namaste {{1}}, your visit is booked for {{2}} (Nepal time). From {{3}}. Reply here to change it."],
+  ["New enquiry", "Namaste {{1}}, thank you for contacting {{2}}. We will reply soon."],
+];
+
+export function WhatsAppAlerts({ tenant }) {
   const toast = useToast();
   const [f, setF] = useState(null);
+  const [saved, setSaved] = useState([]);
   const [connected, setConnected] = useState(false);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { bizApi("GET", "/whatsapp-messages").then((r) => { setF({ ...r.data, numbers: r.data.numbers.join("\n") }); setConnected(r.meta.connected); }).catch(() => setF(null)); }, [tenant.id]);
-  if (!f) return null;
+  const [problem, setProblem] = useState("");
+  useEffect(() => {
+    bizApi("GET", "/whatsapp-messages").then((r) => { setF(r.data); setSaved(r.data.numbers.map((n) => n.phone)); setConnected(r.meta.connected); }).catch((e) => setProblem(e.message));
+  }, [tenant.id]);
+  if (!f) return <p className="muted">{problem || "Loading…"}</p>;
   const set = (patch) => setF((v) => ({ ...v, ...patch }));
-  const body = () => ({ ...f, numbers: f.numbers.split(/[\n,]/).map((x) => x.trim()).filter(Boolean) });
-  const call = (p) => { setBusy(true); p.then((r) => toast(r.message)).catch((e) => toast(e.errors ? Object.values(e.errors).flat()[0] : e.message)).finally(() => setBusy(false)); };
+  const number = (i, patch) => set({ numbers: f.numbers.map((n, j) => (j === i ? { ...n, ...patch } : n)) });
+  const flip = (i, id) => number(i, { events: f.numbers[i].events.includes(id) ? f.numbers[i].events.filter((x) => x !== id) : [...f.numbers[i].events, id] });
+  const call = (p) => { setBusy(true); return p.then((r) => { toast(r.message); return true; }).catch((e) => toast(e.errors ? Object.values(e.errors).flat()[0] : e.message)).finally(() => setBusy(false)); };
+  const save = () => {
+    const numbers = f.numbers.map((n) => ({ ...n, phone: n.phone.trim() })).filter((n) => n.phone);
+    call(bizApi("PUT", "/whatsapp-messages", { ...f, numbers })).then((ok) => { if (ok) { set({ numbers }); setSaved(numbers.map((n) => n.phone)); } });
+  };
+  const test = (phone) => window.confirm(`Send a test alert to ${phone}? Meta may charge for it.`) && call(bizApi("POST", "/whatsapp-messages/test", { phone }));
+  const name = (key, label, hint, example) => <Field label={label} hint={hint}><Input value={f[key]} onChange={(e) => set({ [key]: e.target.value.trim() })} placeholder={example} /></Field>;
   return (
-    <Panel title="Paid WhatsApp messages" sub="Meta charges your own WhatsApp account for each one. Sheetal takes nothing.">
-      <div className="pf-pad pf-stack">
-        {!connected && <p className="muted small" style={{ margin: 0 }}>Connect your WhatsApp Business number above first. Nothing is sent until then.</p>}
-        <ToggleRow title="Payment alert on WhatsApp" sub="When a buyer sends a payment screenshot." checked={f.alerts} onChange={(v) => set({ alerts: v })} />
-        {f.alerts && <>
-          <Field label="Numbers (one per line, up to 6)"><Textarea rows={4} value={f.numbers} onChange={(e) => set({ numbers: e.target.value })} placeholder="98XXXXXXXX" /></Field>
-          <Field label="Alert template name" hint="Approved in Meta, with {{1}} = what was paid and {{2}} = who paid."><Input value={f.alertTemplate} onChange={(e) => set({ alertTemplate: e.target.value.trim() })} placeholder="payment_alert" /></Field>
-        </>}
-        <Field label="Lead message template name" hint="Approved in Meta, with {{1}} = the person's name and {{2}} = your business name. Used by “Send template” in the Inbox."><Input value={f.leadTemplate} onChange={(e) => set({ leadTemplate: e.target.value.trim() })} placeholder="thank_you_lead" /></Field>
-        <ToggleRow title="Send it to every new website enquiry" sub="Once a day per number. Each one is charged." checked={f.autoLead} onChange={(v) => set({ autoLead: v })} />
-        <Field label="Template language" hint="The language you chose in Meta, e.g. en, en_US or ne."><Input value={f.lang} onChange={(e) => set({ lang: e.target.value.trim() })} /></Field>
-        <div className="row-wrap" style={{ gap: 8 }}>
-          <Button disabled={busy} onClick={() => call(bizApi("PUT", "/whatsapp-messages", body()))}>Save</Button>
-          {f.alerts && connected && <Button variant="outline" disabled={busy} onClick={() => window.confirm("Send a test alert to the saved numbers? Meta may charge for it.") && call(bizApi("POST", "/whatsapp-messages/test"))}>Send a test alert</Button>}
-        </div>
+    <>
+      {!connected && <p className="pf-hint">Connect your WhatsApp Business number under &quot;Connections&quot; first. Nothing is sent until then.</p>}
+      <div className="pf-wa">
+        <Panel title="Who gets alerts" sub="Add any number of phones and choose what each one is told.">
+          <div className="pf-pad pf-stack">
+            <ToggleRow title="Send alerts to my team on WhatsApp" sub="Meta charges your WhatsApp account for each message." checked={f.alerts} onChange={(v) => set({ alerts: v })} />
+            {name("alertTemplate", "Alert template name", "The approved template in Meta with {{1}} = what happened, {{2}} = who.", "team_alert")}
+            {f.numbers.map((n, i) => (
+              <div key={i} className="pf-alertno">
+                <div className="pf-grid-2 tight">
+                  <Field label="Name"><Input value={n.name} maxLength={60} onChange={(e) => number(i, { name: e.target.value })} placeholder="e.g. Sales desk" /></Field>
+                  <Field label="WhatsApp number"><Input className="input tnum" inputMode="tel" value={n.phone} maxLength={20} onChange={(e) => number(i, { phone: e.target.value })} placeholder="98XXXXXXXX" /></Field>
+                </div>
+                <div className="pf-alertno-events" role="group" aria-label={`What ${n.name || n.phone || "this number"} is told`}>
+                  {EVENTS.map(([id, label]) => <button key={id} type="button" className={n.events.includes(id) ? "chip active" : "chip"} aria-pressed={n.events.includes(id)} onClick={() => flip(i, id)}>{label}</button>)}
+                </div>
+                <div className="pf-alertno-acts">
+                  {!n.events.length && <span className="pf-hint">Nothing chosen: this number gets no alerts.</span>}
+                  {connected && saved.includes(n.phone) && <Button size="sm" variant="outline" disabled={busy} onClick={() => test(n.phone)}>Send test</Button>}
+                  <Button size="sm" variant="ghost" icon="trash-2" onClick={() => set({ numbers: f.numbers.filter((_, j) => j !== i) })}>Remove</Button>
+                </div>
+              </div>
+            ))}
+            <div><Button variant="outline" icon="plus" onClick={() => set({ numbers: [...f.numbers, { name: "", phone: "", events: EVENTS.map(([id]) => id) }] })}>Add a number</Button></div>
+          </div>
+        </Panel>
+        <Panel title="Messages to customers" sub="Sent by themselves from your own WhatsApp number.">
+          <div className="pf-pad pf-stack">
+            <ToggleRow title="Tell the customer when a visit is booked" sub="With the day and time, when you book or move it." checked={f.autoVisit} onChange={(v) => set({ autoVisit: v })} />
+            {name("visitTemplate", "Visit template name", "With {{1}} = name, {{2}} = day and time, {{3}} = your business.", "visit_booked")}
+            <ToggleRow title="Greet every new website enquiry" sub="Once a day per number." checked={f.autoLead} onChange={(v) => set({ autoLead: v })} />
+            {name("leadTemplate", "Enquiry template name", "With {{1}} = name, {{2}} = your business. Also used by “Send template” in the Inbox.", "thank_you_lead")}
+            {name("lang", "Template language", "As chosen in Meta, e.g. en, en_US or ne.", "en")}
+            <details className="pf-copy">
+              <summary>Words to use when you make the templates in Meta</summary>
+              {COPY.map(([title, text]) => <p key={title}><b>{title}</b><span>{text}</span></p>)}
+            </details>
+          </div>
+        </Panel>
       </div>
-    </Panel>
+      <div className="pf-wa-save"><Button disabled={busy} onClick={save}>{busy ? "Saving…" : "Save WhatsApp settings"}</Button></div>
+    </>
   );
 }

@@ -1,5 +1,6 @@
 // Tests for the Inbox on the kit: it uses the kit and the SDK (never the old panel store, the old UI file or a Business page), sends the version
 // with every lead change (a stale page gets 409 and reloads), and the old Inbox hands real businesses to it with the lead finder passed in.
+import { clock12, toClock } from "./FollowCalendar.jsx";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { editBody, STAGES } from "./InboxPage.jsx";
@@ -62,5 +63,12 @@ describe("the bookings page", () => {
     expect(g.old.map((x) => x.id)).toEqual(["old", "bad"]);
     expect(g.coming.map((x) => x.id)).toEqual(["b"]);
     expect(g.done.map((x) => x.id)).toEqual(["d"]);
+  });
+});
+
+describe("visit times", () => {
+  it("reads the visitor's time and shows the booked one", () => {
+    expect([toClock("2:30 PM"), toClock("11:30 AM"), toClock("12:00 AM"), toClock("morning"), toClock(undefined)]).toEqual(["14:30", "11:30", "00:00", "", ""]);
+    expect([clock12("14:30"), clock12("00:30"), clock12("12:00")]).toEqual(["2:30 PM", "12:30 AM", "12:00 PM"]);
   });
 });

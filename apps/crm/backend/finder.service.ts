@@ -19,6 +19,7 @@ import { leadPeople, notify } from "@sheetal/platform/notify/index";
 import { aiFor, extractLeads, type AiClient } from "@sheetal/backend-core/lib/ai";
 import { requireAiFeature } from "@sheetal/backend-core/domain/ai-features";
 import { readMetaWebhook, sendMetaText } from "@sheetal/backend-core/lib/meta";
+import { whatsAppAlert } from "@sheetal/backend-core/domain/whatsappTemplates";
 import { autoReplyIn, pickReply } from "@sheetal/backend-core/domain/autoReply";
 import type { Fetch } from "@sheetal/backend-core/lib/payments";
 import { headOffice } from "@sheetal/backend-core/domain/branches";
@@ -95,6 +96,7 @@ export class FinderService {
           leadId = l.id;
         });
         await notify(this.db as never, await leadPeople(this.db as never, acct.tenantId, branchId), { tenantId: acct.tenantId, type: "lead", title: `New ${msg.channel} message from ${msg.name || "someone"}`, message: msg.text.slice(0, 140), link: "/business/inbox" });
+        void whatsAppAlert(this.db as never, this.x.vault, acct.tenantId, ["chat"], `New ${msg.channel} message`, msg.name || msg.from, this.x.fetch);
         await this.answer(acct, leadId, msg, true, info.log);
       }
     }

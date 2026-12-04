@@ -6,6 +6,7 @@ import React, { useState } from "react";
 import { fdate, inDays } from "@sheetal/shared/core/format";
 import { Icon } from "@sheetal/shared/core/icons";
 import { Button, Empty } from "@sheetal/ui/primitives";
+import { clock12 } from "./FollowCalendar.jsx";
 
 export const DONE = "visit done";
 export const REMOVED = "visit removed";
@@ -17,7 +18,7 @@ export const askedDay = (x) => x.details?.date || x.details?.preferred_date || "
 export function groupViewings(leads, today) {
   const dated = leads.filter((x) => x.follow);
   return {
-    coming: dated.filter((x) => x.follow >= today).sort((a, b) => a.follow.localeCompare(b.follow)),
+    coming: dated.filter((x) => x.follow >= today).sort((a, b) => `${a.follow} ${a.followTime || ""}`.localeCompare(`${b.follow} ${b.followTime || ""}`)),
     passed: dated.filter((x) => x.follow < today).sort((a, b) => b.follow.localeCompare(a.follow)),
     undated: leads.filter((x) => !x.follow),
   };
@@ -49,7 +50,8 @@ export function ViewingsList({ groups, who, onOpen, onBook, onEdit, onDone, onRe
   const row = (x, key) => {
     const request = key === "requests" || key === "old";
     const date = request ? askedDay(x) : x.follow || askedDay(x);
-    const time = x.details?.time || x.details?.preferred_contact_time;
+    // A request shows the time the visitor picked; a booking the time that was booked.
+    const time = request ? x.details?.time || x.details?.preferred_contact_time : x.followTime && clock12(x.followTime);
     return (
       <div key={x.id} className="card pf-visit">
         <span className="pf-visit-day tnum">{isDay(date) ? <><b>{fdate(date)}</b><small>{[day(date), time].filter(Boolean).join(" · ")}</small></> : <><b>No date</b>{date && <small>They wrote: {date}</small>}</>}</span>

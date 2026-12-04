@@ -33,7 +33,7 @@ const fakeAi = { model: "claude-opus-5-5", credits: { Starter: 3, Business: 2000
   beta: { messages: { create: async () => ({}) } },
 } as unknown as AiClient };
 
-const call = (who: string, method: "GET" | "POST" | "PUT", url: string, body?: object) =>
+const call = (who: string, method: "GET" | "POST" | "PUT" | "PATCH", url: string, body?: object) =>
   app.inject({ method, url: `/v1${url}`, payload: body, headers: { authorization: `Bearer ${tok[who]}`, "x-tenant-id": ids.tenant! } });
 const day = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10).replace(/-/g, "");
 
@@ -121,6 +121,24 @@ describe("WhatsApp", () => {
     const lead = await app.db!.lead.findFirstOrThrow({ where: { contactKey: "whatsapp:9779811111111" } });
     expect((await call("owner", "POST", `/leads/${lead.id}/whatsapp-template`)).statusCode).toBe(200);
     expect(sent.slice(before).map((x) => { const b = x.body as { to: string; template: { name: string } }; return [b.to, b.template.name]; })).toEqual([["9779841000000", "payment_alert"], ["9779811111111", "thank_you_lead"]]);
+  });
+
+  it("keeps the visit's Nepal time and tells only the numbers that asked", async () => {
+    expect((await call("owner", "PUT", "/whatsapp-messages", { alerts: true, alertTemplate: "team_alert", autoVisit: true, visitTemplate: "visit_booked", numbers: [{ name: "Desk", phone: "9841000001", events: ["visit"] }, { name: "Accounts", phone: "9841000002", events: ["payment"] }] })).statusCode).toBe(200);
+    const before = sent.length;
+    const r = await call("owner", "POST", "/leads/book", { name: "Nisha", phone: "9803000000", date: "2031-03-05", time: "00:30" });
+    expect(r.json().message).toBe("Booked. WhatsApp sent to 9803000000.");
+    await new Promise((done) => setTimeout(done, 300));
+    const got = sent.slice(before).map((x) => { const b = x.body as { to: string; template: { name: string; components: { parameters: { text: string }[] }[] } }; return [b.to, b.template.name, b.template.components[0]!.parameters[1]!.text]; }).sort();
+    expect(got).toEqual([["9779803000000", "visit_booked", "5 Mar 2031, 12:30 AM"], ["9779841000001", "team_alert", "Nisha 9803000000"]]);
+    const row = async () => (await call("owner", "GET", "/leads?stage=viewing")).json().data.find((x: { name: string }) => x.name === "Nisha");
+    const booked = await row();
+    expect(booked).toMatchObject({ follow: "2031-03-05", followTime: "00:30" });
+    // Moving only the day from the chat keeps the time and sends nothing.
+    expect((await call("owner", "PATCH", `/leads/${booked.id}`, { follow: "2031-03-06", version: booked.version })).statusCode).toBe(200);
+    expect(await row()).toMatchObject({ follow: "2031-03-06", followTime: "00:30" });
+    await new Promise((done) => setTimeout(done, 100));
+    expect(sent.length).toBe(before + 2);
   });
 
   it("keeps a reply the channel refused out of the chat", async () => {

@@ -21,7 +21,7 @@ import { checkAnswers } from "@sheetal/backend-core/domain/forms";
 import { AppError } from "@sheetal/platform/core/errors";
 import { infoOf, leadIntake } from "../intake.js";
 import { thankLead } from "@sheetal/backend-core/domain/autoReply";
-import { whatsAppNewLead, whatsAppPaymentAlert } from "@sheetal/backend-core/domain/whatsappTemplates";
+import { whatsAppAlert, whatsAppNewLead } from "@sheetal/backend-core/domain/whatsappTemplates";
 import { Vault } from "@sheetal/platform/auth/vault";
 
 const LIVE: Prisma.ListingWhereInput = { status: { in: ["published", "sold", "rented"] } };
@@ -136,10 +136,15 @@ export async function engageRoutes(app: FastifyInstance, opts: { fetch?: typeof 
       const lead = await leadIntake(app).receive(infoOf(request), { tenantId, branchId, listingId: listing?.id, userId: request.user?.id, kind, name: b.name, email: b.email || null, phone: contact, message, details, ip: request.ip, public: board && !amount, ...feeData }, "website");
       await thankLead(db, app.mailer, tenantId, b.email, b.name);
       void whatsAppNewLead(db, vault, tenantId, contact, b.name, opts.fetch);
+      // The business's alert numbers: those that asked for this kind of enquiry, or for payments when there is one to check.
+      if (kind !== "demo") {
+        const about = kind === "site_visit" ? "visit" : kind === "requirement" ? "requirement" : "enquiry";
+        const what = feeData.feeStatus === "pending" ? `Requirement payment of Rs. ${feeData.feeAmount} to check` : about === "visit" ? `Visit request${listing ? ` for ${listing.code}` : ""}${b.date ? ` on ${b.date} ${b.time ?? ""}` : ""}` : about === "requirement" ? "New requirement" : `New enquiry${listing ? ` for ${listing.code}` : ""}`;
+        void whatsAppAlert(db, vault, tenantId, feeData.feeStatus === "pending" ? [about, "payment"] : [about], what, `${b.name} ${contact ?? ""}`, opts.fetch);
+      }
       // A requirement fee proof waits to be checked: by Sheetal, or by the business and the people it chose for payment alerts.
       if (feeData.feeStatus === "pending" && tenantId && own) {
         const chosen = await alertPeople(db, tenantId, own.alertUserIds);
-        void whatsAppPaymentAlert(db, vault, tenantId, `Rs. ${feeData.feeAmount} for a requirement`, `${b.name} ${contact ?? ""}`, opts.fetch);
         await notify(db, [...new Set([...(await leadPeople(db, tenantId, branchId)), ...chosen.map((u) => u.id)])], { tenantId, type: "payment", title: "Requirement payment to check", message: `${b.name} · Rs. ${feeData.feeAmount}`, link: "/business/requirements" });
         for (const to of [...new Set([owner?.email, ...chosen.map((u) => u.email)].filter((e): e is string => !!e))]) {
           await app.mailer.send({ to, subject: `Payment to check: Rs. ${feeData.feeAmount} from ${b.name}`, text: [`${b.name} sent a payment screenshot of Rs. ${feeData.feeAmount} with a property requirement.`, contact ? `Phone: ${contact}` : "", "", "Check it in Sheetal Business -> Requirements."].filter((x) => x !== "").join("\n") });
@@ -189,6 +194,7 @@ export async function engageRoutes(app: FastifyInstance, opts: { fetch?: typeof 
     const branchId = l.branchId ?? await headOffice(db, l.tenantId);
     await leadIntake(app).receive(infoOf(request), { tenantId: l.tenantId, branchId, listingId: l.id, userId: request.user?.id, kind: "invest", name: b.name, email: b.email || null, phone: b.phone, message: [`Wants to invest ${amount}.`, b.note].filter(Boolean).join("\n"), details: { amount: b.amount, commitment: c.id }, ip: request.ip }, "website");
     await thankLead(db, app.mailer, l.tenantId, b.email, b.name);
+    void whatsAppAlert(db, vault, l.tenantId, ["enquiry"], `Investment pledge ${amount} for ${l.code}`, `${b.name} ${b.phone}`, opts.fetch);
     await notify(db, await leadPeople(db, l.tenantId, branchId), { tenantId: l.tenantId, type: "lead", title: `Investment pledge: ${amount} from ${b.name}`, message: `${l.title} (${l.code})`, link: "/business/inbox" });
     if (tenant?.email) await app.mailer.send({ to: tenant.email, subject: `Investment pledge ${amount} for ${l.code} from ${b.name}`, text: [`${b.name} wants to invest ${amount} in ${l.title} (${l.code}).`, "", `Phone: ${b.phone}`, b.email ? `Email: ${b.email}` : "", b.note ? `\n${b.note}` : "", "", "Call them with the agreement and payment details. The pledge is in your Inbox."].filter((x) => x !== "").join("\n") });
     return { status: 200, message: `Thank you. Your pledge of ${amount} is recorded. ${tenant?.name ?? "The business"} will call you with the agreement and payment details.` };

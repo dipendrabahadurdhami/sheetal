@@ -15,7 +15,7 @@ import { Icon } from "@sheetal/shared/core/icons";
 import { Badge, Button, Drawer, Empty, Field, Input, Modal, PageHead, Select, Tabs, useToast } from "@sheetal/ui/primitives";
 import { bizApi } from "@sheetal/sdk/client";
 import { PipelineBoard } from "./PipelineBoard.jsx";
-import { FollowCalendar } from "./FollowCalendar.jsx";
+import { FollowCalendar, TimeRow, toClock } from "./FollowCalendar.jsx";
 import { DONE, REMOVED, ViewingsList, sortBookings } from "./ViewingsList.jsx";
 import { useApiGet, useApiList } from "@sheetal/sdk/hooks";
 
@@ -108,19 +108,19 @@ export function InboxPage({ tenant, Finder, onChanged }) {
     catch (e) { toast(e.message); }
     done();
   };
-  const editBooking = (x) => setVisit({ lead: x, edit: true, name: x.name, phone: x.phone || "", date: x.follow && x.follow >= inDays(0) ? x.follow : "" });
+  const editBooking = (x) => setVisit({ lead: x, edit: true, name: x.name, phone: x.phone || "", date: x.follow && x.follow >= inDays(0) ? x.follow : "", time: x.followTime || "" });
   // The day the website visitor asked for, when it has not passed, is already picked.
   const book = (lead) => {
     const day = (lead.stage === "viewing" ? lead.follow : lead.details?.date || lead.details?.preferred_date) || "";
-    setVisit({ lead, date: day >= inDays(0) ? day : "" });
+    setVisit({ lead, date: day >= inDays(0) ? day : "", time: (lead.stage === "viewing" ? lead.followTime : toClock(lead.details?.time || lead.details?.preferred_contact_time)) || "" });
   };
   const typed = !!visit && (!visit.lead || visit.edit); // the name and number are typed for someone new, and when editing
   const ready = !!visit && (visit.edit ? visit.name.trim().length > 1 : !!visit.date && (!!visit.lead || (visit.name.trim().length > 1 && visit.phone.replace(/\D/g, "").length >= 7)));
   const saveVisit = () => {
     const x = visit.lead;
-    const change = x && { stage: "viewing", ...(visit.date ? { follow: visit.date } : {}), tags: clean(x),
+    const change = x && { stage: "viewing", ...(visit.date ? { follow: visit.date, time: visit.time || null, tell: true } : {}), tags: clean(x),
       ...(visit.edit ? { name: visit.name.trim(), ...(visit.phone.trim() ? { phone: visit.phone.trim() } : {}) } : {}) };
-    run(x ? bizApi("PATCH", `/leads/${x.id}`, editBody(x, change)) : bizApi("POST", "/leads/book", { name: visit.name, phone: visit.phone, date: visit.date }))
+    run(x ? bizApi("PATCH", `/leads/${x.id}`, editBody(x, change)) : bizApi("POST", "/leads/book", { name: visit.name, phone: visit.phone, date: visit.date, time: visit.time || null }))
       .then(() => setVisit(null)).catch(() => {});
   };
   const who = (x) => members.find((m) => m.id === x.assignee)?.name || x.assigneeName || t("inbox.unassigned");
@@ -141,6 +141,7 @@ export function InboxPage({ tenant, Finder, onChanged }) {
           <Field label="Phone number"><Input className="input tnum" inputMode="tel" value={visit.phone} maxLength={30} onChange={(e) => setVisit({ ...visit, phone: e.target.value })} /></Field>
         </>}
         {visit && <FollowCalendar value={visit.date || null} onPick={(d) => setVisit({ ...visit, date: d || "" })} />}
+        {visit && <TimeRow value={visit.time || ""} onPick={(time) => setVisit({ ...visit, time })} />}
       </Modal>
       {Finder && <Drawer open={finder} onClose={() => setFinder(false)} title={t("ai.leadsTitle")} sub={t("ai.leadsSub")}><Finder tenant={tenant} only="leads" /></Drawer>}
       {view === "inbox" && (
@@ -235,7 +236,7 @@ export function InboxPage({ tenant, Finder, onChanged }) {
           )}
         </div>
       )}
-      {view === "viewings" && <ViewingsList groups={bookings} who={who} onBook={book} onEdit={editBooking} onDone={finish} onRemove={remove} onClearOld={clearOld} onNew={() => setVisit({ lead: null, name: "", phone: "", date: "" })} onOpen={(x) => { setSel(x.id); setOpened(true); setView("inbox"); }} />}
+      {view === "viewings" && <ViewingsList groups={bookings} who={who} onBook={book} onEdit={editBooking} onDone={finish} onRemove={remove} onClearOld={clearOld} onNew={() => setVisit({ lead: null, name: "", phone: "", date: "", time: "" })} onOpen={(x) => { setSel(x.id); setOpened(true); setView("inbox"); }} />}
       {view === "pipeline" && (
         <PipelineBoard leads={leads} stages={STAGES} label={(s) => t(`stage.${s}`)} channelIcon={(x) => channelOf(x).icon} who={who}
           onOpen={(x) => { setSel(x.id); setOpened(true); setView("inbox"); }} onMove={(x, stage) => run(bizApi("PATCH", `/leads/${x.id}`, editBody(x, { stage })))} />

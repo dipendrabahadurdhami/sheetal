@@ -15,25 +15,32 @@ import { BaseRepository, type BranchEntity } from "@sheetal/platform/core/reposi
 import { BaseService } from "@sheetal/platform/core/service";
 import type { Vault } from "@sheetal/platform/auth/vault";
 import { sendMetaText } from "@sheetal/backend-core/lib/meta";
-import { sendTemplate, whatsAppIn, whatsAppNumber } from "@sheetal/backend-core/domain/whatsappTemplates";
+import { sendTemplate, visitWhen, whatsAppAlert, whatsAppIn, whatsAppNumber, whatsAppVisit } from "@sheetal/backend-core/domain/whatsappTemplates";
 import type { Fetch } from "@sheetal/backend-core/lib/payments";
 import { headOffice, worksAt } from "@sheetal/backend-core/domain/branches";
 import { LeadRepository } from "./lead.repository.js";
 
 export const STAGES = ["new", "contacted", "viewing", "negotiating", "won", "lost"] as const;
 const time = (d: Date) => d.toISOString();
-const viewingAt = (date: string) => new Date(`${date}T09:00:00+05:45`);
+// Bookings are kept in Nepal time; without a chosen time they sit at 9 am.
+const viewingAt = (date: string, time?: string | null) => new Date(`${date}T${time || "09:00"}:00+05:45`);
+const nepalDay = (at: Date) => new Date(at.getTime() + 345 * 60_000).toISOString().slice(0, 10);
+const Time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Choose the time.");
+const timeOf = (details: unknown) => (details as { visitTime?: string | null } | null)?.visitTime ?? null;
 const Book = z.object({
   name: z.string().trim().min(2, "Enter the customer's name.").max(80),
   phone: z.string().trim().max(30).transform((v) => v.replace(/[^\d+]/g, "")).refine((v) => v.length >= 7, "Enter their phone number."),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose the day."),
   note: z.string().trim().max(500).optional(),
+  time: Time.nullable().optional(),
 });
 const Edit = z.object({
   stage: z.enum(STAGES).optional(), assignee: z.string().max(40).nullable().optional(), follow: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
   tags: z.array(z.string().trim().min(1).max(30)).max(10).optional(), value: z.coerce.number().min(0).max(1e13).nullable().optional(), read: z.literal(true).optional(),
   name: z.string().trim().min(2, "Enter a name.").max(80).optional(), phone: z.string().trim().max(30).transform((v) => v.replace(/[^\d+]/g, "")).refine((v) => v.length >= 7, "Enter a phone number.").optional(),
   version: z.number().int().min(1).optional(),
+  time: Time.nullable().optional(),
+  tell: z.boolean().optional(), // a booking was made or moved: send the WhatsApp messages
 });
 
 export interface Mailer { send(m: { to: string; subject: string; text: string }): Promise<unknown> }
@@ -82,7 +89,7 @@ export class LeadService extends BaseService<L, never, never> {
       return {
         id: l.id, channel: ((l.details as { channel?: string } | null)?.channel) ?? "website", kind: l.kind, name: l.name, email: l.email, phone: l.phone,
         stage: l.status, assignee: l.assigneeId, assigneeName: l.assigneeId ? names.get(l.assigneeId) ?? null : null,
-        follow: l.followAt ? l.followAt.toISOString().slice(0, 10) : null, tags: l.tags,
+        follow: l.followAt ? nepalDay(l.followAt) : null, followTime: l.followAt ? timeOf(l.details) : null, tags: l.tags,
         value: l.value != null ? Number(l.value) : listing?.price != null ? Number(listing.price) : null,
         listing: listing?.code ?? null, listingTitle: listing?.title ?? null, details: l.details, branchId: l.branchId, branch: l.branch?.name ?? null,
         last: msgs[msgs.length - 1]![1], at: time(l.lastAt), unread: !l.readAt || l.readAt < l.lastAt ? 1 : 0, msgs, version: l.version,
@@ -97,24 +104,32 @@ export class LeadService extends BaseService<L, never, never> {
     const old = await this.leads.byPhone(ctx, all, b.phone);
     if (old) {
       await this.write(ctx, async (tx) => {
-        await this.leads.change(tx, old.id, { status: "viewing", followAt: viewingAt(b.date), tags: old.tags.filter((x) => x !== "visit done" && x !== "visit removed") });
+        await this.leads.change(tx, old.id, { status: "viewing", followAt: viewingAt(b.date, b.time), details: { ...(old.details as object | null), visitTime: b.time ?? null }, tags: old.tags.filter((x) => x !== "visit done" && x !== "visit removed") });
         return old;
       }, () => ({ audit: { action: "lead.booked", target: `${old.name}: ${b.date}` }, event: { name: "crm.lead.updated", payload: { id: old.id, stage: "viewing" }, branchId: old.branchId } }));
-      return { message: `Booked. ${old.name} was already in your enquiries.` };
+      return { message: `Booked. ${old.name} was already in your enquiries.${await this.tell(ctx, old.name, b.phone, b.date, b.time)}` };
     }
     const branches = ctx.branches.idsFor("branch");
     const branchId = (branches ? [...branches][0] : null) ?? await headOffice(this.leads.client(ctx), ctx.business.id);
     await this.write(ctx, (tx) => this.leads.create(tx, {
       tenantId: ctx.business.id, branchId, kind: "site_visit", name: b.name, phone: b.phone, message: b.note || "Viewing booked by hand.",
-      details: { channel: "manual" }, status: "viewing", followAt: viewingAt(b.date), assigneeId: ctx.member.userId, readAt: new Date(),
+      details: { channel: "manual", visitTime: b.time ?? null }, status: "viewing", followAt: viewingAt(b.date, b.time), assigneeId: ctx.member.userId, readAt: new Date(),
     }), (l) => ({ audit: { action: "lead.booked", target: `${l.name}: ${b.date}` }, event: { name: "crm.lead.received", payload: { id: l.id, channel: "manual" }, branchId: l.branchId } }));
-    return { message: "Booked." };
+    return { message: `Booked.${await this.tell(ctx, b.name, b.phone, b.date, b.time)}` };
+  }
+
+  /** After a booking: tells the team's alert numbers, and the customer when that is switched on. Says what happened to the customer's message. */
+  private async tell(ctx: BusinessContext, name: string, phone: string | null, date: string, time?: string | null): Promise<string> {
+    const db = this.leads.client(ctx), when = visitWhen(date, time);
+    void whatsAppAlert(db, this.x.vault, ctx.business.id, ["visit"], `Visit booked for ${when}`, `${name} ${phone ?? ""}`, this.x.fetch);
+    const r = await whatsAppVisit(db, this.x.vault, ctx.business.id, phone, name, when, this.x.fetch);
+    return !r ? "" : r.error ? ` WhatsApp to the customer was not sent: ${r.error}` : ` WhatsApp sent to ${phone}.`;
   }
 
   async edit(ctx: BusinessContext, id: string, raw: unknown) {
     const { all } = this.access(ctx);
     const l = await this.one(ctx, all, id);
-    const { version, ...b } = Edit.parse(raw);
+    const { version, time, tell, ...b } = Edit.parse(raw);
     if (b.assignee !== undefined) {
       if (!all && b.assignee !== ctx.member.userId && b.assignee !== null) throw forbidden("Your role can't hand leads to others.");
       if (b.assignee) {
@@ -125,17 +140,25 @@ export class LeadService extends BaseService<L, never, never> {
       }
     }
     const moved = !!b.stage && b.stage !== l.status;
+    // The booking's day and time after this change; a change of day alone keeps the time.
+    const day = b.follow === undefined ? (l.followAt ? nepalDay(l.followAt) : null) : b.follow;
+    const clock = !day ? null : time === undefined ? timeOf(l.details) : time;
+    const rebooked = b.follow !== undefined || time !== undefined;
     await this.write(ctx, async (tx) => {
       const ok = await this.leads.change(tx, l.id, {
         status: b.stage, assigneeId: b.assignee, tags: b.tags, name: b.name, phone: b.phone,
-        followAt: b.follow === undefined ? undefined : b.follow ? viewingAt(b.follow) : null,
+        followAt: !rebooked ? undefined : day ? viewingAt(day, clock) : null,
+        details: !rebooked ? undefined : { ...(l.details as object | null), visitTime: clock },
         value: b.value === undefined ? undefined : b.value == null ? null : BigInt(Math.round(b.value)),
         readAt: b.read ? new Date() : undefined,
       }, version);
       if (!ok) throw conflict("Someone else changed this lead. Reload to see the latest.");
       return l;
     }, () => ({ ...(moved ? { audit: { action: "lead.stage", target: `${l.name}: ${b.stage}` } } : {}), event: { name: moved ? "crm.lead.stage_changed" : "crm.lead.updated", payload: { id: l.id, stage: b.stage ?? l.status, assigneeId: b.assignee === undefined ? l.assigneeId : b.assignee }, branchId: l.branchId } }));
-    return { message: b.read ? undefined : "Saved." };
+    // Only when the booking itself is new or moved, so other edits never message anyone.
+    const changed = moved || day !== (l.followAt ? nepalDay(l.followAt) : null) || clock !== timeOf(l.details);
+    const told = tell && changed && day && (b.stage ?? l.status) === "viewing" ? await this.tell(ctx, b.name ?? l.name, b.phone ?? l.phone, day, clock) : "";
+    return { message: b.read ? undefined : `Saved.${told}` };
   }
 
   /** The business's approved WhatsApp template to this lead's phone, from its own number (Meta bills the business). */
@@ -146,7 +169,7 @@ export class LeadService extends BaseService<L, never, never> {
     if (!l.phone) throw badRequest(`${l.name} left no phone number.`);
     const t = await this.leads.businessSettings(ctx);
     const s = whatsAppIn(t.settings);
-    if (!s.leadTemplate) throw badRequest("First enter your lead message template under Channels → Paid WhatsApp messages.");
+    if (!s.leadTemplate) throw badRequest("First enter your lead message template under Channels → WhatsApp alerts.");
     const from = await whatsAppNumber(this.leads.client(ctx), this.x.vault, ctx.business.id);
     if (!from) throw badRequest("Connect your WhatsApp Business number under Channels first.");
     this.refuseReadOnly(ctx);

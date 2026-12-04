@@ -23,7 +23,7 @@ import { DEST_LABEL, FieldsSchema, answersText, checkAnswers, contactOf, formLim
 import { notify, teamWith } from "@sheetal/platform/notify/index";
 import { infoOf, leadIntake } from "../intake.js";
 import { alertPeople, formIn } from "@sheetal/backend-core/domain/requirementForm";
-import { whatsAppNewLead, whatsAppPaymentAlert } from "@sheetal/backend-core/domain/whatsappTemplates";
+import { whatsAppAlert, whatsAppNewLead } from "@sheetal/backend-core/domain/whatsappTemplates";
 
 const rs = (n: number) => `Rs. ${n.toLocaleString("en-IN")}`;
 
@@ -100,7 +100,8 @@ export async function formRoutes(app: FastifyInstance, opts: { fetch?: Fetch } =
     await notify(db(), [...people, f.assigneeId], { tenantId: f.tenantId, type: "lead", title: `New response to ${f.title}`, message: [who.name, who.phone, matchLine].filter(Boolean).join(" · "), link: "/business/inbox" });
 
     void whatsAppNewLead(db(), vault, f.tenantId, who.phone, who.name, opts.fetch);
-    if (payF) void whatsAppPaymentAlert(db(), vault, f.tenantId, `${rs(payF.amount)} for ${f.title}`, `${who.name} ${who.phone ?? ""}`, opts.fetch);
+    const about = f.dest === "requirements" ? "requirement" : "enquiry";
+    void whatsAppAlert(db(), vault, f.tenantId, payF ? [about, "payment"] : [about], payF ? `Payment of ${rs(payF.amount)} to check: ${f.title}` : `New response to ${f.title}`, `${who.name} ${who.phone ?? ""}`, opts.fetch);
 
     // A payment screenshot also goes to the people chosen for payment alerts (Business -> Requirements).
     const chosen = payF ? await alertPeople(db(), f.tenantId, formIn((await db().tenant.findUnique({ where: { id: f.tenantId }, select: { settings: true } }))?.settings).alertUserIds) : [];

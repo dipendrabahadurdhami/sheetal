@@ -5,7 +5,9 @@ import React, { useEffect, useState } from "react";
 import { fdatetime } from "@sheetal/shared/core/format";
 import { Badge, Button, Empty, Field, Input, PageHead, Panel, Select, Stat, Table, Textarea, useToast, Loading } from "@sheetal/shared/core/ui";
 import { bizApi } from "../api";
-import { AutoReplyPanel, WhatsAppPaidPanel } from "./AutoReplyPanel";
+import { AutoReplyPanel, WhatsAppAlerts } from "./AutoReplyPanel";
+
+const CHANNEL_TABS = [["connect", "Connections"], ["replies", "Automatic replies"], ["whatsapp", "WhatsApp alerts"], ["calendar", "Calendar sync"]];
 
 function useApi(path, deps = []) {
   const [data, setData] = useState(null);
@@ -62,30 +64,36 @@ export function LiveChannels({ tenant }) {
   const [c, setC] = useState({ kind: "whatsapp", externalId: "", name: "", accessToken: "", accountId: "" });
   const [f, setF] = useState({ type: "", site: "booking", url: "" });
   const act = (p, after) => p.then((r) => { toast(r.message); after?.(); }).catch((e) => toast(e.message));
+  const [tab, setTab] = useState("connect");
   const types = feeds?.exports.map((x) => x.type) ?? [];
   return (
     <>
       <PageHead title="Channels and other sites" sub="Messages from WhatsApp, Messenger and Instagram in your Inbox; rooms kept in step with Booking.com, Airbnb and others." />
-      <Panel title="Messaging" sub="Connect your own WhatsApp Business number or Facebook page. Messages land in the Inbox and replies go back there.">
+      <div className="pf-chan-tabs" role="group" aria-label="Part of this page">
+        {CHANNEL_TABS.map(([id, label]) => <button key={id} type="button" className={tab === id ? "chip active" : "chip"} aria-pressed={tab === id} onClick={() => setTab(id)}>{label}</button>)}
+      </div>
+      {tab === "connect" && <Panel title="Messaging" sub="Connect your own WhatsApp Business number or Facebook page. Messages land in the Inbox and replies go back there.">
         {!channels ? <Loading /> : <Table rows={channels} minWidth={520} empty={<Empty icon="message-circle" title="Nothing connected yet" />} columns={[
           { key: "n", label: "Account", render: (r) => <span className="pf-two"><b>{r.name}</b><small>{r.kind} · {r.externalId}</small></span> },
           { key: "s", label: "Status", render: (r) => <Badge tone={r.active ? "done" : "neutral"}>{r.active ? "Connected" : "Off"}</Badge> },
           { key: "x", label: "", align: "right", render: (r) => <Button size="sm" variant="ghost" onClick={() => window.confirm(`Disconnect ${r.name}?`) && act(bizApi("POST", `/channels/${r.id}/disconnect`), reload)}>Disconnect</Button> },
         ]} />}
         <FacebookConnect tenant={tenant} onConnected={reload} />
-        <div className="pf-pad pf-stack">
-          <b>Or enter the details yourself (WhatsApp, Instagram or a page)</b>
+        <details className="pf-copy pf-pad">
+          <summary>Or enter the details yourself (WhatsApp, Instagram or a page)</summary>
+          <div className="pf-stack">
           <div className="pf-grid-2 tight"><Field label="Channel"><Select value={c.kind} onChange={(v) => setC({ ...c, kind: v })} options={[["whatsapp", "WhatsApp"], ["messenger", "Messenger (Facebook page)"], ["instagram", "Instagram"]].map(([id, label]) => ({ id, label }))} /></Field>
             <Field label="Name"><Input value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} placeholder="e.g. Front desk WhatsApp" /></Field></div>
           <Field label={c.kind === "whatsapp" ? "Phone number ID" : "Page ID"} hint="From Meta Business Suite → WhatsApp or page settings."><Input value={c.externalId} onChange={(e) => setC({ ...c, externalId: e.target.value.replace(/\D/g, "") })} /></Field>
           {c.kind === "whatsapp" && <Field label="WhatsApp Business account ID" hint="Meta also calls it “Messaging account ID”. Without it, messages to your number don't arrive."><Input value={c.accountId} onChange={(e) => setC({ ...c, accountId: e.target.value.replace(/\D/g, "") })} /></Field>}
           <Field label="Access token" hint="A permanent token from Meta. Stored encrypted and never shown again."><Input type="password" autoComplete="new-password" value={c.accessToken} onChange={(e) => setC({ ...c, accessToken: e.target.value })} /></Field>
-          <Button disabled={!c.externalId || !c.name || c.accessToken.length < 20 || (c.kind === "whatsapp" && !c.accountId)} onClick={() => act(bizApi("POST", "/channels", c), () => { setC({ kind: "whatsapp", externalId: "", name: "", accessToken: "", accountId: "" }); reload(); })}>Connect</Button>
-        </div>
-      </Panel>
-      <AutoReplyPanel tenant={tenant} />
-      <WhatsAppPaidPanel tenant={tenant} />
-      <Panel title="Calendar sync with other sites" sub="Stays booked on other sites block your rooms here (checked every 2 hours), and your bookings close the dates there.">
+          <div><Button disabled={!c.externalId || !c.name || c.accessToken.length < 20 || (c.kind === "whatsapp" && !c.accountId)} onClick={() => act(bizApi("POST", "/channels", c), () => { setC({ kind: "whatsapp", externalId: "", name: "", accessToken: "", accountId: "" }); reload(); })}>Connect</Button></div>
+          </div>
+        </details>
+      </Panel>}
+      {tab === "replies" && <AutoReplyPanel tenant={tenant} />}
+      {tab === "whatsapp" && <WhatsAppAlerts tenant={tenant} />}
+      {tab === "calendar" && <Panel title="Calendar sync with other sites" sub="Stays booked on other sites block your rooms here (checked every 2 hours), and your bookings close the dates there.">
         {!feeds ? <Loading /> : <>
           {!feeds.exports.length ? <p className="muted pf-pad">Add rooms first; then each room type gets a calendar link.</p> : <div className="pf-pad pf-stack">
             <b>Give these links to the other sites ("import calendar"):</b>
@@ -103,7 +111,7 @@ export function LiveChannels({ tenant }) {
             <Button disabled={!f.url.startsWith("https://")} onClick={() => act(bizApi("POST", "/ota/feeds", { ...f, type: f.type || types[0] }), () => { setF({ ...f, url: "" }); reloadFeeds(); })}>Connect calendar</Button>
           </div>}
         </>}
-      </Panel>
+      </Panel>}
     </>
   );
 }
