@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { editBody, STAGES } from "./InboxPage.jsx";
+import { groupViewings } from "./ViewingsList.jsx";
 import { daysFrom, shiftMonth } from "./FollowCalendar.jsx";
 
 const src = readFileSync(new URL("./InboxPage.jsx", import.meta.url), "utf8");
@@ -37,5 +38,15 @@ describe("the follow-up date rows", () => {
     expect(daysFrom("2027-02", "2026-12-04")).toHaveLength(28);
     expect(shiftMonth("2026-12", 1)).toBe("2027-01");
     expect(shiftMonth("2027-01", -1)).toBe("2026-12");
+  });
+});
+
+describe("booked viewings", () => {
+  it("lists the coming ones soonest first, and keeps passed and undated ones apart", () => {
+    const rows = [{ id: "b", follow: "2026-12-20" }, { id: "old", follow: "2026-12-01" }, { id: "a", follow: "2026-12-04" }, { id: "none", follow: null }];
+    const g = groupViewings(rows, "2026-12-04");
+    expect(g.coming.map((x) => x.id)).toEqual(["a", "b"]);
+    expect(g.passed.map((x) => x.id)).toEqual(["old"]);
+    expect(g.undated.map((x) => x.id)).toEqual(["none"]);
   });
 });
