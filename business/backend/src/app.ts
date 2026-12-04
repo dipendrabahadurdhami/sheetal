@@ -19,6 +19,7 @@ import { verificationRoutes } from "./modules/verification/routes.js";
 import { hiringRoutes } from "./modules/hiring/routes.js";
 import { requirementRoutes } from "./modules/requirements/routes.js";
 import { autoReplyRoutes } from "./modules/autoreply/routes.js";
+import { chatAiRoutes } from "./modules/chatai/routes.js";
 import { expenseRoutes } from "@sheetal/app-expenses/backend";
 import { rentalRoutes } from "@sheetal/app-rentals/backend";
 import { peopleRoutes } from "@sheetal/app-people/backend";
@@ -78,6 +79,7 @@ export async function buildApp(config: Config, deps: AppDeps & { resolver?: Reso
   await app.register(reviewRoutes, { prefix: "/v1", contextOf: businessContextOf });
   await app.register(verificationRoutes, { prefix: "/v1" });
   await app.register(autoReplyRoutes, { prefix: "/v1", fetch: deps.fetch });     // automatic replies and the thank-you email
+  await app.register(chatAiRoutes, { prefix: "/v1", fetch: deps.fetch });        // the business's own AI that answers chats
   await app.register(requirementRoutes, { prefix: "/v1" });   // buyer requirements and the business's requirement form
   await app.register(hiringRoutes, { prefix: "/v1" });   // jobs on the website's Careers page
   await app.register(invoicingRoutes, { prefix: "/v1", contextOf: businessContextOf });   // customer invoices and payouts

@@ -1922,3 +1922,19 @@ button.pf-card-row { cursor: pointer; }
 .pf-copy > div { margin-top: 12px; }
 .pf-copy p { margin: 10px 0 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; user-select: all; }
 .pf-wa-save { margin-top: 14px; }
+/* Channels: a card per chat app; the business's AI: set up on the left, test and publish on the right */
+.pf-chcards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 14px; align-items: start; }
+.pf-chcards > .pf-panel { margin: 0; min-width: 0; }
+.pf-chacct { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.pf-chacct .pf-two { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pf-steps { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.pf-aicol { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.pf-aicol > .pf-panel { margin: 0; }
+.pf-never { margin: 0; padding: 10px 12px; border: 1px dashed var(--line-strong); border-radius: 10px; font-size: 12.5px; }
+.pf-seen { margin: 0; max-height: 260px; overflow: auto; padding: 12px; border: 1px solid var(--line); border-radius: 10px; font: 12.5px/1.5 var(--font-body, inherit); white-space: pre-wrap; overflow-wrap: anywhere; }
+.pf-aitest { display: flex; flex-direction: column; gap: 8px; min-height: 160px; max-height: 340px; overflow-y: auto; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+.pf-aitest p { margin: 0; }
+.pf-say { align-self: flex-start; max-width: 85%; padding: 8px 12px; border-radius: 12px; background: var(--accent-soft); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13.5px; }
+.pf-say.me { align-self: flex-end; background: var(--btn-bg); color: var(--btn-ink); }
+.pf-aiask { display: flex; gap: 8px; } .pf-aiask input { flex: 1; min-width: 0; }
+@media (min-width: 1100px) { .pf-aiside { position: sticky; top: 12px; } }

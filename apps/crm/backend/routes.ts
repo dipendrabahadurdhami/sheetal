@@ -18,7 +18,7 @@ import { FinderService, type Ai } from "./finder.service.js";
 export interface LeadRoutesOptions { contextOf: (req: FastifyRequest) => Promise<BusinessContext>; fetch?: Fetch; /** The AI to use (tests swap it); otherwise the business's own key or Sheetal's. */ ai?: Ai }
 
 export async function leadRoutes(app: FastifyInstance, opts: LeadRoutesOptions) {
-  const host = app as FastifyInstance & { db?: unknown; mailer?: Mailer; config: { SECRETS_KEY: string; NODE_ENV: string } };
+  const host = app as FastifyInstance & { db?: unknown; mailer?: Mailer; config: { SECRETS_KEY: string; NODE_ENV: string; SITE_URL: string } };
   const service = new LeadService({
     bus: busOf(app, "crm"),
     vault: new Vault(host.config.SECRETS_KEY, host.config.NODE_ENV === "production"),
@@ -27,5 +27,5 @@ export async function leadRoutes(app: FastifyInstance, opts: LeadRoutesOptions) 
   });
   const ctxOf = async (req: FastifyRequest) => capContext(await opts.contextOf(req), "crm");
   new LeadController(service, ctxOf).register(app);
-  new FinderController(new FinderService({ bus: busOf(app, "crm"), db: host.db, vault: new Vault(host.config.SECRETS_KEY, host.config.NODE_ENV === "production"), ai: opts.ai, fetch: opts.fetch }), ctxOf).register(app);
+  new FinderController(new FinderService({ bus: busOf(app, "crm"), db: host.db, vault: new Vault(host.config.SECRETS_KEY, host.config.NODE_ENV === "production"), ai: opts.ai, fetch: opts.fetch, siteUrl: host.config.SITE_URL }), ctxOf).register(app);
 }

@@ -17,6 +17,10 @@ export class FinderRepository {
   tenantSettings(d: Tx, tenantId: string) { return d.tenant.findUnique({ where: { id: tenantId }, select: { settings: true } }); }
   /** The same answer already sent to this person today: don't repeat it (also stops two auto-repliers talking for ever). */
   sentLately(d: Tx, leadId: string, body: string) { return d.leadMessage.findFirst({ where: { leadId, direction: "out", body, createdAt: { gt: new Date(Date.now() - 12 * 3600_000) } } }); }
+  async recentMessages(d: Tx, leadId: string) {
+    const l = await d.lead.findUnique({ where: { id: leadId }, select: { message: true, messages: { orderBy: { createdAt: "desc" }, take: 40, select: { direction: true, body: true, userId: true, createdAt: true } } } });
+    return { message: l?.message ?? null, messages: (l?.messages ?? []).reverse() };
+  }
   addAnswer(d: Tx, leadId: string, body: string) { return d.leadMessage.create({ data: { leadId, direction: "out", body } }); }
   addMessage(d: Tx, leadId: string, body: string, at: Date) {
     return Promise.all([d.leadMessage.create({ data: { leadId, direction: "in", body, createdAt: at } }), d.lead.update({ where: { id: leadId }, data: { lastAt: at } })]);

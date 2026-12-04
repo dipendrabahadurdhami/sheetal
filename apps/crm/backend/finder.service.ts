@@ -20,6 +20,7 @@ import { aiFor, extractLeads, type AiClient } from "@sheetal/backend-core/lib/ai
 import { requireAiFeature } from "@sheetal/backend-core/domain/ai-features";
 import { readMetaWebhook, sendMetaText } from "@sheetal/backend-core/lib/meta";
 import { whatsAppAlert } from "@sheetal/backend-core/domain/whatsappTemplates";
+import { askChatAi, chatAiOf } from "@sheetal/backend-core/domain/chatAi";
 import { autoReplyIn, pickReply } from "@sheetal/backend-core/domain/autoReply";
 import type { Fetch } from "@sheetal/backend-core/lib/payments";
 import { headOffice } from "@sheetal/backend-core/domain/branches";
@@ -27,7 +28,7 @@ import { FinderRepository } from "./finder.repository.js";
 
 type Tx = Prisma.TransactionClient;
 export type Ai = { client: AiClient; model: string; credits: Record<string, number>; own?: boolean; cap?: number };
-export interface FinderDeps { bus: EventBus; db: unknown; vault: Vault; ai?: Ai; log?: FastifyBaseLogger; fetch?: Fetch }
+export interface FinderDeps { bus: EventBus; db: unknown; vault: Vault; ai?: Ai; log?: FastifyBaseLogger; fetch?: Fetch; siteUrl?: string }
 const dbOf = (ctx: BusinessContext): Tx => (ctx.tx ?? ctx.db) as unknown as Tx;
 
 export class FinderService {
@@ -102,13 +103,41 @@ export class FinderService {
     }
   }
 
+  /** Who answers: a keyword rule; else the business's own AI when published; else the welcome to a new contact. The AI answers after
+   *  the webhook has replied to Meta, and stays quiet when someone in the team has written in the last 12 hours. */
+  private async aiAnswer(acct: { tenantId: string; externalId: string; accessToken: string }, leadId: string, msg: { channel: string; from: string; text: string }): Promise<boolean> {
+    const s = await chatAiOf(this.db as never, acct.tenantId);
+    if (!s.published || !s.key || !s.provider) return false;
+    const recent = await this.repo.recentMessages(this.db, leadId);
+    if (recent.messages.some((m) => m.direction === "out" && m.userId && m.createdAt.getTime() > Date.now() - 12 * 3600_000)) return true;
+    // A limit for one person a day, so two auto-repliers or a flood can't use up the business's free allowance.
+    if (recent.messages.filter((m) => m.direction === "out" && !m.userId && m.createdAt.getTime() > Date.now() - 864e5).length >= 30) return true;
+    const turns = [{ direction: "in", body: recent.message ?? "" }, ...recent.messages].filter((m) => m.body).map((m) => ({ from: m.direction === "in" ? "customer" as const : "business" as const, text: m.body }));
+    const text = await askChatAi(this.db as never, this.x.vault.open(s.key), s.provider, acct.tenantId, s, turns, this.x.siteUrl ?? "https://sheetalproperty.com", this.x.fetch);
+    await this.send(acct, leadId, msg, text);
+    return true;
+  }
+
+  private async send(acct: { externalId: string; accessToken: string }, leadId: string, msg: { channel: string; from: string }, text: string) {
+    await sendMetaText({ channel: msg.channel, accountId: acct.externalId, token: this.x.vault.open(acct.accessToken), to: msg.from, text, fetch: this.x.fetch });
+    await this.repo.addAnswer(this.db, leadId, text);
+  }
+
   /** The business's automatic reply, when it switched one on. A reply that fails is logged; the message is already in the Inbox. */
   private async answer(acct: { tenantId: string; externalId: string; accessToken: string }, leadId: string, msg: { channel: string; from: string; text: string }, first: boolean, log: FastifyBaseLogger) {
     try {
-      const text = pickReply(autoReplyIn((await this.repo.tenantSettings(this.db, acct.tenantId))?.settings), msg.text, first);
-      if (!text || (await this.repo.sentLately(this.db, leadId, text))) return;
-      await sendMetaText({ channel: msg.channel, accountId: acct.externalId, token: this.x.vault.open(acct.accessToken), to: msg.from, text, fetch: this.x.fetch });
-      await this.repo.addAnswer(this.db, leadId, text);
+      const rules = autoReplyIn((await this.repo.tenantSettings(this.db, acct.tenantId))?.settings);
+      const keyword = pickReply(rules, msg.text, false);
+      const otherwise = async () => {
+        const text = keyword ?? pickReply(rules, msg.text, first);
+        if (text && !(await this.repo.sentLately(this.db, leadId, text))) await this.send(acct, leadId, msg, text);
+      };
+      if (keyword || !(await chatAiOf(this.db as never, acct.tenantId)).published) return await otherwise();
+      // The AI can take some seconds, so Meta is not kept waiting; if it fails, the welcome still goes to a new contact.
+      void this.aiAnswer(acct, leadId, msg).then((done) => (done ? undefined : otherwise())).catch(async (e) => {
+        log.warn({ err: e instanceof Error ? e.message : String(e), channel: msg.channel }, "AI reply not sent");
+        await otherwise().catch(() => undefined);
+      });
     } catch (e) {
       log.warn({ err: e instanceof Error ? e.message : String(e), channel: msg.channel }, "automatic reply not sent");
     }
