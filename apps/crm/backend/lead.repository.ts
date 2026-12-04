@@ -19,9 +19,12 @@ export class LeadRepository {
   mine(ctx: BusinessContext, all: boolean): Prisma.LeadWhereInput {
     return { tenantId: ctx.business.id, deletedAt: null, ...inView(ctx), ...(all ? {} : { OR: [{ assigneeId: ctx.member.userId }, { assigneeId: null }] }) };
   }
-  list(ctx: BusinessContext, all: boolean, stage: string | undefined, take: number) {
-    return db(ctx).lead.findMany({ where: { ...this.mine(ctx, all), ...(stage ? { status: stage } : {}) }, include: { messages: { orderBy: { createdAt: "asc" } }, branch: { select: { name: true } } }, orderBy: { lastAt: "desc" }, take });
+  list(ctx: BusinessContext, all: boolean, stage: string | undefined, take: number, kind?: string) {
+    return db(ctx).lead.findMany({ where: { ...this.mine(ctx, all), ...(stage ? { status: stage } : {}), ...(kind ? { kind } : {}) }, include: { messages: { orderBy: { createdAt: "asc" } }, branch: { select: { name: true } } }, orderBy: { lastAt: "desc" }, take });
   }
+  /** The newest lead with this phone number (its last ten digits, so +977 or not is the same person). */
+  byPhone(ctx: BusinessContext, all: boolean, phone: string) { return db(ctx).lead.findFirst({ where: { AND: [this.mine(ctx, all), { phone: { endsWith: phone.slice(-10) } }] }, orderBy: { lastAt: "desc" } }); }
+  create(ctx: BusinessContext, data: Prisma.LeadUncheckedCreateInput) { return db(ctx).lead.create({ data: { ...data, createdBy: actorIdOf(ctx) } }); }
   one(ctx: BusinessContext, all: boolean, id: string) { return db(ctx).lead.findFirst({ where: { AND: [this.mine(ctx, all), { id }] } }); }
   /** Changes a lead (on `version` when one is given). False = someone changed it first. */
   async change(ctx: BusinessContext, id: string, data: Prisma.LeadUncheckedUpdateManyInput, version?: number): Promise<boolean> {

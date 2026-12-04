@@ -14,7 +14,7 @@ import { buildApp } from "../src/app.js";
 let app: FastifyInstance;
 const tok: Record<string, string> = {};
 const ids: Record<string, string> = {};
-const call = (who: string, method: "GET" | "PATCH", url: string, body?: object, tenant?: string) =>
+const call = (who: string, method: "GET" | "PATCH" | "POST", url: string, body?: object, tenant?: string) =>
   app.inject({ method, url: `/v1${url}`, payload: body, headers: { authorization: `Bearer ${tok[who]}`, "x-tenant-id": tenant ?? ids.agency! } });
 const names = async (who: string) => ((await call(who, "GET", "/leads")).json().data as { name: string }[]).map((l) => l.name).sort();
 
@@ -60,6 +60,20 @@ describe("Inbox on the kernel", () => {
     expect((await call("agent", "PATCH", `/leads/${ids.mine}`, { stage: "viewing" })).statusCode).toBe(200);
     expect(await app.db!.eventOutbox.count({ where: { tenantId: ids.agency, name: "crm.lead.stage_changed" } })).toBe(1);
     expect(await app.db!.auditLog.count({ where: { tenantId: ids.agency, action: "lead.stage" } })).toBe(1);
+  });
+
+  it("books a viewing by hand, once per phone number, and lists website visit requests", async () => {
+    expect((await call("owner", "POST", "/leads/book", { name: "Walk In", phone: "980-000 0001", date: "2027-01-05" })).statusCode).toBe(200);
+    const made = await app.db!.lead.findFirstOrThrow({ where: { tenantId: ids.agency, name: "Walk In" } });
+    expect(made).toMatchObject({ phone: "9800000001", status: "viewing", kind: "site_visit", assigneeId: ids.owner });
+    expect(made.followAt!.toISOString().slice(0, 10)).toBe("2027-01-05");
+    const again = await call("owner", "POST", "/leads/book", { name: "Same Person", phone: "+9779800000001", date: "2027-01-09" });
+    expect(again.json().message).toContain("already in your enquiries");
+    expect(await app.db!.lead.count({ where: { tenantId: ids.agency, name: "Same Person" } })).toBe(0);
+    const visits = (await call("owner", "GET", "/leads?kind=site_visit")).json().data as { name: string }[];
+    expect(visits.map((l) => l.name)).toEqual(["Walk In"]);
+    expect((await call("owner", "POST", "/leads/book", { name: "No Phone", phone: "", date: "2027-01-05" })).statusCode).toBe(400);
+    await app.db!.lead.delete({ where: { id: made.id } });
   });
 
   it("never shows or changes another business's leads", async () => {

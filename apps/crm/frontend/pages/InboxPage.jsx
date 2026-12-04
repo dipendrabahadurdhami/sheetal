@@ -10,9 +10,9 @@ import React, { useEffect, useRef, useState } from "react";
 import { DataActions } from "@sheetal/shared/components/DataIO";
 import { useT } from "@sheetal/shared/core/i18n";
 import { useRouter } from "@sheetal/shared/core/router";
-import { fdate, fdatetime, rsShort } from "@sheetal/shared/core/format";
+import { fdate, fdatetime, inDays, rsShort } from "@sheetal/shared/core/format";
 import { Icon } from "@sheetal/shared/core/icons";
-import { Badge, Button, Drawer, Empty, Field, Modal, PageHead, Select, Tabs, useToast } from "@sheetal/ui/primitives";
+import { Badge, Button, Drawer, Empty, Field, Input, Modal, PageHead, Select, Tabs, useToast } from "@sheetal/ui/primitives";
 import { bizApi } from "@sheetal/sdk/client";
 import { PipelineBoard } from "./PipelineBoard.jsx";
 import { FollowCalendar } from "./FollowCalendar.jsx";
@@ -25,7 +25,7 @@ export const CHANNELS = {
 };
 export const STAGES = ["new", "contacted", "viewing", "negotiating", "won", "lost"];
 const QUICK = ["qr_thanks", "qr_visit", "qr_price", "qr_location", "qr_payment"];
-const channelOf = (c) => CHANNELS[c.channel] || CHANNELS.web;
+const channelOf = (c) => CHANNELS[c.channel] || (c.channel === "manual" ? { icon: "phone", label: "Added by hand" } : CHANNELS.web);
 const TONE = { won: "done", lost: "neutral", new: "action" };
 const initials = (name) => String(name || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 const clock = (at) => fdatetime(at).split(", ")[1];
@@ -57,6 +57,7 @@ export function InboxPage({ tenant, Finder, onChanged }) {
   const { rows, error, refresh } = useApiList("/leads");
   // Bookings are asked for on their own: the main list holds only the newest leads, and an older one may have a viewing.
   const booked = useApiList("/leads?stage=viewing&take=500");
+  const asked = useApiList("/leads?kind=site_visit&take=500"); // "Book a site visit" on the website
   const team = useApiGet("/team");
   useEffect(() => { if (error) toast(error.message); }, [error, toast]);
   const leads = rows || [];
@@ -70,10 +71,10 @@ export function InboxPage({ tenant, Finder, onChanged }) {
   const [opened, setOpened] = useState(false);
   const [details, setDetails] = useState(false);
   const msgBox = useRef(null);
-  // Booking a viewing: the chosen date ("" until one is tapped); null means the box is shut.
+  // Booking a viewing: { lead, date } for someone in the enquiries, { lead: null, name, phone, date } for someone new; null means the box is shut.
   const [visit, setVisit] = useState(null);
   const list = leads.filter((c) => ch === "all" || (ch === "unread" ? c.unread : c.channel === ch));
-  const c = leads.find((x) => x.id === sel) || booked.rows?.find((x) => x.id === sel) || null;
+  const c = leads.find((x) => x.id === sel) || booked.rows?.find((x) => x.id === sel) || asked.rows?.find((x) => x.id === sel) || null;
   useEffect(() => { if (!sel && leads.length) setSel(leads[0].id); }, [leads.length, sel]);
 
   // The newest message stays in view, and new ones are fetched while the page is open.
@@ -82,8 +83,9 @@ export function InboxPage({ tenant, Finder, onChanged }) {
   useEffect(() => { const id = setInterval(() => { if (!document.hidden) refresh(); }, 15000); return () => clearInterval(id); }, [refresh]);
 
   const viewings = (booked.rows || []).filter((x) => x.stage === "viewing");
+  const requests = (asked.rows || []).filter((x) => x.stage === "new" || x.stage === "contacted");
   const stays = tenant.type === "hotel" || tenant.type === "host"; // those book rooms on their own Bookings page
-  const done = () => { refresh(); booked.refresh(); onChanged?.(); };
+  const done = () => { refresh(); booked.refresh(); asked.refresh(); onChanged?.(); };
   /** One call: shows the server's message and reloads; a stale lead (409) reloads too. */
   const run = (p) => p.then((r) => { if (r?.message) toast(r.message); done(); return r; })
     .catch((e) => { toast(e.message); if (e.status === 409) done(); throw e; });
@@ -94,20 +96,32 @@ export function InboxPage({ tenant, Finder, onChanged }) {
     setBusy(true);
     run(bizApi("POST", `/leads/${c.id}/reply`, { text })).then(() => setDraft("")).catch(() => {}).finally(() => setBusy(false));
   };
+  // The day the website visitor asked for, when it has not passed, is already picked.
+  const book = (lead) => {
+    const day = (lead.stage === "viewing" ? lead.follow : lead.details?.date || lead.details?.preferred_date) || "";
+    setVisit({ lead, date: day >= inDays(0) ? day : "" });
+  };
+  const ready = !!visit?.date && (!!visit.lead || (visit.name.trim().length > 1 && visit.phone.replace(/\D/g, "").length >= 7));
+  const saveVisit = () => run(visit.lead
+    ? bizApi("PATCH", `/leads/${visit.lead.id}`, editBody(visit.lead, { stage: "viewing", follow: visit.date }))
+    : bizApi("POST", "/leads/book", { name: visit.name, phone: visit.phone, date: visit.date })).then(() => setVisit(null)).catch(() => {});
   const who = (x) => members.find((m) => m.id === x.assignee)?.name || x.assigneeName || t("inbox.unassigned");
 
   return (
     <>
       {/* One slim row: the side menu already names this page, so no heading takes up the screen. */}
       <div className="pf-inbox-top">
-        <Tabs value={view} onChange={setView} tabs={[{ id: "inbox", label: t("inbox.inbox"), icon: "inbox" }, { id: "pipeline", label: t("inbox.pipeline"), icon: "kanban" }, ...(stays ? [] : [{ id: "viewings", label: t("inbox.viewings"), icon: "calendar-check", count: viewings.length || undefined }])]} />
+        <Tabs value={view} onChange={setView} tabs={[{ id: "inbox", label: t("inbox.inbox"), icon: "inbox" }, { id: "pipeline", label: t("inbox.pipeline"), icon: "kanban" }, ...(stays ? [] : [{ id: "viewings", label: t("inbox.viewings"), icon: "calendar-check", count: viewings.length + requests.length || undefined }])]} />
         <PageHead dock title={t("nav.inbox")} sub={t("inbox.sub")} actions={<><DataActions kind="leads" />{Finder && <Button variant="outline" icon="radar" onClick={() => setFinder(true)}>{t("ai.findLeads")}</Button>}<Button variant="ghost" icon="plug" onClick={() => navigate("/business/channels")}>{t("inbox.channels")}</Button></>} />
       </div>
       {/* A viewing is the lead at the Viewing stage with its date, which Home counts under "viewings this week". */}
-      <Modal open={visit !== null && !!c} onClose={() => setVisit(null)} title={t("inbox.bookVisit")}
-        footer={<Button disabled={!visit} onClick={() => run(bizApi("PATCH", `/leads/${c.id}`, editBody(c, { stage: "viewing", follow: visit }))).then(() => setVisit(null)).catch(() => {})}>{visit ? t("inbox.bookOn", { d: fdate(visit) }) : t("inbox.bookPick")}</Button>}>
-        <p className="pf-hint">{t("inbox.bookHelp", { name: c?.name || "" })}</p>
-        {visit !== null && <FollowCalendar value={visit || null} onPick={(d) => setVisit(d || "")} />}
+      <Modal open={visit !== null} onClose={() => setVisit(null)} title={visit?.lead ? t("inbox.bookVisit") : t("inbox.newBooking")}
+        footer={<Button disabled={!ready} onClick={saveVisit}>{visit?.date ? t("inbox.bookOn", { d: fdate(visit.date) }) : t("inbox.bookPick")}</Button>}>
+        {visit?.lead ? <p className="pf-hint">{t("inbox.bookHelp", { name: visit.lead.name })}</p> : visit && <>
+          <Field label="Customer name"><Input className="input" value={visit.name} maxLength={80} onChange={(e) => setVisit({ ...visit, name: e.target.value })} /></Field>
+          <Field label="Phone number"><Input className="input tnum" inputMode="tel" value={visit.phone} maxLength={30} onChange={(e) => setVisit({ ...visit, phone: e.target.value })} /></Field>
+        </>}
+        {visit && <FollowCalendar value={visit.date || null} onPick={(d) => setVisit({ ...visit, date: d || "" })} />}
       </Modal>
       {Finder && <Drawer open={finder} onClose={() => setFinder(false)} title={t("ai.leadsTitle")} sub={t("ai.leadsSub")}><Finder tenant={tenant} only="leads" /></Drawer>}
       {view === "inbox" && (
@@ -195,14 +209,14 @@ export function InboxPage({ tenant, Finder, onChanged }) {
                   : <span className="small muted">None of your listings match yet.</span>}
               </div>}
               <div className="pf-lead-more">
-                <Button variant="outline" size="sm" icon="calendar-plus" onClick={() => (tenant.type === "hotel" || tenant.type === "host" ? navigate("/business/bookings") : setVisit(c.stage === "viewing" ? c.follow || "" : ""))}>{t("inbox.bookVisit")}</Button>
+                <Button variant="outline" size="sm" icon="calendar-plus" onClick={() => (tenant.type === "hotel" || tenant.type === "host" ? navigate("/business/bookings") : book(c))}>{t("inbox.bookVisit")}</Button>
                 <Button variant="outline" size="sm" icon="file-pen-line" onClick={() => navigate(`/business/agreements/new/lead/${c.id}`)}>{t("inbox.makeAgreement")}</Button>
               </div>
             </aside>
           )}
         </div>
       )}
-      {view === "viewings" && <ViewingsList leads={viewings} who={who} onOpen={(x) => { setSel(x.id); setOpened(true); setView("inbox"); }} />}
+      {view === "viewings" && <ViewingsList leads={viewings} requests={requests} who={who} onBook={book} onNew={() => setVisit({ lead: null, name: "", phone: "", date: "" })} onOpen={(x) => { setSel(x.id); setOpened(true); setView("inbox"); }} />}
       {view === "pipeline" && (
         <PipelineBoard leads={leads} stages={STAGES} label={(s) => t(`stage.${s}`)} channelIcon={(x) => channelOf(x).icon} who={who}
           onOpen={(x) => { setSel(x.id); setOpened(true); setView("inbox"); }} onMove={(x, stage) => run(bizApi("PATCH", `/leads/${x.id}`, editBody(x, { stage })))} />

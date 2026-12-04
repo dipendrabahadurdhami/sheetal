@@ -17,11 +17,18 @@ import type { Vault } from "@sheetal/platform/auth/vault";
 import { sendMetaText } from "@sheetal/backend-core/lib/meta";
 import { sendTemplate, whatsAppIn, whatsAppNumber } from "@sheetal/backend-core/domain/whatsappTemplates";
 import type { Fetch } from "@sheetal/backend-core/lib/payments";
-import { worksAt } from "@sheetal/backend-core/domain/branches";
+import { headOffice, worksAt } from "@sheetal/backend-core/domain/branches";
 import { LeadRepository } from "./lead.repository.js";
 
 export const STAGES = ["new", "contacted", "viewing", "negotiating", "won", "lost"] as const;
 const time = (d: Date) => d.toISOString();
+const viewingAt = (date: string) => new Date(`${date}T09:00:00+05:45`);
+const Book = z.object({
+  name: z.string().trim().min(2, "Enter the customer's name.").max(80),
+  phone: z.string().trim().max(30).transform((v) => v.replace(/[^\d+]/g, "")).refine((v) => v.length >= 7, "Enter their phone number."),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose the day."),
+  note: z.string().trim().max(500).optional(),
+});
 const Edit = z.object({
   stage: z.enum(STAGES).optional(), assignee: z.string().max(40).nullable().optional(), follow: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
   tags: z.array(z.string().trim().min(1).max(30)).max(10).optional(), value: z.coerce.number().min(0).max(1e13).nullable().optional(), read: z.literal(true).optional(),
@@ -64,8 +71,8 @@ export class LeadService extends BaseService<L, never, never> {
 
   async inbox(ctx: BusinessContext, rawQuery: unknown) {
     const { all } = this.access(ctx);
-    const q = z.object({ stage: z.enum(STAGES).optional(), take: z.coerce.number().int().min(1).max(500).default(200) }).parse(rawQuery);
-    const leads = await this.leads.list(ctx, all, q.stage, q.take);
+    const q = z.object({ stage: z.enum(STAGES).optional(), kind: z.enum(["site_visit"]).optional(), take: z.coerce.number().int().min(1).max(500).default(200) }).parse(rawQuery);
+    const leads = await this.leads.list(ctx, all, q.stage, q.take, q.kind);
     const byId = new Map((await this.leads.listings(ctx, leads.map((l) => l.listingId).filter((x): x is number => x != null))).map((l) => [l.id, l]));
     const names = new Map((await this.leads.userNames(ctx, leads.map((l) => l.assigneeId).filter((x): x is string => !!x))).map((u) => [u.id, u.userName]));
     return leads.map((l) => {
@@ -80,6 +87,27 @@ export class LeadService extends BaseService<L, never, never> {
         last: msgs[msgs.length - 1]![1], at: time(l.lastAt), unread: !l.readAt || l.readAt < l.lastAt ? 1 : 0, msgs, version: l.version,
       };
     });
+  }
+
+  /** A viewing added by hand (someone who phoned or walked in). A phone number already in the enquiries books that lead, so nobody is listed twice. */
+  async book(ctx: BusinessContext, raw: unknown) {
+    const { all } = this.access(ctx);
+    const b = Book.parse(raw);
+    const old = await this.leads.byPhone(ctx, all, b.phone);
+    if (old) {
+      await this.write(ctx, async (tx) => {
+        await this.leads.change(tx, old.id, { status: "viewing", followAt: viewingAt(b.date) });
+        return old;
+      }, () => ({ audit: { action: "lead.booked", target: `${old.name}: ${b.date}` }, event: { name: "crm.lead.updated", payload: { id: old.id, stage: "viewing" }, branchId: old.branchId } }));
+      return { message: `Booked. ${old.name} was already in your enquiries.` };
+    }
+    const branches = ctx.branches.idsFor("branch");
+    const branchId = (branches ? [...branches][0] : null) ?? await headOffice(this.leads.client(ctx), ctx.business.id);
+    await this.write(ctx, (tx) => this.leads.create(tx, {
+      tenantId: ctx.business.id, branchId, kind: "site_visit", name: b.name, phone: b.phone, message: b.note || "Viewing booked by hand.",
+      details: { channel: "manual" }, status: "viewing", followAt: viewingAt(b.date), assigneeId: ctx.member.userId, readAt: new Date(),
+    }), (l) => ({ audit: { action: "lead.booked", target: `${l.name}: ${b.date}` }, event: { name: "crm.lead.received", payload: { id: l.id, channel: "manual" }, branchId: l.branchId } }));
+    return { message: "Booked." };
   }
 
   async edit(ctx: BusinessContext, id: string, raw: unknown) {
@@ -99,7 +127,7 @@ export class LeadService extends BaseService<L, never, never> {
     await this.write(ctx, async (tx) => {
       const ok = await this.leads.change(tx, l.id, {
         status: b.stage, assigneeId: b.assignee, tags: b.tags,
-        followAt: b.follow === undefined ? undefined : b.follow ? new Date(`${b.follow}T09:00:00+05:45`) : null,
+        followAt: b.follow === undefined ? undefined : b.follow ? viewingAt(b.follow) : null,
         value: b.value === undefined ? undefined : b.value == null ? null : BigInt(Math.round(b.value)),
         readAt: b.read ? new Date() : undefined,
       }, version);
