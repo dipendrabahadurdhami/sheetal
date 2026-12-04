@@ -72,7 +72,7 @@ describe("Inbox on the kernel", () => {
     expect(await app.db!.lead.count({ where: { tenantId: ids.agency, name: "Same Person" } })).toBe(0);
     const visits = (await call("owner", "GET", "/leads?kind=site_visit")).json().data as { name: string }[];
     expect(visits.map((l) => l.name)).toEqual(["Walk In"]);
-    expect((await call("owner", "POST", "/leads/book", { name: "No Phone", phone: "", date: "2027-01-05" })).statusCode).toBe(400);
+    expect((await call("owner", "POST", "/leads/book", { name: "No Phone", phone: "", date: "2027-01-05" })).statusCode).toBe(422);
     await app.db!.lead.delete({ where: { id: made.id } });
   });
 
