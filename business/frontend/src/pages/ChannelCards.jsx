@@ -100,7 +100,7 @@ export function ChannelCards({ tenant, channels, reload }) {
                     {a.active && <Button size="sm" variant="ghost" onClick={() => disconnect(a)}>Disconnect</Button>}
                   </div>
                 ))}
-                {card.facebook && facebook && <div><Button icon="message-circle" disabled={busy} onClick={() => start(card.kind)}>{busy ? "Please wait…" : card.facebook}</Button></div>}
+                {card.facebook && facebook && channels && !mine.some((a) => a.active) && <div><Button icon="message-circle" disabled={busy} onClick={() => start(card.kind)}>{busy ? "Please wait…" : card.facebook}</Button></div>}
                 <Manual card={card} onConnected={reload} />
               </div>
             </Panel>
