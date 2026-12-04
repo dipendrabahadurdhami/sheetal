@@ -67,24 +67,8 @@ export function InboxPage({ tenant, Finder, onChanged }) {
   const [opened, setOpened] = useState(false);
   const [details, setDetails] = useState(false);
   const msgBox = useRef(null);
-  const box = useRef(null);
   // Booking a viewing: the chosen date ("" until one is tapped); null means the box is shut.
   const [visit, setVisit] = useState(null);
-  // The chat takes exactly the height left in the window, whatever sits above it.
-  useEffect(() => {
-    const fit = () => {
-      const el = box.current;
-      if (!el) return;
-      const main = el.closest(".pf-main");
-      const below = main ? parseFloat(getComputedStyle(main).paddingBottom) || 0 : 12;
-      el.style.height = `${window.innerHeight - el.getBoundingClientRect().top - window.scrollY - below}px`;
-    };
-    // Again a moment later: the side menu takes the tabs and buttons just after the page is drawn.
-    const soon = setTimeout(fit, 80);
-    fit();
-    window.addEventListener("resize", fit);
-    return () => { clearTimeout(soon); window.removeEventListener("resize", fit); };
-  }, [view, rows]);
   const list = leads.filter((c) => ch === "all" || (ch === "unread" ? c.unread : c.channel === ch));
   const c = leads.find((x) => x.id === sel) || null;
   useEffect(() => { if (!sel && leads.length) setSel(leads[0].id); }, [leads.length, sel]);
@@ -122,7 +106,7 @@ export function InboxPage({ tenant, Finder, onChanged }) {
       </Modal>
       {Finder && <Drawer open={finder} onClose={() => setFinder(false)} title={t("ai.leadsTitle")} sub={t("ai.leadsSub")}><Finder tenant={tenant} only="leads" /></Drawer>}
       {view === "inbox" && (
-        <div ref={box} className={`card pf-inbox${opened ? " opened" : ""}${details ? " details" : ""}`}>
+        <div className={`card pf-inbox${opened ? " opened" : ""}${details ? " details" : ""}`}>
           <aside className="pf-inbox-list">
             <div className="pf-inbox-filters">
               {["all", "unread", ...Object.keys(CHANNELS)].map((k) => (
@@ -175,9 +159,11 @@ export function InboxPage({ tenant, Finder, onChanged }) {
             <aside className="pf-lead">
               <div className="pf-lead-who">
                 <Face lead={c} />
+                <div>
                 <b>{c.name}</b>
                 {c.phone && <a className="tnum" href={`tel:${c.phone}`}>{c.phone}</a>}
                 {c.email && <a href={`mailto:${c.email}`}>{c.email}</a>}
+                </div>
               </div>
               {c.phone && <div className="pf-lead-acts">
                 <a className="btn btn-outline btn-sm" href={`tel:${c.phone}`}><Icon name="phone" size={15} />Call</a>
@@ -185,8 +171,10 @@ export function InboxPage({ tenant, Finder, onChanged }) {
                 <button type="button" className="btn btn-ghost btn-sm pf-wide" title="Sends your approved template from your business number. Meta charges you for it." onClick={() => window.confirm(`Send your paid WhatsApp template to ${c.phone}?`) && run(bizApi("POST", `/leads/${c.id}/whatsapp-template`)).catch(() => {})}>Send template (paid)</button>
               </div>}
               <div className="pf-lead-box">
-                <Field label={t("inbox.stage")}><Select value={c.stage} onChange={(v) => upd({ stage: v })} options={STAGES.map((s) => ({ id: s, label: t(`stage.${s}`) }))} /></Field>
-                <Field label={t("inbox.assign")}><Select value={c.assignee || ""} onChange={(v) => upd({ assignee: v || null })} options={[{ id: "", label: t("inbox.unassigned") }, ...members.map((m) => ({ id: m.id, label: m.name })), ...(c.assignee && !members.some((m) => m.id === c.assignee) ? [{ id: c.assignee, label: c.assigneeName || c.assignee }] : [])]} /></Field>
+                <div className="pf-lead-two">
+                  <Field label={t("inbox.stage")}><Select value={c.stage} onChange={(v) => upd({ stage: v })} options={STAGES.map((s) => ({ id: s, label: t(`stage.${s}`) }))} /></Field>
+                  <Field label={t("inbox.assign")}><Select value={c.assignee || ""} onChange={(v) => upd({ assignee: v || null })} options={[{ id: "", label: t("inbox.unassigned") }, ...members.map((m) => ({ id: m.id, label: m.name })), ...(c.assignee && !members.some((m) => m.id === c.assignee) ? [{ id: c.assignee, label: c.assigneeName || c.assignee }] : [])]} /></Field>
+                </div>
                 <Field label={t("inbox.follow")}><FollowCalendar key={c.id} value={c.follow} onPick={(d) => upd({ follow: d })} />
                   {c.follow && <span className="pf-hint tnum"><Icon name="bell" size={13} />{t("inbox.remind", { d: fdate(c.follow) })}</span>}</Field>
               </div>
@@ -201,7 +189,7 @@ export function InboxPage({ tenant, Finder, onChanged }) {
                 {c.details.matches.length ? c.details.matches.map((m) => <a key={m.id} href="#" className="small" onClick={(e) => { e.preventDefault(); navigate("/business/listings"); }}><span className="tnum">{m.code}</span> · {m.title}{m.price != null ? ` · ${rsShort(m.price)}` : ""}</a>)
                   : <span className="small muted">None of your listings match yet.</span>}
               </div>}
-              <div className="pf-lead-box">
+              <div className="pf-lead-more">
                 <Button variant="outline" size="sm" icon="calendar-plus" onClick={() => (tenant.type === "hotel" || tenant.type === "host" ? navigate("/business/bookings") : setVisit(c.stage === "viewing" ? c.follow || "" : ""))}>{t("inbox.bookVisit")}</Button>
                 <Button variant="outline" size="sm" icon="file-pen-line" onClick={() => navigate(`/business/agreements/new/lead/${c.id}`)}>{t("inbox.makeAgreement")}</Button>
               </div>
