@@ -28,7 +28,7 @@ Everything below that needs your own account is marked **YOU**. Never send a key
 - To see staff self-service today: open `sheetalproperty.com/business/m` on a phone, sign in, tap **Me**.
 
 ## Downloads (3 Dec 2026)
-- **Android 1.1.0** (both apps) is built and signed with the same key as 1.0.0, but **not yet published** (the files are in `native/out/` of the build copy; /app still offers 1.0.0). **Sheetal Business was rebuilt with push** after `google-services.json` was added (Sheetal Property has no push). It is not tested on a real phone, and it only receives notifications after the Firebase service account is saved in Setup center (see "Firebase" above, steps 4 and 5).
+- **Android 1.1.0** (both apps) is **published on /app** (7 Dec 2026), signed with the same key as 1.0.0. The 1.0.0 files are still on the server, with the old list saved as `apps.json.bak-1.0.0`. Sheetal Business includes push (Sheetal Property has none). Not tested on a real phone, and it only receives notifications after the Firebase service account is saved in Setup center (see "Firebase" above, steps 4 and 5).
 - **Windows stays at 1.0.0.** Smart App Control on the build PC blocks the installer build because nothing is code-signed. It was not switched off.
 - **YOU: Windows code-signing certificate** (or Microsoft Trusted Signing). It removes the "unknown publisher" warning and lets the build run.
 - **YOU: Apple Developer account** (paid, yearly) is needed for real Mac and iPhone apps. Until then people use Add to Dock / Add to Home Screen, described on /app.
