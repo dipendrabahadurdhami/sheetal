@@ -153,18 +153,6 @@ export default function Home() {
         <Row loading={rent.loading} items={rent.data?.items || []} />
       </section>}
 
-      <section className="section container">
-        <SectionHead kicker="Plan with numbers" title="Calculators" action={<Link to="/tools/emi" className="link">View all</Link>} />
-        <Strip className="tool-tiles">
-          {[["emi", Calculator, "Home loan EMI"], ["units", Ruler, "Land units"], ["land-price", Landmark, "Land price"], ["property-tax", Receipt, "Property tax"], ["roi", TrendingUp, "Rental yield"], ["rent-vs-buy", KeyRound, "Rent vs buy"], ["afford", Wallet, "Affordability"]].map(([k, I, t]) => (
-            <Link key={k} to={`/tools/${k}`} className="tool-tile">
-              <span className="tool-tile-ico"><I size={20} strokeWidth={1.7} /></span>
-              <span>{t}</span>
-            </Link>
-          ))}
-        </Strip>
-      </section>
-
       {(blogs.loading || (blogs.data?.items || []).length > 0) && <section className="container">
         <SectionHead kicker="Journal" title="Blog" action={<Link to="/blog" className="link">View all</Link>} />
         <style>{`@media (min-width: 1100px) { .home-blog-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 20px !important; } .home-blog-grid .post-card h3 { font-size: 16px; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } }`}</style>
@@ -178,6 +166,18 @@ export default function Home() {
           ))}
         </Strip>
       </section>}
+
+      <section className="section container">
+        <SectionHead kicker="Plan with numbers" title="Calculators" action={<Link to="/tools/emi" className="link">View all</Link>} />
+        <Strip className="tool-tiles">
+          {[["emi", Calculator, "Home loan EMI"], ["units", Ruler, "Land units"], ["land-price", Landmark, "Land price"], ["property-tax", Receipt, "Property tax"], ["roi", TrendingUp, "Rental yield"], ["rent-vs-buy", KeyRound, "Rent vs buy"], ["afford", Wallet, "Affordability"]].map(([k, I, t]) => (
+            <Link key={k} to={`/tools/${k}`} className="tool-tile">
+              <span className="tool-tile-ico"><I size={20} strokeWidth={1.7} /></span>
+              <span>{t}</span>
+            </Link>
+          ))}
+        </Strip>
+      </section>
 
       {(agencies.loading || (agencies.data?.items || []).length > 0) && <section className="container">
         <SectionHead kicker="Our partners" title="Partners" action={<Link to="/partners?type=agency" className="link">View all</Link>} />
